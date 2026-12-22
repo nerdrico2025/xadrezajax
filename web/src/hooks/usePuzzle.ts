@@ -6,7 +6,7 @@ import { errorText } from "@/services/api";
 import { parseLegalMove } from "@/services/engine";
 import type { UciMove } from "@/services/engine";
 import { checkMove, reportProgress } from "@/services/puzzles";
-import type { Puzzle } from "@/services/puzzles";
+import type { ProgressResult, Puzzle } from "@/services/puzzles";
 
 export type PuzzleStatus =
   | "playing"
@@ -56,11 +56,16 @@ function initialState(puzzle: Puzzle, status: PuzzleStatus, attemptsLeft: number
  *
  * `attemptsLeft` null = tentativas ilimitadas (Treino): o erro não é registrado
  * na hora e vai junto com a solução.
+ *
+ * `onSolved` substitui o registro da solução (as lições da trilha são salvas no
+ * fim, de uma vez). Recebe as tentativas feitas.
  */
 export function usePuzzle(
   puzzle: Puzzle,
   initialStatus: PuzzleStatus,
-  initialAttemptsLeft: number | null
+  initialAttemptsLeft: number | null,
+  onSolved = (attempts: number): Promise<ProgressResult> =>
+    reportProgress(puzzle.id, true, attempts)
 ) {
   const [state, setState] = useState<PuzzleState>(() =>
     initialState(puzzle, initialStatus, initialAttemptsLeft)
@@ -83,7 +88,7 @@ export function usePuzzle(
   const save = async () => {
     update({ error: null });
     try {
-      const result = await reportProgress(puzzle.id, true, unreportedMisses.current + 1);
+      const result = await onSolved(unreportedMisses.current + 1);
       update({ saved: true, solution: result.solution ?? null, xp: result.xp ?? 0 });
     } catch (e) {
       update({ error: errorText(e) });

@@ -1,0 +1,76 @@
+.trail {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trail-unit {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding-bottom: 18px;
+}
+
+/* A linha que liga um tema ao seguinte. */
+.trail-unit:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 64px;
+  bottom: 0;
+  left: 29px;
+  width: 6px;
+  background: var(--surface-2);
+}
+
+.trail-unit--done:not(:last-child)::before {
+  background: var(--accent);
+}
+
+.trail-node {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--muted);
+  font: 700 18px var(--font-head);
+}
+
+.trail-unit--open .trail-node {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 3px solid var(--accent);
+}
+
+.trail-unit--done .trail-node {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.trail-unit--locked h2 {
+  color: var(--muted);
+}
+
+.trail-repeat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trail-repeat a {
+  width: 36px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.lesson-goal {
+  width: 100%;
+  text-align: left;
+}
