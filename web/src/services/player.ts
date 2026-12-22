@@ -1,0 +1,143 @@
+import type { Difficulty, PlayerColor } from "@/lib/aiLevels";
+import { API_URL, toApiError } from "./api";
+import { authGet, authPost } from "./session";
+
+export type RatingModality = "bullet" | "blitz" | "rapid";
+
+export interface ModalityRating {
+  rating: number;
+  games_played: number;
+  /** Ainda em calibração (primeiras partidas na modalidade). */
+  provisional: boolean;
+}
+
+export interface StatsBlock {
+  wins: number;
+  losses: number;
+  draws: number;
+  total: number;
+}
+
+export interface UserProfile {
+  full_name: string;
+  username: string | null;
+  avatar: string | null;
+  ratings: Record<RatingModality, ModalityRating>;
+  stats_ranked: StatsBlock;
+  stats_casual: StatsBlock;
+}
+
+export const getProfile = () =>
+  authGet<UserProfile>("/api/v1/auth/profile/", "Falha ao carregar o perfil");
+
+export function avatarUrl(path: string | null): string | null {
+  if (!path) return null;
+  if (!path.startsWith("http")) return `${API_URL}${path}`;
+  // Atrás do proxy o backend pode montar a URL em http://, que o navegador
+  // bloqueia numa página https.
+  return API_URL.startsWith("https://") ? path.replace(/^http:/, "https:") : path;
+}
+
+export interface GameHistoryEntry {
+  id: number;
+  opponent_name: string;
+  result: "win" | "loss" | "draw";
+  mode: "ai" | "online";
+  rated: boolean;
+  played_at: string;
+}
+
+export const getGameHistory = (limit: number) =>
+  authGet<GameHistoryEntry[]>(
+    `/api/v1/auth/game/history/?limit=${limit}`,
+    "Falha ao carregar o histórico"
+  );
+
+export interface CampaignLevelProgress {
+  nivel: Difficulty;
+  desbloqueado: boolean;
+  vitorias: number;
+  vitorias_para_desbloquear: number;
+  selo_concedido: boolean;
+}
+
+export const getCampaignProgress = () =>
+  authGet<CampaignLevelProgress[]>("/api/v1/auth/campaign/", "Falha ao carregar a Campanha");
+
+export interface PuzzleStats {
+  /** Dias seguidos com pelo menos um problema resolvido. */
+  streak: number;
+  daily_solved: boolean;
+}
+
+export const getPuzzleStats = () =>
+  authGet<PuzzleStats>("/api/v1/puzzles/stats/", "Falha ao carregar os problemas");
+
+export interface Achievement {
+  code: string;
+  nome: string;
+  descricao: string;
+  conquistada: boolean;
+  progresso?: { atual: number; alvo: number };
+}
+
+export type NewAchievement = Pick<Achievement, "code" | "nome" | "descricao">;
+
+export const getAchievements = () =>
+  authGet<Achievement[]>("/api/v1/auth/achievements/", "Falha ao carregar as conquistas");
+
+export const markAchievementsSeen = (codes: string[]) =>
+  authPost("/api/v1/auth/achievements/seen/", { codes }, "Falha ao marcar as conquistas");
+
+export interface LeaderboardEntry {
+  rank: number;
+  user_id: number;
+  username: string;
+  full_name: string;
+  rating: number;
+  provisional: boolean;
+}
+
+export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
+  const res = await fetch(`${API_URL}/api/v1/auth/leaderboard/?limit=50`);
+  if (!res.ok) throw await toApiError(res, "Falha ao carregar o ranking");
+  return res.json();
+}
+
+export interface CanPlayState {
+  can_play: boolean;
+  /** null no plano pago (sem limite). */
+  remaining_games_today: number | null;
+}
+
+export const getCanPlay = () =>
+  authGet<CanPlayState>("/api/v1/payments/can-play/", "Falha ao verificar o limite de partidas");
+
+export interface AiGameReport {
+  result: "win" | "loss" | "draw";
+  difficulty: Difficulty;
+  /** Segundos do relógio; null = sem tempo. */
+  timeControl: number | null;
+  moves: string[];
+  playerColor: PlayerColor;
+  termination: string;
+  finalFen: string;
+  /** O jogador usou Dica, Ameaças ou Voltar: a vitória não conta na Campanha. */
+  assisted: boolean;
+}
+
+export const reportAiResult = (game: AiGameReport) =>
+  authPost<{ conquistas_novas?: NewAchievement[] }>(
+    "/api/v1/auth/game/ai-result/",
+    {
+      result: game.result,
+      difficulty: game.difficulty,
+      time_control: game.timeControl,
+      moves: game.moves,
+      player_color: game.playerColor,
+      termination: game.termination,
+      final_fen: game.finalFen,
+      assisted: game.assisted,
+    },
+    "Falha ao salvar a partida"
+  );

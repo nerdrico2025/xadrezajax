@@ -1001,7 +1001,10 @@ class AiGameResultView(APIView):
             # controle de tempo (não filtra por no_clock — regra diferente
             # da de rating). Atrelado ao id do EXTRATO (GameHistory) —
             # idempotente por construção (ver record_campaign_win).
-            if result == "win":
+            # Partida com ajuda (Dica, Ameaças ou Voltar, no web app) fica no
+            # histórico, mas a vitória não avança a campanha.
+            assisted = request.data.get("assisted") is True
+            if result == "win" and not assisted:
                 record_campaign_win(profile, difficulty, history.id)
 
             # Conquistas: FORA do `if` de vitória de propósito — "10 partidas

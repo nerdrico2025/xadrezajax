@@ -1,0 +1,37 @@
+import type { Difficulty, PlayerColor } from "./aiLevels";
+import { getJson, removeItem, setJson } from "./storage";
+
+const KEY = "aiGame";
+
+/** Partida contra a IA em andamento. Guardada a cada lance, para a partida
+ *  sobreviver a um recarregamento da página. */
+export interface SavedAiGame {
+  difficulty: Difficulty;
+  playerColor: PlayerColor;
+  timeControl: number | null;
+  /** Lances em SAN, desde a posição inicial. */
+  moves: string[];
+  /** Tempo restante de cada lado em ms; null = sem tempo. */
+  clock: { w: number; b: number } | null;
+  assisted: boolean;
+}
+
+export function createGame(
+  difficulty: Difficulty,
+  playerColor: PlayerColor,
+  timeControl: number | null
+): SavedAiGame {
+  const ms = timeControl === null ? null : timeControl * 1000;
+  return {
+    difficulty,
+    playerColor,
+    timeControl,
+    moves: [],
+    clock: ms === null ? null : { w: ms, b: ms },
+    assisted: false,
+  };
+}
+
+export const loadGame = () => getJson<SavedAiGame>(KEY);
+export const saveGame = (game: SavedAiGame) => setJson(KEY, game);
+export const clearGame = () => removeItem(KEY);

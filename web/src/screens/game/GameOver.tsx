@@ -1,0 +1,170 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import king from "@/assets/characters/rei_festa.webp";
+import type { EndReason, GameResult } from "@/lib/aiGame";
+import { AI_LEVELS, levelById } from "@/lib/aiLevels";
+import type { Difficulty } from "@/lib/aiLevels";
+import { badgeImage } from "@/lib/badges";
+import { levelImage } from "@/lib/pieces";
+import type { SavedAiGame } from "@/lib/savedGame";
+import { errorText } from "@/services/api";
+import { getCampaignProgress, markAchievementsSeen, reportAiResult } from "@/services/player";
+import type { CampaignLevelProgress, NewAchievement } from "@/services/player";
+import "./GameOver.css";
+
+const TITLES = { win: "Vitória!", loss: "Derrota", draw: "Empate" };
+
+const REASONS: Record<EndReason, string> = {
+  checkmate: "Por xeque-mate",
+  stalemate: "Rei afogado",
+  threefold: "Posição repetida três vezes",
+  insufficient: "Sem material para dar mate",
+  draw: "50 lances sem captura nem peão",
+  timeout: "No tempo",
+  resign: "Por desistência",
+  agreement: "De comum acordo",
+};
+
+interface GameOverProps {
+  game: SavedAiGame;
+  result: GameResult;
+  fen: string;
+  onRematch: () => void;
+}
+
+export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
+  const [saving, setSaving] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [achievements, setAchievements] = useState<NewAchievement[]>([]);
+  const [campaign, setCampaign] = useState<CampaignLevelProgress | null>(null);
+  const reported = useRef(false);
+
+  const report = useCallback(async () => {
+    try {
+      const response = await reportAiResult({
+        result: result.outcome,
+        difficulty: game.difficulty,
+        timeControl: game.timeControl,
+        moves: game.moves,
+        playerColor: game.playerColor,
+        termination: result.reason,
+        finalFen: fen,
+        assisted: game.assisted,
+      });
+      const earned = response.conquistas_novas ?? [];
+      setAchievements(earned);
+      // Comemoradas aqui; se marcar falhar, o servidor só as mantém como novas.
+      if (earned.length > 0) markAchievementsSeen(earned.map((a) => a.code)).catch(() => {});
+      setError(null);
+    } catch (e) {
+      setError(errorText(e));
+      return;
+    } finally {
+      setSaving(false);
+    }
+    if (result.outcome === "win" && !game.assisted) {
+      const progress = await getCampaignProgress().catch(() => null);
+      setCampaign(progress?.find((p) => p.nivel === game.difficulty) ?? null);
+    }
+  }, [game, result, fen]);
+
+  useEffect(() => {
+    // O registro não é idempotente no servidor: uma vez por partida.
+    if (reported.current) return;
+    reported.current = true;
+    report();
+  }, [report]);
+
+  return (
+    <main className="page page--full game-over">
+      {result.outcome === "win" ? (
+        <img className="pop game-over-king" src={king} alt="" />
+      ) : (
+        <img
+          className="avatar match-ai"
+          src={levelImage(game.difficulty)}
+          alt=""
+          width={140}
+          height={140}
+        />
+      )}
+      <h1 className={`pop game-over-${result.outcome}`}>{TITLES[result.outcome]}</h1>
+      <p className="muted">
+        {REASONS[result.reason]} · IA {levelById(game.difficulty).label} · sem rating
+      </p>
+
+      {campaign && <CampaignStep level={game.difficulty} row={campaign} />}
+      {achievements.map((a) => (
+        <div key={a.code} className="card card--highlight row pop game-over-item">
+          <img src={badgeImage(a.code)} alt="" width={48} height={48} />
+          <span className="grow">
+            <strong>{a.nome}</strong>
+            <span className="small muted">{a.descricao}</span>
+          </span>
+        </div>
+      ))}
+      {game.assisted && result.outcome === "win" && (
+        <p className="small muted">Com ajuda, esta vitória não conta na Campanha.</p>
+      )}
+      {error && (
+        <div className="card stack game-over-item" role="alert">
+          <p>A partida não foi salva. {error}</p>
+          <button
+            type="button"
+            className="btn btn--ghost"
+            disabled={saving}
+            onClick={() => {
+              setSaving(true);
+              report();
+            }}
+          >
+            Salvar de novo
+          </button>
+        </div>
+      )}
+
+      <div className="spacer" />
+      <button type="button" className="btn btn--accent" onClick={onRematch}>
+        Revanche
+      </button>
+      <div className="game-over-links">
+        <Link className="btn btn--ghost" to="/jogar/ia">
+          Outro nível
+        </Link>
+        <Link className="btn btn--ghost" to="/">
+          Início
+        </Link>
+      </div>
+    </main>
+  );
+}
+
+function CampaignStep({ level, row }: { level: Difficulty; row: CampaignLevelProgress }) {
+  const needed = row.vitorias_para_desbloquear;
+  const next = AI_LEVELS[AI_LEVELS.findIndex((l) => l.id === level) + 1];
+  // O contador sobe de 1 em 1: igual ao alvo é porque foi esta vitória.
+  if (row.vitorias === needed) {
+    return (
+      <div className="card card--highlight row pop game-over-item">
+        <img className="piece-tile" src={levelImage(next?.id ?? level)} alt="" width={52} height={52} />
+        <span className="grow">
+          <strong>{levelById(level).label} dominado</strong>
+          <span className="small muted">
+            {next ? `Nível ${next.label} liberado` : "Você concluiu a Campanha"}
+          </span>
+        </span>
+      </div>
+    );
+  }
+  if (row.vitorias > needed) return null;
+  return (
+    <div className="card stack game-over-item">
+      <strong>
+        Campanha · {row.vitorias} de {needed} vitórias
+      </strong>
+      <div className="progress">
+        <div style={{ width: `${(row.vitorias / needed) * 100}%` }} />
+      </div>
+    </div>
+  );
+}
