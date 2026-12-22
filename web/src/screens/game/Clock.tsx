@@ -1,7 +1,4 @@
 import { useEffect, useState } from "react";
-import { remainingMs } from "@/lib/aiGame";
-import type { AiGameState } from "@/lib/aiGame";
-import type { PlayerColor } from "@/lib/aiLevels";
 
 const LOW_TIME_MS = 20_000;
 
@@ -12,30 +9,33 @@ export function formatClock(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-export function Clock({ state, color }: { state: AiGameState; color: PlayerColor }) {
-  const running = state.running?.color === color ? state.running : null;
+interface ClockProps {
+  /** Tempo restante; se o relógio corre, no momento `since`. */
+  ms: number;
+  since: number | null;
+}
+
+export function Clock({ ms, since }: ClockProps) {
   const [now, setNow] = useState(0);
 
   useEffect(() => {
-    if (!running) return;
+    if (since === null) return;
     const timer = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(timer);
-  }, [running]);
+  }, [since]);
 
   // O último tique pode ser anterior ao início deste lance.
-  const ms = remainingMs(state, color, Math.max(now, running?.since ?? 0));
-  if (ms === null) return null;
-
+  const left = since === null ? ms : Math.max(0, ms - Math.max(0, now - since));
   const className = [
     "clock",
-    running && "clock--running",
-    running && ms < LOW_TIME_MS && "clock--low",
+    since !== null && "clock--running",
+    since !== null && left < LOW_TIME_MS && "clock--low",
   ]
     .filter(Boolean)
     .join(" ");
   return (
     <span className={className} role="timer">
-      {formatClock(ms)}
+      {formatClock(left)}
     </span>
   );
 }

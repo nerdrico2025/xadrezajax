@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Route, Routes } from "react-router";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/context/AuthContext";
+import { OnlineGameProvider } from "@/context/OnlineGameContext";
 import { Club } from "@/screens/Club";
 import { Home } from "@/screens/Home";
 import { Onboarding } from "@/screens/Onboarding";
@@ -13,6 +14,7 @@ import { Register } from "@/screens/auth/Register";
 import { Welcome } from "@/screens/auth/Welcome";
 import { AiGame } from "@/screens/game/AiGame";
 import { AiSetup } from "@/screens/game/AiSetup";
+import { Online } from "@/screens/game/Online";
 import { DailyPuzzle } from "@/screens/puzzles/DailyPuzzle";
 import { PuzzleTraining } from "@/screens/puzzles/PuzzleTraining";
 
@@ -29,7 +31,13 @@ function SignedInOnly() {
 
 function OnboardedOnly() {
   const { user } = useAuth();
-  return user?.onboarding_completed ? <Outlet /> : <Navigate to="/primeiros-passos" replace />;
+  if (!user?.onboarding_completed) return <Navigate to="/primeiros-passos" replace />;
+  // Acima das telas: a partida online continua enquanto se navega pelo app.
+  return (
+    <OnlineGameProvider key={user.id}>
+      <Outlet />
+    </OnlineGameProvider>
+  );
 }
 
 export function App() {
@@ -53,6 +61,7 @@ export function App() {
           </Route>
           <Route path="/problemas/hoje" element={<DailyPuzzle />} />
           <Route path="/problemas/treino" element={<PuzzleTraining />} />
+          <Route path="/jogar/online" element={<Online />} />
           <Route path="/jogar/ia" element={<AiSetup />} />
           <Route path="/jogar/ia/partida" element={<AiGame />} />
         </Route>

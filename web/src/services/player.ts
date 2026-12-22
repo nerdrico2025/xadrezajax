@@ -38,6 +38,10 @@ export function avatarUrl(path: string | null): string | null {
   return API_URL.startsWith("https://") ? path.replace(/^http:/, "https:") : path;
 }
 
+/** Foto anunciada por outro jogador: só vale se estiver no nosso servidor. */
+export const ownAvatar = (url: string | null | undefined): string | null =>
+  url?.startsWith(`${API_URL}/`) ? url : null;
+
 export interface GameHistoryEntry {
   id: number;
   opponent_name: string;

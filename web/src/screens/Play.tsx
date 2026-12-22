@@ -15,6 +15,20 @@ export function Play() {
       <section className="card card--highlight stack">
         <div className="row">
           <span className="icon-box icon-box--accent">
+            <LightningIcon size={30} weight="duotone" />
+          </span>
+          <div className="grow">
+            <h2>Partida rápida</h2>
+            <p className="small muted">Contra outro jogador · vale rating</p>
+          </div>
+        </div>
+        <Link className="btn btn--accent" to="/jogar/online">
+          Jogar agora
+        </Link>
+      </section>
+      <section className="card stack">
+        <div className="row">
+          <span className="icon-box">
             <RobotIcon size={30} weight="duotone" />
           </span>
           <div className="grow">
@@ -22,13 +36,12 @@ export function Play() {
             <p className="small muted">5 níveis · sem rating</p>
           </div>
         </div>
-        <Link className="btn btn--accent" to="/jogar/ia">
+        <Link className="btn btn--ghost" to="/jogar/ia">
           Escolher nível
         </Link>
       </section>
       <ComingSoon
         items={[
-          { label: "Partida rápida", Icon: LightningIcon },
           { label: "Correspondência", Icon: EnvelopeSimpleIcon },
           { label: "Desafiar amigo", Icon: UsersThreeIcon },
           { label: "Torneios", Icon: TrophyIcon },

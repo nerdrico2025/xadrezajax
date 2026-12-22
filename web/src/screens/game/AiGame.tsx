@@ -15,11 +15,10 @@ import { useAuth } from "@/context/AuthContext";
 import { useAiGame } from "@/hooks/useAiGame";
 import { useRemote } from "@/hooks/useRemote";
 import { capturedBy, opposite, threatenedSquares } from "@/lib/aiGame";
-import type { AiGameState } from "@/lib/aiGame";
 import { levelById } from "@/lib/aiLevels";
 import type { PlayerColor } from "@/lib/aiLevels";
 import { reachedDailyLimit } from "@/lib/dailyLimit";
-import { levelImage, pieceImage } from "@/lib/pieces";
+import { levelImage } from "@/lib/pieces";
 import { loadGame } from "@/lib/savedGame";
 import type { SavedAiGame } from "@/lib/savedGame";
 import { getEngineMove } from "@/services/engine";
@@ -27,6 +26,7 @@ import type { UciMove } from "@/services/engine";
 import { getProfile } from "@/services/player";
 import { Clock } from "./Clock";
 import { GameOver } from "./GameOver";
+import { MoveList, PlayerRow } from "./MatchParts";
 import "./AiGame.css";
 
 export function AiGame() {
@@ -61,6 +61,13 @@ function Match({ saved }: { saved: SavedAiGame }) {
   const activeHelp = help?.fen === fen ? help : null;
   const note = helpNote?.fen === fen ? helpNote.text : null;
   const aiColor = opposite(game.playerColor);
+  const clockOf = (color: PlayerColor) =>
+    game.clock && (
+      <Clock
+        ms={game.clock[color]}
+        since={state.running?.color === color ? state.running.since : null}
+      />
+    );
   const canUseTools = playersTurn && !result;
 
   const rematch = async () => {
@@ -150,7 +157,11 @@ function Match({ saved }: { saved: SavedAiGame }) {
         </button>
       </header>
 
-      <PlayerRow state={state} color={aiColor} captured={capturedBy(history, aiColor)}>
+      <PlayerRow
+        color={aiColor}
+        captured={capturedBy(history, aiColor)}
+        clock={clockOf(aiColor)}
+      >
         <img
           className="avatar match-ai"
           src={levelImage(game.difficulty)}
@@ -179,9 +190,9 @@ function Match({ saved }: { saved: SavedAiGame }) {
       </div>
 
       <PlayerRow
-        state={state}
         color={game.playerColor}
         captured={capturedBy(history, game.playerColor)}
+        clock={clockOf(game.playerColor)}
       >
         <Avatar
           name={user?.full_name ?? ""}
@@ -272,43 +283,5 @@ function Match({ saved }: { saved: SavedAiGame }) {
         </Sheet>
       )}
     </main>
-  );
-}
-
-interface PlayerRowProps {
-  state: AiGameState;
-  color: PlayerColor;
-  captured: ReturnType<typeof capturedBy>;
-  children: React.ReactNode;
-}
-
-function PlayerRow({ state, color, captured, children }: PlayerRowProps) {
-  return (
-    <div className="row match-player">
-      {children}
-      <span className="captured" aria-hidden="true">
-        {captured.map((type, i) => (
-          <img key={i} src={pieceImage(opposite(color), type)} alt="" width={20} height={20} />
-        ))}
-      </span>
-      <Clock state={state} color={color} />
-    </div>
-  );
-}
-
-function MoveList({ moves }: { moves: string[] }) {
-  const ref = useRef<HTMLOListElement>(null);
-  useEffect(() => {
-    if (ref.current) ref.current.scrollLeft = ref.current.scrollWidth;
-  }, [moves.length]);
-
-  return (
-    <ol ref={ref} className="moves" aria-label="Lances">
-      {Array.from({ length: Math.ceil(moves.length / 2) }, (_, i) => (
-        <li key={i}>
-          <span className="muted">{i + 1}.</span> {moves[i * 2]} {moves[i * 2 + 1]}
-        </li>
-      ))}
-    </ol>
   );
 }
