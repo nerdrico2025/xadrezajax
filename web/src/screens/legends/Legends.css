@@ -1,0 +1,74 @@
+.legend-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-size: 14px;
+}
+
+.legend-step {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 700 17px var(--font-head);
+}
+
+.legend-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.legend-trains {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend-trains li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.legend-trains svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.legend-lessons {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.legend-lesson {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font: 700 17px var(--font-head);
+}
+
+.legend-lesson--done {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.legend-note {
+  text-align: center;
+}

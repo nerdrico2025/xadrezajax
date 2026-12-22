@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     DailyPuzzleView,
+    LegendsView,
     NextPuzzleView,
     PuzzleCheckMoveView,
     PuzzleDetailView,
@@ -21,6 +22,7 @@ urlpatterns = [
     path("map/", PuzzleMapView.as_view(), name="map"),
     path("stats/", PuzzleStatsView.as_view(), name="stats"),
     path("trail/", TrailView.as_view(), name="trail"),
+    path("legends/", LegendsView.as_view(), name="legends"),
     path(
         "trail/<slug:unit>/<int:lesson>/",
         TrailLessonView.as_view(),

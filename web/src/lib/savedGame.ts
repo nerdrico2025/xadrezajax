@@ -1,4 +1,5 @@
 import type { Difficulty, PlayerColor } from "./aiLevels";
+import type { LegendId } from "./legends";
 import { getJson, removeItem, setJson } from "./storage";
 
 const KEY = "aiGame";
@@ -7,6 +8,8 @@ const KEY = "aiGame";
  *  sobreviver a um recarregamento da página. */
 export interface SavedAiGame {
   difficulty: Difficulty;
+  /** Lenda que dá o estilo à IA. */
+  legend?: LegendId;
   playerColor: PlayerColor;
   timeControl: number | null;
   /** Lances em SAN, desde a posição inicial. */
@@ -19,11 +22,13 @@ export interface SavedAiGame {
 export function createGame(
   difficulty: Difficulty,
   playerColor: PlayerColor,
-  timeControl: number | null
+  timeControl: number | null,
+  legend?: LegendId
 ): SavedAiGame {
   const ms = timeControl === null ? null : timeControl * 1000;
   return {
     difficulty,
+    legend,
     playerColor,
     timeControl,
     moves: [],

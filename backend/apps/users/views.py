@@ -379,6 +379,15 @@ AI_RATING = {
     "master": 2000,
 }
 
+# Lendas do Treinar que também jogam contra o usuário. O estilo de cada uma
+# fica no node-api (style.service.js).
+AI_LEGENDS = {
+    "tal": "Tal",
+    "capablanca": "Capablanca",
+    "petrosian": "Petrosian",
+    "morphy": "Morphy",
+}
+
 
 def _modality_from_time_control(seconds):
     """Bullet < 3 min, Blitz 3–10 min, Rápido > 10 min (PLANO_FASE0 §0.4).
@@ -877,6 +886,13 @@ class AiGameResultView(APIView):
                 {"detail": "result deve ser 'win', 'loss' ou 'draw'."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        # Partida contra uma lenda: a mesma IA, jogando no estilo dela.
+        legend = request.data.get("legend")
+        if legend is not None and legend not in AI_LEGENDS:
+            return Response(
+                {"detail": "legend desconhecida."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         if difficulty not in AI_RATING:
             return Response(
                 {
@@ -954,6 +970,8 @@ class AiGameResultView(APIView):
                 "master": "IA Mestre",
             }
             ai_label = difficulty_label[difficulty]
+            if legend:
+                ai_label = f"IA no estilo {AI_LEGENDS[legend]}"
 
             game = None
             if player_color is not None:
@@ -1017,9 +1035,10 @@ class AiGameResultView(APIView):
             # da de rating). Atrelado ao id do EXTRATO (GameHistory) —
             # idempotente por construção (ver record_campaign_win).
             # Partida com ajuda (Dica, Ameaças ou Voltar, no web app) fica no
-            # histórico, mas a vitória não avança a campanha.
+            # histórico, mas a vitória não avança a campanha. Contra uma lenda,
+            # também não: lá o nível é livre, sem desbloqueio.
             assisted = request.data.get("assisted") is True
-            if result == "win" and not assisted:
+            if result == "win" and not assisted and not legend:
                 record_campaign_win(profile, difficulty, history.id)
 
             # Conquistas: FORA do `if` de vitória de propósito — "10 partidas

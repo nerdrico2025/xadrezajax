@@ -471,9 +471,20 @@ class TrailView(APIView):
         return Response(trail.overview(request.user, paid))
 
 
+class LegendsView(APIView):
+    """GET /api/v1/puzzles/legends/ → as lendas e o avanço nas lições delas."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        paid = has_paid_access(get_or_create_profile(request.user))
+        return Response(trail.overview(request.user, paid, trail.LEGENDS))
+
+
 class TrailLessonView(APIView):
     """
-    GET  /api/v1/puzzles/trail/<unit>/<lesson>/ → os problemas da lição.
+    GET  /api/v1/puzzles/trail/<unit>/<lesson>/ → os problemas da lição, de um
+    tema da trilha ou de uma lenda.
     POST /api/v1/puzzles/trail/<unit>/<lesson>/ → conclui e credita o XP, só na
     primeira vez. Como no `progress/`, quem diz que resolveu é o cliente.
     """
@@ -487,10 +498,10 @@ class TrailLessonView(APIView):
                 {"detail": "Lição não encontrada."}, status=status.HTTP_404_NOT_FOUND
             )
         paid = has_paid_access(get_or_create_profile(request.user))
-        if unit.premium and not paid:
+        if not paid and not unit.lesson_is_free(lesson):
             return None, Response(
                 {
-                    "detail": "Este tema é do plano Premium.",
+                    "detail": "Esta lição é do plano Premium.",
                     "code": "training_requires_premium",
                 },
                 status=status.HTTP_403_FORBIDDEN,

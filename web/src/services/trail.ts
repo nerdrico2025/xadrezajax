@@ -21,6 +21,10 @@ const BASE = "/api/v1/puzzles/trail/";
 
 export const getTrail = () => authGet<TrailUnit[]>(BASE, "Falha ao carregar a trilha");
 
+/** As lendas: mesmos campos, mas uma não depende da outra. */
+export const getLegends = () =>
+  authGet<TrailUnit[]>("/api/v1/puzzles/legends/", "Falha ao carregar as lendas");
+
 export const getLesson = (unit: string, lesson: number) =>
   authGet<TrailLesson>(`${BASE}${unit}/${lesson}/`, "Falha ao carregar a lição");
 
