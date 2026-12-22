@@ -9,6 +9,7 @@ const FIELD_LABELS: Record<string, string> = {
   password_confirm: "Confirmação da senha",
   new_password: "Nova senha",
   code: "Código",
+  avatar: "Foto",
 };
 
 /** Erro com texto pronto para a tela. */

@@ -9,14 +9,11 @@ import { daysLabel } from "@/lib/correspondence";
 import { errorText } from "@/services/api";
 import { challenge, getFriends, isGameLimit, joinQueue } from "@/services/correspondence";
 import type { DaysPerMove } from "@/services/correspondence";
-import { getProfile, saveUsername } from "@/services/player";
+import { cleanUsername, getProfile, saveUsername } from "@/services/player";
 import "./Correspondence.css";
 
 const LIST = "/jogar/correspondencia";
 const DAYS: DaysPerMove[] = [1, 3, 7];
-
-/** Aceita o nome colado com "@". */
-const cleanUsername = (value: string): string => value.trim().replace(/^@/, "");
 
 export function NewCorrespondence() {
   const navigate = useNavigate();

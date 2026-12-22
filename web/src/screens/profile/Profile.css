@@ -1,0 +1,164 @@
+.profile-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-head h1 {
+  font-size: 23px;
+  text-align: center;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+}
+
+.figures div {
+  display: flex;
+  flex-direction: column;
+}
+
+.figures strong {
+  font: 700 24px/1.3 var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+.figures span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.badges {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 8px;
+}
+
+.badges li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.badges span {
+  font-size: 11px;
+}
+
+.badges .is-locked img {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.profile-head .link {
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.edit-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.btn--small {
+  width: auto;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.photo-input {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.photo-input:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.photo-input input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 6px;
+}
+
+.avatar-option {
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.avatar-option span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+}
+
+.avatar-option img {
+  border-radius: 50%;
+  border: 3px solid transparent;
+}
+
+.avatar-option[aria-pressed="true"] img {
+  border-color: var(--accent);
+}
+
+.avatar-option:disabled img {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.benefits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.benefits li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.benefits svg {
+  color: var(--accent);
+}
+
+.plans {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.plans strong {
+  font: 700 24px/1.2 var(--font-head);
+}
+
+.centered {
+  text-align: center;
+}

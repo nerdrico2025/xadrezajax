@@ -9,8 +9,9 @@ from .managers import UserManager
 
 
 def avatar_upload_path(instance, filename):
+    # Nome novo a cada envio: com o mesmo nome, o navegador mostraria a antiga.
     ext = filename.rsplit(".", 1)[-1]
-    return f"avatars/{instance.user_id}.{ext}"
+    return f"avatars/{instance.user_id}-{uuid.uuid4().hex[:8]}.{ext}"
 
 
 class User(AbstractBaseUser, PermissionsMixin):

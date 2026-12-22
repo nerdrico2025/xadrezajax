@@ -133,7 +133,7 @@ export function Online() {
           onCancel={() => setLimitSeen(true)}
         >
           Você já usou as partidas com relógio do plano grátis de hoje. Contra a IA, sem tempo,
-          continua liberado.
+          continua liberado. <Link to="/assinatura">Conhecer o Premium</Link>
         </Sheet>
       )}
     </main>

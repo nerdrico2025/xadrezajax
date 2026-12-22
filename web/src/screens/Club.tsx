@@ -27,7 +27,7 @@ export function Club() {
               return (
                 <li key={entry.user_id} className={entry.user_id === user?.id ? "is-me" : undefined}>
                   <span className="ranking-position">{entry.rank}</span>
-                  <Avatar name={name} src={null} size={48} />
+                  <Avatar name={name} src={entry.avatar} size={48} />
                   <strong className="grow">{name}</strong>
                   <span className="ranking-rating">
                     {entry.rating}
