@@ -156,12 +156,14 @@ async function reportAndBroadcastRating(
         rating_before: data.white.rating_before,
         delta: data.white.delta,
         provisional: data.white.provisional,
+        xp: data.white.xp,
       },
       [String(blackId)]: {
         rating: data.black.rating,
         rating_before: data.black.rating_before,
         delta: data.black.delta,
         provisional: data.black.provisional,
+        xp: data.black.xp,
       },
     },
   });

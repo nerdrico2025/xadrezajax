@@ -61,6 +61,10 @@ class Profile(models.Model):
     onboarding_completed_at = models.DateTimeField(
         null=True, blank=True, verbose_name="Onboarding concluído em"
     )
+    DAILY_XP_GOALS = (20, 50, 100, 150)
+    daily_xp_goal = models.PositiveSmallIntegerField(
+        default=50, verbose_name="Meta diária de XP"
+    )
     # Customer do Stripe fica no perfil (não na Subscription) para não
     # duplicar customer em compras futuras — o customer existe antes de
     # qualquer assinatura ser criada (item 0.1).
@@ -1486,6 +1490,41 @@ class CorrespondenceGame(models.Model):
         return (
             f"{self.white_player.email} × {self.black_player.email} " f"[{self.status}]"
         )
+
+
+class XpEvent(models.Model):
+    """Cada crédito de XP. `key` diz de onde veio ("game:12", "daily:2026-12-22")
+    e impede que a mesma partida ou problema credite duas vezes."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="xp_events")
+    key = models.CharField(max_length=40)
+    amount = models.PositiveSmallIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "key")
+        verbose_name = "Crédito de XP"
+        verbose_name_plural = "Créditos de XP"
+
+    def __str__(self):
+        return f"{self.user.email} +{self.amount} [{self.key}]"
+
+
+class XpDay(models.Model):
+    """XP de um dia. `goal_met` fica gravado porque a meta pode mudar depois."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="xp_days")
+    date = models.DateField()
+    xp = models.PositiveIntegerField(default=0)
+    goal_met = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = ("user", "date")
+        verbose_name = "XP do dia"
+        verbose_name_plural = "XP por dia"
+
+    def __str__(self):
+        return f"{self.user.email} {self.date}: {self.xp}"
 
 
 class CorrespondenceQueueEntry(models.Model):

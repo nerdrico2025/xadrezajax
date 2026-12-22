@@ -18,8 +18,6 @@ export interface DailyPuzzle extends Puzzle {
 }
 
 export interface PuzzleStats {
-  /** Dias seguidos com pelo menos um problema resolvido. */
-  streak: number;
   solved: number;
   daily_solved: boolean;
   daily_exhausted: boolean;
@@ -40,6 +38,7 @@ export interface ProgressResult {
   attempts_left?: number;
   exhausted?: boolean;
   solution?: string[];
+  xp?: number;
 }
 
 export const getPuzzleStats = () =>

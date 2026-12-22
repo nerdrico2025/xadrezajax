@@ -4,7 +4,6 @@ import { formatClock } from "@/screens/game/Clock";
 import { AI_LEVELS, currentCampaignLevel } from "./aiLevels";
 import type { Difficulty } from "./aiLevels";
 import { MATE_DIAGRAMS } from "./onboarding";
-import { lastSevenDays } from "./week";
 
 const campaign = (dominated: number) =>
   AI_LEVELS.map(({ id }: { id: Difficulty }, i) => ({
@@ -23,23 +22,6 @@ describe("currentCampaignLevel", () => {
 
   it("fica no Mestre com a Campanha concluída", () => {
     expect(currentCampaignLevel(campaign(5))).toBe("master");
-  });
-});
-
-describe("lastSevenDays", () => {
-  it("conta as partidas por dia local e termina hoje", () => {
-    const now = new Date(2026, 11, 22, 15);
-    const days = lastSevenDays(
-      [
-        new Date(2026, 11, 22, 0, 5),
-        new Date(2026, 11, 22, 14),
-        new Date(2026, 11, 16, 23, 50),
-        new Date(2026, 11, 15, 23, 50),
-      ].map((d) => d.toISOString()),
-      now
-    );
-    expect(days.map((d) => d.games)).toEqual([1, 0, 0, 0, 0, 0, 2]);
-    expect(days[6].today).toBe(true);
   });
 });
 

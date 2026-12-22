@@ -18,33 +18,3 @@
   font-weight: 700;
   font-size: 16px;
 }
-
-.week {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.week-day {
-  height: 30px;
-  border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.week-day[aria-current] {
-  box-shadow: 0 0 0 2px var(--primary);
-}
-
-.week-day--on {
-  background: var(--accent);
-  color: var(--on-accent);
-}

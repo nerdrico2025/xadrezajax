@@ -30,6 +30,8 @@ interface PuzzleState {
   /** Falha ao conferir um lance ou ao salvar o resultado. */
   error: string | null;
   saved: boolean;
+  /** Creditado ao salvar a solução. */
+  xp: number;
 }
 
 const REPLY_DELAY_MS = 450;
@@ -45,6 +47,7 @@ function initialState(puzzle: Puzzle, status: PuzzleStatus, attemptsLeft: number
     solution: puzzle.solution ?? null,
     error: null,
     saved: true,
+    xp: 0,
   } satisfies PuzzleState;
 }
 
@@ -81,7 +84,7 @@ export function usePuzzle(
     update({ error: null });
     try {
       const result = await reportProgress(puzzle.id, true, unreportedMisses.current + 1);
-      update({ saved: true, solution: result.solution ?? null });
+      update({ saved: true, solution: result.solution ?? null, xp: result.xp ?? 0 });
     } catch (e) {
       update({ error: errorText(e) });
     }

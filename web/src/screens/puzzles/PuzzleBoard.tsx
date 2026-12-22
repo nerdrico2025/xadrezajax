@@ -1,6 +1,7 @@
 import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Board } from "@/components/Board";
+import { XpGain } from "@/components/XpGain";
 import { usePuzzle } from "@/hooks/usePuzzle";
 import type { PuzzleStatus } from "@/hooks/usePuzzle";
 import { categoryLabel, readSolution } from "@/lib/puzzle";
@@ -82,6 +83,7 @@ export function PuzzleBoard({
                 "Acabaram as tentativas de hoje"
               )}
             </p>
+            <XpGain xp={state.xp} />
             {solution?.line && <span>Solução: {solution.line}</span>}
             {error && <span role="alert">O resultado não foi salvo. {error}</span>}
             {state.saved

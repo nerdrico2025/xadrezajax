@@ -29,6 +29,7 @@ from .glicko2 import (
     Rating as GlickoRating,
     rate as glicko2_rate,
 )
+from . import xp
 from .achievements import check_achievements, serialize_new
 from .models import (
     AchievementDefinition,
@@ -38,6 +39,7 @@ from .models import (
     GameAnalysis,
     GameLLMFeedback,
     ModalityRating,
+    Profile,
     claim_llm_feedback,
     enqueue_analysis,
     get_or_create_profile,
@@ -787,6 +789,16 @@ class GameResultView(APIView):
                 AchievementDefinition.TRIGGER_GAME,
                 {"game": game, "history": black_history},
             )
+            white_xp, black_xp = (
+                xp.award_game(
+                    history.user,
+                    f"game:{history.id}",
+                    history.result,
+                    game.moves,
+                    game.termination,
+                )
+                for history in (white_history, black_history)
+            )
 
         # `rated`/`rating_before`/`delta` na resposta: o node-api repassa isto
         # aos dois jogadores para a tela de resultado mostrar o delta REAL do
@@ -811,6 +823,7 @@ class GameResultView(APIView):
                     # Conquistas de CADA jogador: o node-api repassa a cada um
                     # a sua, para o app celebrar na hora do fim de partida.
                     "conquistas_novas": serialize_new(white_novas),
+                    "xp": white_xp,
                 },
                 "black": {
                     "id": black_profile.user_id,
@@ -820,6 +833,7 @@ class GameResultView(APIView):
                     "deviation": round(black_rating.deviation),
                     "provisional": black_rating.is_provisional,
                     "conquistas_novas": serialize_new(black_novas),
+                    "xp": black_xp,
                 },
             },
             status=status.HTTP_200_OK,
@@ -1017,6 +1031,20 @@ class AiGameResultView(APIView):
                 {"game": game, "history": history},
             )
 
+            # Sem partida montada (app antigo) não há como medir o esforço.
+            earned_xp = (
+                xp.award_game(
+                    request.user,
+                    f"game:{history.id}",
+                    result,
+                    game.moves,
+                    game.termination,
+                    assisted=assisted,
+                )
+                if game is not None
+                else 0
+            )
+
             # Fila de análise pós-jogo (Fase 2). `game` é None quando o app
             # não mandou `player_color` — sem partida montada não há o que
             # analisar. No-op com a flag desligada.
@@ -1041,6 +1069,7 @@ class AiGameResultView(APIView):
                 # Conquistas desbloqueadas por ESTA partida, para o app
                 # celebrar no fim de jogo sem ter de descobrir sozinho.
                 "conquistas_novas": serialize_new(novas_conquistas),
+                "xp": earned_xp,
             },
             status=status.HTTP_200_OK,
         )
@@ -1739,6 +1768,29 @@ class AchievementListView(APIView):
             data.append(item)
 
         return Response(data)
+
+
+class XpView(APIView):
+    """
+    GET   /api/v1/auth/xp/ → meta, XP de hoje, Constância e últimos 7 dias.
+    PATCH /api/v1/auth/xp/ {"goal": 50} → troca a meta do dia.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(xp.summary(get_or_create_profile(request.user)))
+
+    def patch(self, request):
+        profile = get_or_create_profile(request.user)
+        goal = request.data.get("goal")
+        if goal not in Profile.DAILY_XP_GOALS:
+            return Response(
+                {"detail": f"goal deve ser um de: {Profile.DAILY_XP_GOALS}."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        xp.set_goal(profile, goal)
+        return Response(xp.summary(profile))
 
 
 class AchievementSeenView(APIView):

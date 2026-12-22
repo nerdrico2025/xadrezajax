@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import king from "@/assets/characters/rei_festa.webp";
+import { XpGain } from "@/components/XpGain";
 import { Avatar } from "@/components/Avatar";
 import { END_REASONS, END_TITLES, playerName } from "@/lib/onlineGame";
 import type { OnlineGame, OnlineResult } from "@/lib/onlineGame";
@@ -39,6 +40,7 @@ export function OnlineOver({ game, result, onPlayAgain }: OnlineOverProps) {
         </>
       )}
 
+      <XpGain xp={rating?.xp} />
       {rating && (
         <section className="card stack pop game-over-item">
           <div className="row rating-change">

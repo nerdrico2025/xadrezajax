@@ -56,7 +56,7 @@ interface InvitationPayload {
 
 interface RatedPayload {
   game_id: string;
-  players: Record<string, { rating: number; delta: number; provisional: boolean }>;
+  players: Record<string, { rating: number; delta: number; provisional: boolean; xp?: number }>;
 }
 
 export function OnlineGameProvider({ children }: { children: ReactNode }) {
@@ -172,8 +172,8 @@ export function OnlineGameProvider({ children }: { children: ReactNode }) {
       }
     );
     socket.on("game_rated", ({ game_id, players }: RatedPayload) => {
-      const { rating, delta, provisional } = players[myId];
-      dispatch({ type: "rated", gameId: game_id, rating: { value: rating, delta, provisional } });
+      const { rating, delta, provisional, xp } = players[myId];
+      dispatch({ type: "rated", gameId: game_id, rating: { value: rating, delta, provisional, xp } });
     });
     socket.on("opponent_disconnected", () => dispatch({ type: "opponentAway", away: true }));
     socket.on("opponent_reconnected", () => dispatch({ type: "opponentAway", away: false }));

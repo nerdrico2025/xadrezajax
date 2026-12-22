@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { XpGain } from "@/components/XpGain";
 import king from "@/assets/characters/rei_festa.webp";
 import type { EndReason, GameResult } from "@/lib/aiGame";
 import { AI_LEVELS, levelById } from "@/lib/aiLevels";
@@ -35,6 +36,7 @@ interface GameOverProps {
 export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
   const [saving, setSaving] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [xp, setXp] = useState(0);
   const [achievements, setAchievements] = useState<NewAchievement[]>([]);
   const [campaign, setCampaign] = useState<CampaignLevelProgress | null>(null);
   const reported = useRef(false);
@@ -53,6 +55,7 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
       });
       const earned = response.conquistas_novas ?? [];
       setAchievements(earned);
+      setXp(response.xp ?? 0);
       // Comemoradas aqui; se marcar falhar, o servidor só as mantém como novas.
       if (earned.length > 0) markAchievementsSeen(earned.map((a) => a.code)).catch(() => {});
       setError(null);
@@ -93,6 +96,7 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
         {REASONS[result.reason]} · IA {levelById(game.difficulty).label} · sem rating
       </p>
 
+      <XpGain xp={xp} />
       {campaign && <CampaignStep level={game.difficulty} row={campaign} />}
       {achievements.map((a) => (
         <div key={a.code} className="card card--highlight row pop game-over-item">

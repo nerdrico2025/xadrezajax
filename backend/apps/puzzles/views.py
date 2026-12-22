@@ -12,6 +12,7 @@ from apps.payments.access import (
     can_train_puzzles,
     has_paid_access,
 )
+from apps.users import xp
 from apps.users.models import get_or_create_profile
 
 from .models import (
@@ -496,11 +497,20 @@ class PuzzleProgressView(APIView):
         # fluxo: é progressão de Treino e fonte do streak. Não são reescritos
         # numa re-resolução — e é por isso que o diário precisa do carimbo
         # próprio acima.
-        if solved and not progress.solved:
+        first_solve = solved and not progress.solved
+        if first_solve:
             progress.solved = True
             progress.solved_at = timezone.now()
 
         progress.save()
+
+        earned_xp = 0
+        if solved and is_daily:
+            earned_xp = xp.award(request.user, f"daily:{today}", xp.DAILY_PUZZLE_XP)
+        elif first_solve:
+            earned_xp = xp.award(
+                request.user, f"puzzle:{puzzle.id}", xp.TRAINING_PUZZLE_XP
+            )
 
         # Conquistas de problema. Só quando resolveu — o streak conta dias com
         # resolução, e tentativa errada não muda nada nele. Import local para
@@ -511,7 +521,9 @@ class PuzzleProgressView(APIView):
 
             check_achievements(request.user, AchievementDefinition.TRIGGER_PUZZLE)
 
-        return Response(self._state(progress, puzzle, is_daily, today))
+        return Response(
+            {**self._state(progress, puzzle, is_daily, today), "xp": earned_xp}
+        )
 
     def _state(self, progress, puzzle, is_daily, today):
         data = {

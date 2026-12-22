@@ -18,6 +18,7 @@ import chess
 from django.db import transaction
 from django.utils import timezone
 
+from . import xp
 from .models import (
     CorrespondenceGame,
     CorrespondenceQueueEntry,
@@ -454,6 +455,14 @@ def _apply_result_and_rating(game, result):
         # lembrar de acrescentar a chamada num lugar novo.
         _sync_rating_mirror(white_profile, white_rating)
         _sync_rating_mirror(black_profile, black_rating)
+
+        for user, color in ((game.white_player, "white"), (game.black_player, "black")):
+            outcome = (
+                result if result == "draw" else "win" if result == color else "loss"
+            )
+            xp.award_game(
+                user, f"turno:{game.id}", outcome, game.moves, game.termination
+            )
 
 
 def _display_name(user):

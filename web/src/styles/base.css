@@ -375,6 +375,13 @@ svg {
   text-align: center;
 }
 
+.choice--row {
+  flex-direction: row;
+  padding: 14px 16px;
+  font-size: 16px;
+  text-align: left;
+}
+
 .choice[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
