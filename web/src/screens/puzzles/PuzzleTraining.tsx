@@ -48,7 +48,10 @@ function Round({ onNext }: { onNext: () => void }) {
             <p className="small muted">O Problema do dia continua grátis, todo dia.</p>
           </div>
         </div>
-        <Link className="btn btn--accent" to="/problemas/hoje">
+        <Link className="btn btn--accent" to="/assinatura">
+          Conhecer o Premium
+        </Link>
+        <Link className="btn btn--ghost" to="/problemas/hoje">
           Ir para o Problema do dia
         </Link>
       </section>

@@ -2001,6 +2001,7 @@ class LeaderboardView(APIView):
                 "user_id": r.profile.user_id,
                 "username": r.profile.username or r.profile.user.full_name,
                 "full_name": r.profile.user.full_name,
+                "avatar": _friend_avatar_url(request, r.profile),
                 "rating": round(r.rating),
                 "provisional": r.is_provisional,
                 "modality": modality,

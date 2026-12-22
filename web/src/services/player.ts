@@ -37,6 +37,26 @@ export const saveUsername = (username: string) =>
     "Falha ao salvar o nome de usuário"
   );
 
+export interface ProfileChanges {
+  full_name?: string;
+  username?: string;
+  /** Imagem nova, ou null para ficar sem foto. */
+  avatar?: File | null;
+}
+
+export function saveProfile({ avatar, ...fields }: ProfileChanges): Promise<UserProfile> {
+  let body: FormData | ProfileChanges = { ...fields, avatar };
+  if (avatar) {
+    body = new FormData();
+    for (const [key, value] of Object.entries(fields)) body.append(key, value);
+    body.append("avatar", avatar);
+  }
+  return authPatch("/api/v1/auth/profile/", body, "Falha ao salvar o perfil");
+}
+
+/** Aceita o nome de usuário colado com "@". */
+export const cleanUsername = (value: string): string => value.trim().replace(/^@/, "");
+
 export function avatarUrl(path: string | null): string | null {
   if (!path) return null;
   if (!path.startsWith("http")) return `${API_URL}${path}`;
@@ -96,6 +116,7 @@ export interface LeaderboardEntry {
   user_id: number;
   username: string;
   full_name: string;
+  avatar: string | null;
   rating: number;
   provisional: boolean;
 }

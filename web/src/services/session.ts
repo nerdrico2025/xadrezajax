@@ -112,11 +112,13 @@ async function authSend<T>(
   body: unknown,
   fallback: string
 ): Promise<T> {
-  const res = await authFetch(`${API_URL}${path}`, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  // Num formulário com arquivo, quem define o Content-Type é o navegador.
+  const res = await authFetch(
+    `${API_URL}${path}`,
+    body instanceof FormData
+      ? { method, body }
+      : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+  );
   if (!res.ok) throw await toApiError(res, fallback);
   return res.status === 204 ? (undefined as T) : res.json();
 }

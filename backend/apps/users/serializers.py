@@ -89,8 +89,10 @@ class ChessTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 
 class ProfileSerializer(serializers.ModelSerializer):
+    MAX_AVATAR_BYTES = 2 * 1024 * 1024
+
     email = serializers.EmailField(source="user.email", read_only=True)
-    full_name = serializers.CharField(source="user.full_name")
+    full_name = serializers.CharField(source="user.full_name", max_length=150)
     date_joined = serializers.DateTimeField(source="user.date_joined", read_only=True)
     avatar = serializers.ImageField(required=False, allow_null=True)
     friends_count = serializers.SerializerMethodField()
@@ -191,8 +193,18 @@ class ProfileSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Este nome de usuário já está em uso.")
         return value
 
+    def validate_avatar(self, value):
+        if value and value.size > self.MAX_AVATAR_BYTES:
+            raise serializers.ValidationError("A foto pode ter no máximo 2 MB.")
+        return value
+
     def update(self, instance, validated_data):
         user_data = validated_data.pop("user", {})
+        if "avatar" in validated_data and instance.avatar:
+            # A foto trocada ou removida não fica guardada no servidor.
+            old = instance.avatar.name
+            storage = instance.avatar.storage
+            transaction.on_commit(lambda: storage.delete(old))
         with transaction.atomic():
             if "full_name" in user_data:
                 instance.user.full_name = user_data["full_name"]

@@ -57,3 +57,6 @@ scripts/data/
 
 # macOS
 .DS_Store
+
+# Fotos enviadas pelos usuários (desenvolvimento)
+backend/media/

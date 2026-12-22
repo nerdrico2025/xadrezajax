@@ -174,7 +174,7 @@ export function AiSetup() {
           onCancel={() => setLimitReached(false)}
         >
           Você já usou as partidas com relógio do plano grátis de hoje. Partidas sem tempo
-          continuam liberadas.
+          continuam liberadas. <Link to="/assinatura">Conhecer o Premium</Link>
         </Sheet>
       )}
     </main>

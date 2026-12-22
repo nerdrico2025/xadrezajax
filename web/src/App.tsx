@@ -6,8 +6,10 @@ import { Club } from "@/screens/Club";
 import { Home } from "@/screens/Home";
 import { Onboarding } from "@/screens/Onboarding";
 import { Play } from "@/screens/Play";
-import { Profile } from "@/screens/Profile";
 import { Train } from "@/screens/Train";
+import { EditProfile } from "@/screens/profile/EditProfile";
+import { Profile } from "@/screens/profile/Profile";
+import { Subscription } from "@/screens/profile/Subscription";
 import { Login } from "@/screens/auth/Login";
 import { RecoverPassword } from "@/screens/auth/RecoverPassword";
 import { Register } from "@/screens/auth/Register";
@@ -62,6 +64,8 @@ export function App() {
             <Route path="/clube" element={<Club />} />
             <Route path="/perfil" element={<Profile />} />
           </Route>
+          <Route path="/perfil/editar" element={<EditProfile />} />
+          <Route path="/assinatura" element={<Subscription />} />
           <Route path="/problemas/hoje" element={<DailyPuzzle />} />
           <Route path="/problemas/treino" element={<PuzzleTraining />} />
           <Route path="/jogar/online" element={<Online />} />

@@ -1,5 +1,6 @@
-import { SignOutIcon } from "@phosphor-icons/react";
+import { CrownSimpleIcon, PencilSimpleIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { Avatar } from "@/components/Avatar";
 import { LoadError } from "@/components/LoadError";
 import { Sheet } from "@/components/Sheet";
@@ -8,6 +9,7 @@ import { useRemote } from "@/hooks/useRemote";
 import { badgeImage } from "@/lib/badges";
 import { getAchievements, getProfile } from "@/services/player";
 import type { RatingModality, StatsBlock } from "@/services/player";
+import { getSubscription, isPremium } from "@/services/subscription";
 import "./Profile.css";
 
 const MODALITIES: { id: RatingModality; label: string }[] = [
@@ -20,6 +22,7 @@ export function Profile() {
   const { user, signOut } = useAuth();
   const profile = useRemote(getProfile);
   const achievements = useRemote(getAchievements);
+  const subscription = useRemote(getSubscription);
   const [confirming, setConfirming] = useState(false);
 
   const name = profile.data?.full_name ?? user?.full_name ?? "";
@@ -31,6 +34,10 @@ export function Profile() {
         <Avatar name={name} src={profile.data?.avatar ?? null} size={112} ring />
         <h1>{name}</h1>
         {profile.data?.username && <p className="muted">@{profile.data.username}</p>}
+        <Link className="btn btn--ghost btn--small" to="/perfil/editar">
+          <PencilSimpleIcon size={18} weight="duotone" />
+          Editar perfil
+        </Link>
       </header>
 
       {profile.error && <LoadError message={profile.error} onRetry={profile.reload} />}
@@ -85,6 +92,20 @@ export function Profile() {
           </ul>
         </section>
       )}
+
+      <Link className="card row card-link" to="/assinatura">
+        <span className="icon-box icon-box--accent">
+          <CrownSimpleIcon size={28} weight="duotone" />
+        </span>
+        <span className="grow">
+          <strong>Assinatura</strong>
+          {subscription.data && (
+            <span className="small muted">
+              {isPremium(subscription.data) ? "Premium" : "Plano grátis"}
+            </span>
+          )}
+        </span>
+      </Link>
 
       <button type="button" className="btn btn--quiet" onClick={() => setConfirming(true)}>
         <SignOutIcon size={20} weight="duotone" />
