@@ -25,6 +25,8 @@ import { CorrespondenceList } from "@/screens/correspondence/CorrespondenceList"
 import { NewCorrespondence } from "@/screens/correspondence/NewCorrespondence";
 import { DailyPuzzle } from "@/screens/puzzles/DailyPuzzle";
 import { PuzzleTraining } from "@/screens/puzzles/PuzzleTraining";
+import { LegendPage } from "@/screens/legends/LegendPage";
+import { Legends } from "@/screens/legends/Legends";
 import { Lesson } from "@/screens/trail/Lesson";
 import { Trail } from "@/screens/trail/Trail";
 
@@ -76,6 +78,9 @@ export function App() {
           <Route path="/assinatura" element={<Subscription />} />
           <Route path="/treinar/trilha" element={<Trail />} />
           <Route path="/treinar/trilha/:unit/:lesson" element={<Lesson />} />
+          <Route path="/treinar/lendas" element={<Legends />} />
+          <Route path="/treinar/lendas/:id" element={<LegendPage />} />
+          <Route path="/treinar/lendas/:unit/:lesson" element={<Lesson />} />
           <Route path="/problemas/hoje" element={<DailyPuzzle />} />
           <Route path="/problemas/treino" element={<PuzzleTraining />} />
           <Route path="/jogar/online" element={<Online />} />

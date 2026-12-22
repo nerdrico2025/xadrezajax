@@ -105,6 +105,16 @@ class AiWinProgressionTests(APITestCase):
         self.assertEqual(self.progress("beginner").wins, 0)
         self.assertEqual(self.user.game_history.count(), 1)
 
+    def test_win_against_legend_enters_history_but_not_campaign(self):
+        payload = {"result": "win", "difficulty": "beginner", "legend": "tal"}
+        response = self.client.post(AI_RESULT_URL, payload, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.progress("beginner").wins, 0)
+        self.assertEqual(self.user.game_history.get().opponent_name, "IA no estilo Tal")
+        payload["legend"] = "ninguem"
+        response = self.client.post(AI_RESULT_URL, payload, format="json")
+        self.assertEqual(response.status_code, 400)
+
     def test_win_without_clock_counts_normally(self):
         self.win("beginner", time_control=None)
         self.assertEqual(self.progress("beginner").wins, 1)

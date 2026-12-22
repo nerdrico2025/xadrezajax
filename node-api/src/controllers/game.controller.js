@@ -1,4 +1,5 @@
 const { getBestMove, LEVELS, DEFAULT_LEVEL } = require("../services/stockfish.service");
+const { isStyle } = require("../services/style.service");
 
 async function move(req, res, next) {
   try {
@@ -24,7 +25,12 @@ async function move(req, res, next) {
 
     console.log("📥 FEN recebida:", fen, "| nível:", level);
 
-    const bestMove = await getBestMove(fen, level);
+    // Lenda (opcional): a mesma força, com o estilo de um jogador famoso.
+    const style = isStyle(req.body?.style) ? req.body.style : null;
+
+    const bestMove = style
+      ? await getBestMove(fen, level, style)
+      : await getBestMove(fen, level);
 
     if (!bestMove) {
       return res.status(422).json({ error: "Stockfish não retornou uma jogada válida." });

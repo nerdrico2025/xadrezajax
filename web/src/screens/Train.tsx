@@ -19,6 +19,15 @@ export function Train() {
     <div className="page rise">
       <h1>Treinar</h1>
       <TrailCard />
+      <Link className="card row card-link" to="/treinar/lendas">
+        <span className="icon-box">
+          <UserFocusIcon size={28} weight="duotone" />
+        </span>
+        <span className="grow">
+          <strong>Lendas</strong>
+          <span className="small muted">Treine e jogue no estilo de Tal, Morphy e outros</span>
+        </span>
+      </Link>
       {error && <LoadError message={error} onRetry={reload} />}
       {stats && (
         <>
@@ -41,12 +50,7 @@ export function Train() {
           </Link>
         </>
       )}
-      <ComingSoon
-        items={[
-          { label: "Meus erros", Icon: ArrowsClockwiseIcon },
-          { label: "Lendas", Icon: UserFocusIcon },
-        ]}
-      />
+      <ComingSoon items={[{ label: "Meus erros", Icon: ArrowsClockwiseIcon }]} />
     </div>
   );
 }

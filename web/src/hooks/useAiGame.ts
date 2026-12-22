@@ -66,7 +66,7 @@ export function useAiGame(saved: SavedAiGame) {
     if (!aiThinking) return;
     const abort = new AbortController();
     const floor = wait(aiFloorMs(game.difficulty));
-    getEngineMove(chess.fen(), game.difficulty, abort.signal)
+    getEngineMove(chess.fen(), game.difficulty, abort.signal, game.legend)
       .then(async (move) => {
         await floor;
         if (!abort.signal.aborted) play(move);
@@ -75,7 +75,7 @@ export function useAiGame(saved: SavedAiGame) {
         if (!abort.signal.aborted) dispatch({ type: "aiFailed", now: Date.now() });
       });
     return () => abort.abort();
-  }, [aiThinking, chess, game.difficulty, play]);
+  }, [aiThinking, chess, game.difficulty, game.legend, play]);
 
   // Um único timer até o fim do tempo, e não um contador: aba em segundo plano
   // tem os intervalos atrasados pelo navegador.
@@ -105,7 +105,7 @@ export function useAiGame(saved: SavedAiGame) {
     rematch: () =>
       dispatch({
         type: "restart",
-        game: createGame(game.difficulty, game.playerColor, game.timeControl),
+        game: createGame(game.difficulty, game.playerColor, game.timeControl, game.legend),
       }),
   };
 }

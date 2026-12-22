@@ -6,8 +6,10 @@ import type { EndReason, GameResult } from "@/lib/aiGame";
 import { AI_LEVELS, levelById } from "@/lib/aiLevels";
 import type { Difficulty } from "@/lib/aiLevels";
 import { badgeImage } from "@/lib/badges";
+import { legendById } from "@/lib/legends";
 import { levelImage } from "@/lib/pieces";
 import type { SavedAiGame } from "@/lib/savedGame";
+import { legendPath } from "@/lib/trail";
 import { errorText } from "@/services/api";
 import { getCampaignProgress, markAchievementsSeen, reportAiResult } from "@/services/player";
 import type { CampaignLevelProgress, NewAchievement } from "@/services/player";
@@ -40,12 +42,14 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
   const [achievements, setAchievements] = useState<NewAchievement[]>([]);
   const [campaign, setCampaign] = useState<CampaignLevelProgress | null>(null);
   const reported = useRef(false);
+  const legend = legendById(game.legend);
 
   const report = useCallback(async () => {
     try {
       const response = await reportAiResult({
         result: result.outcome,
         difficulty: game.difficulty,
+        legend: game.legend,
         timeControl: game.timeControl,
         moves: game.moves,
         playerColor: game.playerColor,
@@ -65,7 +69,7 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
     } finally {
       setSaving(false);
     }
-    if (result.outcome === "win" && !game.assisted) {
+    if (result.outcome === "win" && !game.assisted && !game.legend) {
       const progress = await getCampaignProgress().catch(() => null);
       setCampaign(progress?.find((p) => p.nivel === game.difficulty) ?? null);
     }
@@ -85,7 +89,7 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
       ) : (
         <img
           className="avatar match-ai"
-          src={levelImage(game.difficulty)}
+          src={legend?.image ?? levelImage(game.difficulty)}
           alt=""
           width={140}
           height={140}
@@ -93,7 +97,8 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
       )}
       <h1 className={`pop game-over-${result.outcome}`}>{TITLES[result.outcome]}</h1>
       <p className="muted">
-        {REASONS[result.reason]} · IA {levelById(game.difficulty).label} · sem rating
+        {REASONS[result.reason]} ·{" "}
+        {legend ? legend.name : `IA ${levelById(game.difficulty).label}`} · sem rating
       </p>
 
       <XpGain xp={xp} />
@@ -107,7 +112,7 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
           </span>
         </div>
       ))}
-      {game.assisted && result.outcome === "win" && (
+      {game.assisted && !legend && result.outcome === "win" && (
         <p className="small muted">Com ajuda, esta vitória não conta na Campanha.</p>
       )}
       {error && (
@@ -132,8 +137,8 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
         Revanche
       </button>
       <div className="game-over-links">
-        <Link className="btn btn--ghost" to="/jogar/ia">
-          Outro nível
+        <Link className="btn btn--ghost" to={legend ? legendPath(legend.id) : "/jogar/ia"}>
+          {legend ? "Ver a lenda" : "Outro nível"}
         </Link>
         <Link className="btn btn--ghost" to="/">
           Início

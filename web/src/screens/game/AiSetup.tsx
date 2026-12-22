@@ -1,14 +1,16 @@
 import { ArrowLeftIcon, CheckCircleIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { LoadError } from "@/components/LoadError";
 import { Sheet } from "@/components/Sheet";
 import { useRemote } from "@/hooks/useRemote";
 import { AI_LEVELS, TIME_OPTIONS, currentCampaignLevel } from "@/lib/aiLevels";
-import type { ColorChoice, Difficulty } from "@/lib/aiLevels";
+import type { ColorChoice, Difficulty, PlayerColor } from "@/lib/aiLevels";
 import { reachedDailyLimit } from "@/lib/dailyLimit";
+import { legendById } from "@/lib/legends";
 import { levelImage, pieceImage } from "@/lib/pieces";
 import { createGame, loadGame, saveGame } from "@/lib/savedGame";
+import { legendPath } from "@/lib/trail";
 import { getJson, setJson } from "@/lib/storage";
 import { getCampaignProgress } from "@/services/player";
 import "./AiSetup.css";
@@ -26,9 +28,13 @@ const COLORS: { id: ColorChoice; label: string }[] = [
   { id: "b", label: "Pretas" },
 ];
 
+const drawColor = (choice: ColorChoice): PlayerColor =>
+  choice === "random" ? (Math.random() < 0.5 ? "w" : "b") : choice;
+
 export function AiSetup() {
   const navigate = useNavigate();
   const state = useLocation().state as { level?: Difficulty; limitReached?: boolean } | null;
+  const legend = legendById(useSearchParams()[0].get("lenda"));
   const campaign = useRemote(getCampaignProgress);
   const [picked, setPicked] = useState<Difficulty | null>(state?.level ?? null);
   const [prefs, setPrefs] = useState<Prefs>(
@@ -39,7 +45,8 @@ export function AiSetup() {
   const [replacing, setReplacing] = useState(false);
 
   const progress = campaign.data;
-  const level = picked ?? (progress && currentCampaignLevel(progress));
+  const current = progress && currentCampaignLevel(progress);
+  const level = picked ?? current;
 
   const start = async () => {
     if (!level) return;
@@ -51,22 +58,43 @@ export function AiSetup() {
       setLimitReached(true);
       return;
     }
-    const color = prefs.color === "random" ? (Math.random() < 0.5 ? "w" : "b") : prefs.color;
-    saveGame(createGame(level, color, prefs.seconds));
+    saveGame(createGame(level, drawColor(prefs.color), prefs.seconds, legend?.id));
     navigate("/jogar/ia/partida");
   };
 
   return (
     <main className="page page--full">
       <div className="page-head">
-        <Link className="icon-btn" to="/jogar" aria-label="Voltar">
+        <Link className="icon-btn" to={legend ? legendPath(legend.id) : "/jogar"} aria-label="Voltar">
           <ArrowLeftIcon size={22} />
         </Link>
-        <h1>Contra a IA</h1>
+        <h1>{legend ? legend.name : "Contra a IA"}</h1>
       </div>
 
       {campaign.error && <LoadError message={campaign.error} onRetry={campaign.reload} />}
-      {progress && (
+      {legend && (
+        <div className="row">
+          <img className="avatar" src={legend.image} alt="" width={84} height={84} />
+          <p className="muted grow">{legend.style}. Escolha a força do bot.</p>
+        </div>
+      )}
+      {legend && progress && (
+        <section className="choices" aria-label="Força">
+          {AI_LEVELS.map(({ id, label, strength }) => (
+            <button
+              key={id}
+              type="button"
+              className="choice"
+              aria-pressed={level === id}
+              onClick={() => setPicked(id)}
+            >
+              {label}
+              <span className="small muted">{strength}</span>
+            </button>
+          ))}
+        </section>
+      )}
+      {!legend && progress && (
         <section className="stack" aria-label="Nível">
           {AI_LEVELS.map(({ id, label, strength }) => {
             const row = progress.find((p) => p.nivel === id);

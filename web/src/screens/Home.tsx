@@ -10,6 +10,7 @@ import { LoadError } from "@/components/LoadError";
 import { useAuth } from "@/context/AuthContext";
 import { useRemote } from "@/hooks/useRemote";
 import { levelById } from "@/lib/aiLevels";
+import { legendById } from "@/lib/legends";
 import { loadGame } from "@/lib/savedGame";
 import { getCampaignProgress, getProfile } from "@/services/player";
 import { getPuzzleStats } from "@/services/puzzles";
@@ -65,7 +66,8 @@ export function Home() {
           </span>
           <span className="grow">
             <strong>Continuar partida</strong>
-            <span className="small muted">Contra a IA · {levelById(saved.difficulty).label}</span>
+            <span className="small muted">{legendById(saved.legend)?.name ?? "Contra a IA"} ·{" "}
+              {levelById(saved.difficulty).label}</span>
           </span>
         </Link>
       )}

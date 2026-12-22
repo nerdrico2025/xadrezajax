@@ -18,6 +18,7 @@ import { capturedBy, opposite, threatenedSquares } from "@/lib/aiGame";
 import { levelById } from "@/lib/aiLevels";
 import type { PlayerColor } from "@/lib/aiLevels";
 import { reachedDailyLimit } from "@/lib/dailyLimit";
+import { legendById } from "@/lib/legends";
 import { levelImage } from "@/lib/pieces";
 import { loadGame } from "@/lib/savedGame";
 import type { SavedAiGame } from "@/lib/savedGame";
@@ -58,6 +59,9 @@ function Match({ saved }: { saved: SavedAiGame }) {
   const fen = chess.fen();
   const history = chess.history({ verbose: true });
   const level = levelById(game.difficulty);
+  const legend = legendById(game.legend);
+  // Contra uma lenda não há Campanha a perder.
+  const inCampaign = !legend && !game.assisted;
   const activeHelp = help?.fen === fen ? help : null;
   const note = helpNote?.fen === fen ? helpNote.text : null;
   const aiColor = opposite(game.playerColor);
@@ -72,7 +76,7 @@ function Match({ saved }: { saved: SavedAiGame }) {
 
   const rematch = async () => {
     if (await reachedDailyLimit(game.timeControl)) {
-      navigate("/jogar/ia", { state: { level: game.difficulty, limitReached: true } });
+      navigate(legend ? `/jogar/ia?lenda=${legend.id}` : "/jogar/ia", { state: { level: game.difficulty, limitReached: true } });
     } else {
       match.rematch();
     }
@@ -128,7 +132,7 @@ function Match({ saved }: { saved: SavedAiGame }) {
   };
 
   // A primeira ajuda tira a partida da Campanha, então avisa antes.
-  const requestTool = (tool: Tool) => (game.assisted ? runTool(tool) : setDialog(tool));
+  const requestTool = (tool: Tool) => (inCampaign ? setDialog(tool) : runTool(tool));
 
   return (
     <main className="match">
@@ -137,7 +141,7 @@ function Match({ saved }: { saved: SavedAiGame }) {
           <ArrowLeftIcon size={22} />
         </Link>
         <span className="match-kind">
-          {game.assisted ? "Treino com ajuda · sem Campanha" : "Treino · sem rating"}
+          {legend || !game.assisted ? "Treino · sem rating" : "Treino com ajuda · sem Campanha"}
         </span>
         <button
           type="button"
@@ -164,13 +168,13 @@ function Match({ saved }: { saved: SavedAiGame }) {
       >
         <img
           className="avatar match-ai"
-          src={levelImage(game.difficulty)}
+          src={legend?.image ?? levelImage(game.difficulty)}
           alt=""
           width={52}
           height={52}
         />
         <span className="grow">
-          <strong>IA · {level.label}</strong>
+          <strong>{legend ? `IA · estilo ${legend.name}` : `IA · ${level.label}`}</strong>
           <span className="small match-status" role="status">
             {aiThinking ? "Pensando…" : `Força aproximada ${level.strength}`}
           </span>

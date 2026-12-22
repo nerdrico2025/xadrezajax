@@ -7,17 +7,20 @@ import { XpGain } from "@/components/XpGain";
 import { useRemote } from "@/hooks/useRemote";
 import { PuzzleBoard } from "@/screens/puzzles/PuzzleBoard";
 import { PuzzlePage } from "@/screens/puzzles/PuzzlePage";
+import { legendById } from "@/lib/legends";
+import { TRAIL_PATH, legendPath } from "@/lib/trail";
 import { finishLesson, getHint, getLesson } from "@/services/trail";
 import type { TrailLesson } from "@/services/trail";
 import { getXp } from "@/services/xp";
 import "@/screens/game/GameOver.css";
 import "./Trail.css";
 
-const TRAIL = "/treinar/trilha";
-
+/** Lição de um tema da trilha ou de uma lenda. */
 export function Lesson() {
   const { unit = "", lesson = "" } = useParams();
   const number = Number(lesson);
+  const legend = legendById(unit);
+  const back = legend ? legendPath(legend.id) : TRAIL_PATH;
   const load = useCallback(() => getLesson(unit, number), [unit, number]);
   const { data, error, reload } = useRemote(load);
   const [index, setIndex] = useState(0);
@@ -25,7 +28,7 @@ export function Lesson() {
 
   if (!data) {
     return (
-      <PuzzlePage title="Lição" back={TRAIL}>
+      <PuzzlePage title="Lição" back={back}>
         {error && <LoadError message={error} onRetry={reload} />}
       </PuzzlePage>
     );
@@ -33,12 +36,14 @@ export function Lesson() {
 
   const total = data.puzzles.length;
   if (index >= total) {
-    return <Finished unit={unit} lesson={number} data={data} mistakes={mistakes} />;
+    return (
+      <Finished unit={unit} lesson={number} data={data} mistakes={mistakes} back={back} />
+    );
   }
 
   const puzzle = data.puzzles[index];
   return (
-    <PuzzlePage title={`${data.unit} · lição ${number}`} back={TRAIL}>
+    <PuzzlePage title={`${data.unit} · lição ${number}`} back={back}>
       <div
         className="progress"
         role="progressbar"
@@ -73,9 +78,10 @@ interface FinishedProps {
   lesson: number;
   data: TrailLesson;
   mistakes: number;
+  back: string;
 }
 
-function Finished({ unit, lesson, data, mistakes }: FinishedProps) {
+function Finished({ unit, lesson, data, mistakes, back }: FinishedProps) {
   const save = useCallback(async () => {
     const { xp } = await finishLesson(unit, lesson);
     // Sem a meta, a conclusão aparece do mesmo jeito.
@@ -104,8 +110,8 @@ function Finished({ unit, lesson, data, mistakes }: FinishedProps) {
       {error && <LoadError message={`A lição não foi salva. ${error}`} onRetry={reload} />}
       <div className="spacer" />
       {saved && (
-        <Link className="btn btn--accent" to={TRAIL} replace>
-          Continuar a trilha
+        <Link className="btn btn--accent" to={back} replace>
+          Continuar
         </Link>
       )}
       <Link className="btn btn--ghost" to="/">
