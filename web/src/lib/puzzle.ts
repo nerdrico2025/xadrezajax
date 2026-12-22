@@ -1,4 +1,5 @@
 import { Chess } from "chess.js";
+import { localSan } from "@/lib/pieces";
 import type { UciMove } from "@/services/engine";
 import { parseLegalMove } from "@/services/engine";
 
@@ -23,11 +24,6 @@ export function fenAfter(fen: string, move: UciMove): string {
   chess.move(move);
   return chess.fen();
 }
-
-const PIECE_LETTERS: Record<string, string> = { K: "R", Q: "D", R: "T", N: "C" };
-
-/** SAN na notação brasileira: Rei, Dama, Torre, Bispo e Cavalo. */
-const localSan = (san: string): string => san.replace(/[KQRN]/g, (l) => PIECE_LETTERS[l]);
 
 /** Solução legível: o primeiro lance, para marcar no tabuleiro, e a linha escrita.
  *  Para no primeiro lance ilegal, caso o banco tenha uma sequência defeituosa. */

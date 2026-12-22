@@ -28,3 +28,8 @@ const LEVEL_PIECE: Record<Difficulty, PieceSymbol> = {
 };
 
 export const levelImage = (level: Difficulty): string => pieceImage("w", LEVEL_PIECE[level]);
+
+const PIECE_LETTERS: Record<string, string> = { K: "R", Q: "D", R: "T", N: "C" };
+
+/** SAN na notação brasileira: Rei, Dama, Torre, Bispo e Cavalo. */
+export const localSan = (san: string): string => san.replace(/[KQRN]/g, (l) => PIECE_LETTERS[l]);

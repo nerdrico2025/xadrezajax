@@ -63,3 +63,19 @@
     font-size: 15px;
   }
 }
+
+.live-game {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.live-game span {
+  text-decoration: underline;
+}

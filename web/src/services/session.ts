@@ -74,6 +74,9 @@ function refreshAccessToken(rejected: string | null): Promise<string> {
   return refreshing;
 }
 
+/** Troca um token recusado fora do HTTP (conexão em tempo real). */
+export const renewSession = () => refreshAccessToken(getAccessToken());
+
 async function isTokenRejected(res: Response): Promise<boolean> {
   if (res.status !== 401) return false;
   const body = await res

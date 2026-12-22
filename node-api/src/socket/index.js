@@ -12,6 +12,9 @@ const {
   getGame,
   getMoves,
   applyMove,
+  remainingTimes,
+  msUntilFlag,
+  flagGame,
   resignGame,
   offerDraw,
   acceptDraw,
@@ -38,6 +41,51 @@ function clearAbandonTimer(userId) {
     clearTimeout(timer);
     abandonTimers.delete(key);
   }
+}
+
+// Bandeira por partida. Sem isto, o tempo só acabava quando quem estourou
+// tentava jogar: parado, prendia o adversário na partida. Rearmada a cada lance
+// e na reconexão, que também cobre um restart do processo.
+const flagTimers = new Map();
+
+function clearFlagTimer(gameId) {
+  clearTimeout(flagTimers.get(gameId));
+  flagTimers.delete(gameId);
+}
+
+async function armFlagTimer(io, gameId) {
+  clearFlagTimer(gameId);
+  const game = await getGame(gameId);
+  const ms = game && msUntilFlag(game);
+  if (ms === null) return;
+
+  clearFlagTimer(gameId);
+  flagTimers.set(
+    gameId,
+    setTimeout(async () => {
+      flagTimers.delete(gameId);
+      try {
+        const result = await flagGame(gameId);
+        if (!result) return;
+        io.to(`game:${gameId}`).emit("game_over", {
+          game_id: gameId,
+          winner_id: result.winner === "white" ? result.white_id : result.black_id,
+          reason: "timeout",
+        });
+        reportAndBroadcastRating(
+          io,
+          gameId,
+          result.white_id,
+          result.black_id,
+          result.winner,
+          result.time_control,
+          "timeout"
+        );
+      } catch (err) {
+        console.error("[Socket] flag error:", err);
+      }
+    }, ms + 50)
+  );
 }
 
 /**
@@ -119,15 +167,17 @@ async function reportAndBroadcastRating(
   });
 }
 
-function buildGameStartPayload(gameId, game) {
+function buildGameStartPayload(gameId, game, moves = []) {
+  const times = remainingTimes(game);
   return {
     game_id: gameId,
     fen: game.fen,
     white: { id: game.white_id, ...JSON.parse(game.white_meta || "{}") },
     black: { id: game.black_id, ...JSON.parse(game.black_meta || "{}") },
     time_control: game.time_control ? parseInt(game.time_control) : null,
-    white_time_ms: game.white_time_ms ? parseInt(game.white_time_ms) : null,
-    black_time_ms: game.black_time_ms ? parseInt(game.black_time_ms) : null,
+    white_time_ms: times ? times.white : null,
+    black_time_ms: times ? times.black : null,
+    moves,
   };
 }
 
@@ -176,16 +226,19 @@ function setupSocket(httpServer) {
 
     // Rejoin active game room asynchronously — AFTER listeners are registered
     getUserGame(userId).then(async (activeGameId) => {
-      if (!activeGameId) return;
-      const game = await getGame(activeGameId);
+      const game = activeGameId ? await getGame(activeGameId) : null;
       if (game && game.status === "active") {
         socket.join(`game:${activeGameId}`);
         await updateSocket(activeGameId, userId, socket.id);
         // Reconectar renova o ponteiro de recuperação — quem passou por uma
         // queda é justamente quem mais precisa que ele sobreviva.
         await renewUserGame(userId);
-        socket.emit("game_rejoined", buildGameStartPayload(activeGameId, game));
+        socket.emit("game_rejoined", buildGameStartPayload(activeGameId, game, await getMoves(activeGameId)));
         socket.to(`game:${activeGameId}`).emit("opponent_reconnected");
+        if (!flagTimers.has(activeGameId)) await armFlagTimer(io, activeGameId);
+      } else {
+        // Quem caiu no meio de uma partida descobre aqui que ela já terminou.
+        socket.emit("no_active_game");
       }
     }).catch((err) => console.error("[Socket] rejoin error:", err));
 
@@ -424,6 +477,8 @@ function setupSocket(httpServer) {
           black_time_ms: result.black_time_ms,
         });
 
+        await armFlagTimer(io, game_id);
+
         if (result.gameOver) {
           const game = await getGame(game_id);
           const winnerId =
@@ -614,6 +669,12 @@ function setupSocket(httpServer) {
     // ── DISCONNECT ───────────────────────────────────────────────────────
     socket.on("disconnect", async () => {
       console.log(`[Socket] user=${userId} disconnected`);
+      // Outra conexão do mesmo jogador segue viva (segunda aba, ou a antiga
+      // caindo depois da nova): ele não saiu, então nada de abandono.
+      const stillConnected = [...io.sockets.sockets.values()].some(
+        (s) => String(s.userId) === String(userId)
+      );
+      if (stillConnected) return;
       try {
         getRedis().del(`online:${userId}`).catch(() => {});
         await removeFromQueue(userId);
