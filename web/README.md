@@ -14,9 +14,10 @@ npm run dev                  # http://localhost:5173
 
 ## Publicar
 
-- `VITE_API_URL` e `VITE_NODE_URL` entram no build, não em tempo de execução.
+`Dockerfile` gera o site e o serve com nginx na porta 80, com os endereços de produção como padrão.
+
+- `VITE_API_URL` e `VITE_NODE_URL` são argumentos de build, não variáveis de execução.
 - O endereço do web app precisa estar em `CORS_ALLOWED_ORIGINS` do backend.
-- As rotas são URLs reais: o servidor estático deve responder `index.html` para caminhos desconhecidos.
 
 ## Onde mexer
 
