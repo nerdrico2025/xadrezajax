@@ -90,6 +90,21 @@ class AiWinProgressionTests(APITestCase):
         self.assertEqual(self.progress("beginner").wins, 0)
         self.assertFalse(self.progress("beginner").badge_awarded)
 
+    def test_assisted_win_enters_history_but_not_campaign(self):
+        response = self.client.post(
+            AI_RESULT_URL,
+            {
+                "result": "win",
+                "difficulty": "beginner",
+                "time_control": 300,
+                "assisted": True,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.progress("beginner").wins, 0)
+        self.assertEqual(self.user.game_history.count(), 1)
+
     def test_win_without_clock_counts_normally(self):
         self.win("beginner", time_control=None)
         self.assertEqual(self.progress("beginner").wins, 1)

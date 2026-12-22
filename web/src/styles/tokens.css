@@ -1,0 +1,32 @@
+/* Cores do app. Para trocar a paleta, mude só este arquivo (e o theme-color em
+   index.html e no manifest). Paleta atual: Noite Azul. */
+:root {
+  --bg: #0b1020;
+  --surface: #151b2e;
+  --surface-2: #1e2640;
+  --border: #27304a;
+  --text: #eef1f8;
+  --muted: #9aa3b8;
+  --nav: #10162a;
+
+  --primary: #5b7cfa;
+  --primary-soft: #1d2652;
+  --primary-text: #8fa6ff;
+
+  --accent: #ffd25a;
+  --accent-dark: #d9ac2e;
+  --on-accent: #1f1700;
+  --accent-soft: #2e2914;
+
+  --success: #34d399;
+  --danger: #f26b6b;
+  --danger-strong: #c94444;
+
+  --board-light: #efd9b2;
+  --board-dark: #b28761;
+  --board-last-light: #f3e38a;
+  --board-last-dark: #d2b554;
+
+  --font-head: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-body: "Inter Variable", system-ui, sans-serif;
+}

@@ -1,0 +1,65 @@
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell-content {
+  flex: 1;
+}
+
+.tabs {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 8px calc(12px + env(safe-area-inset-bottom));
+  background: var(--nav);
+  border-top: 1px solid var(--border);
+}
+
+.tab {
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.tab.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* No computador a barra vira uma coluna à esquerda. */
+@media (min-width: 900px) {
+  .shell {
+    flex-direction: row-reverse;
+  }
+
+  .tabs {
+    top: 0;
+    height: 100dvh;
+    width: 200px;
+    grid-template-columns: 1fr;
+    align-content: start;
+    padding: 24px 12px;
+    border-top: 0;
+    border-right: 1px solid var(--border);
+  }
+
+  .tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 14px;
+    min-height: 48px;
+    font-size: 15px;
+  }
+}

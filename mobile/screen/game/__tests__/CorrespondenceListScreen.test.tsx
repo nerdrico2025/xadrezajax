@@ -34,7 +34,8 @@ function game(overrides: Partial<CorrespondenceGame> = {}): CorrespondenceGame {
     result: "",
     termination: "",
     last_move_at: "2026-08-20T10:00:00.000Z",
-    current_deadline: "2026-08-23T10:00:00.000Z",
+    // Relativo a agora: a tela compara o prazo com o relógio real.
+    current_deadline: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
     created_at: "2026-08-19T10:00:00.000Z",
     ended_at: null,
     ...overrides,

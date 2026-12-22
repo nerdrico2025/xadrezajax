@@ -1,0 +1,59 @@
+import { Navigate, Outlet, Route, Routes } from "react-router";
+import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/context/AuthContext";
+import { Club } from "@/screens/Club";
+import { Home } from "@/screens/Home";
+import { Onboarding } from "@/screens/Onboarding";
+import { Play } from "@/screens/Play";
+import { Profile } from "@/screens/Profile";
+import { Train } from "@/screens/Train";
+import { Login } from "@/screens/auth/Login";
+import { RecoverPassword } from "@/screens/auth/RecoverPassword";
+import { Register } from "@/screens/auth/Register";
+import { Welcome } from "@/screens/auth/Welcome";
+import { AiGame } from "@/screens/game/AiGame";
+import { AiSetup } from "@/screens/game/AiSetup";
+
+function SignedOutOnly() {
+  const { user } = useAuth();
+  return user ? <Navigate to="/" replace /> : <Outlet />;
+}
+
+function SignedInOnly() {
+  const { user, sessionExpired } = useAuth();
+  if (user) return <Outlet />;
+  return <Navigate to={sessionExpired ? "/entrar" : "/bem-vindo"} replace />;
+}
+
+function OnboardedOnly() {
+  const { user } = useAuth();
+  return user?.onboarding_completed ? <Outlet /> : <Navigate to="/primeiros-passos" replace />;
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route element={<SignedOutOnly />}>
+        <Route path="/bem-vindo" element={<Welcome />} />
+        <Route path="/entrar" element={<Login />} />
+        <Route path="/cadastro" element={<Register />} />
+        <Route path="/recuperar-senha" element={<RecoverPassword />} />
+      </Route>
+      <Route element={<SignedInOnly />}>
+        <Route path="/primeiros-passos" element={<Onboarding />} />
+        <Route element={<OnboardedOnly />}>
+          <Route element={<AppShell />}>
+            <Route index element={<Home />} />
+            <Route path="/treinar" element={<Train />} />
+            <Route path="/jogar" element={<Play />} />
+            <Route path="/clube" element={<Club />} />
+            <Route path="/perfil" element={<Profile />} />
+          </Route>
+          <Route path="/jogar/ia" element={<AiSetup />} />
+          <Route path="/jogar/ia/partida" element={<AiGame />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

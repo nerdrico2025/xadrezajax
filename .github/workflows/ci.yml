@@ -162,6 +162,38 @@ jobs:
         run: npm test
 
   # ─────────────────────────────────────────
+  # Lint + Testes + Build — Web app (Vite + React)
+  # ─────────────────────────────────────────
+  test-web:
+    name: Lint, Tests & Build Web (Vite + Vitest)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Instalar dependências
+        working-directory: web
+        run: npm ci
+
+      - name: ESLint — análise estática
+        working-directory: web
+        run: npm run lint
+
+      - name: Rodar testes
+        working-directory: web
+        run: npm test
+
+      - name: Verificar tipos e gerar o build
+        working-directory: web
+        run: npm run build
+
+  # ─────────────────────────────────────────
   # Build Docker — verifica que as imagens constroem
   # ─────────────────────────────────────────
   build-docker:
