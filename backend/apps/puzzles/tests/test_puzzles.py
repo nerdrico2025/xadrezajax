@@ -838,7 +838,8 @@ class CheckMoveTests(CleanPuzzleBankMixin, APITestCase):
     def test_gratis_e_bloqueado_em_problema_de_treino(self):
         """Sem este gating o usuário grátis resolveria problema pago lance a
         lance, usando o check-move como oráculo."""
-        treino = make_puzzle("Do treino", rating=5000)
+        # "tactic" fica fora da trilha básica, que é grátis (ver trail.py).
+        treino = make_puzzle("Do treino", rating=5000, category="tactic")
         self.assertNotEqual(treino.id, self.daily.id)
         response = self.client.post(
             check_move_url(treino), {"move": "a1a8", "index": 0}, format="json"

@@ -1,11 +1,15 @@
-import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, LightbulbIcon, XCircleIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { Board } from "@/components/Board";
 import { XpGain } from "@/components/XpGain";
 import { usePuzzle } from "@/hooks/usePuzzle";
 import type { PuzzleStatus } from "@/hooks/usePuzzle";
 import { categoryLabel, readSolution } from "@/lib/puzzle";
-import type { Puzzle } from "@/services/puzzles";
+import { errorText } from "@/services/api";
+import { parseLegalMove } from "@/services/engine";
+import type { UciMove } from "@/services/engine";
+import type { ProgressResult, Puzzle } from "@/services/puzzles";
 import "./PuzzleBoard.css";
 
 interface PuzzleBoardProps {
@@ -15,6 +19,10 @@ interface PuzzleBoardProps {
   attemptsLeft: number | null;
   /** O que oferecer quando o problema acaba. Só aparece com o resultado salvo. */
   next: ReactNode;
+  /** Ver `usePuzzle`. */
+  onSolved?: (attempts: number) => Promise<ProgressResult>;
+  /** Liga a dica: devolve em UCI o lance certo daquele ponto da sequência. */
+  loadHint?: (index: number) => Promise<string>;
 }
 
 /** Use com `key={puzzle.id}`: o estado é de um problema só. */
@@ -23,15 +31,36 @@ export function PuzzleBoard({
   initialStatus = "playing",
   attemptsLeft: initialAttempts,
   next,
+  onSolved,
+  loadHint,
 }: PuzzleBoardProps) {
   const { state, playerColor, play, retry, save } = usePuzzle(
     puzzle,
     initialStatus,
-    initialAttempts
+    initialAttempts,
+    onSolved
   );
+  // Dica em dois passos: primeiro a peça, depois o lance.
+  const [hint, setHint] = useState<{ fen: string; move: UciMove; full: boolean } | null>(null);
+  const [hintError, setHintError] = useState<string | null>(null);
   const { status, attemptsLeft, error } = state;
   const finished = status === "solved" || status === "exhausted";
   const solution = finished && state.solution ? readSolution(puzzle.fen, state.solution) : null;
+
+  const shownHint = hint?.fen === state.shownFen ? hint : null;
+  const showHint = async () => {
+    if (shownHint) {
+      setHint({ ...shownHint, full: true });
+      return;
+    }
+    setHintError(null);
+    try {
+      const move = parseLegalMove(state.fen, await loadHint!(state.index));
+      if (move) setHint({ fen: state.fen, move, full: false });
+    } catch (e) {
+      setHintError(errorText(e));
+    }
+  };
 
   return (
     <>
@@ -50,7 +79,14 @@ export function PuzzleBoard({
           fen={state.shownFen}
           orientation={playerColor}
           lastMove={state.lastMove}
-          hint={status === "exhausted" || initialStatus === "solved" ? solution?.first : null}
+          hint={
+            status === "exhausted" || initialStatus === "solved"
+              ? solution?.first
+              : shownHint &&
+                (shownHint.full
+                  ? shownHint.move
+                  : { from: shownHint.move.from, to: shownHint.move.from })
+          }
           onMove={play}
           disabled={status !== "playing"}
         />
@@ -58,9 +94,19 @@ export function PuzzleBoard({
 
       <div className="puzzle-feedback" aria-live="polite">
         {status === "playing" && (
-          <p className={error ? "error" : "muted"}>
-            {error ?? (state.index > 0 ? "Boa! Continue a sequência." : "Encontre o melhor lance.")}
-          </p>
+          <div className="stack">
+            <p className={error || hintError ? "error" : "muted"}>
+              {error ??
+                hintError ??
+                (state.index > 0 ? "Boa! Continue a sequência." : "Encontre o melhor lance.")}
+            </p>
+            {loadHint && !shownHint?.full && (
+              <button type="button" className="btn btn--ghost" onClick={showHint}>
+                <LightbulbIcon size={20} weight="duotone" />
+                {shownHint ? "Mostrar o lance" : "Dica"}
+              </button>
+            )}
+          </div>
         )}
         {status === "wrong" && (
           <div className="verdict verdict--bad rise">

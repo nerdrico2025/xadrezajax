@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 from rest_framework import status
@@ -15,9 +16,11 @@ from apps.payments.access import (
 from apps.users import xp
 from apps.users.models import get_or_create_profile
 
+from . import trail
 from .models import (
     DAILY_PUZZLE_MAX_ATTEMPTS,
     Puzzle,
+    TrailLesson,
     UserPuzzleProgress,
     get_daily_puzzle,
 )
@@ -351,11 +354,16 @@ class PuzzleCheckMoveView(APIView):
 
         # Mesmo gating do progress/, pelo MESMO critério (o pk é o problema do
         # dia?). Sem isto o check-move viraria a porta dos fundos do Treino:
-        # um usuário grátis resolveria problema pago lance a lance.
+        # um usuário grátis resolveria problema pago lance a lance. A trilha
+        # básica é grátis, e os problemas dela passam.
         profile = get_or_create_profile(request.user)
         daily = get_daily_puzzle()
         is_daily = bool(daily and daily.id == puzzle.id)
-        if not is_daily and not can_train_puzzles(profile):
+        if (
+            not is_daily
+            and not can_train_puzzles(profile)
+            and not trail.includes(puzzle, paid=False)
+        ):
             return _premium_required_response()
 
         solution = puzzle.solution or []
@@ -421,6 +429,116 @@ class PuzzleCheckMoveView(APIView):
                 "reply": reply,
             }
         )
+
+
+class PuzzleHintView(APIView):
+    """
+    GET /api/v1/puzzles/<pk>/hint/?index=0
+    O lance certo, para a dica das lições da trilha. Nunca o do Problema do
+    dia, que tem tentativas contadas.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        puzzle = Puzzle.objects.filter(pk=pk, is_active=True).first()
+        paid = has_paid_access(get_or_create_profile(request.user))
+        if puzzle is None or not trail.includes(puzzle, paid):
+            return Response(
+                {"detail": "Problema não encontrado."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if get_daily_puzzle() == puzzle:
+            return Response(
+                {"detail": "Este é o Problema do dia de hoje: sem dica."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        index = request.query_params.get("index", "0")
+        if not index.isdecimal() or int(index) >= len(puzzle.solution):
+            return Response(
+                {"detail": "Índice inválido."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        return Response({"move": puzzle.solution[int(index)]})
+
+
+class TrailView(APIView):
+    """GET /api/v1/puzzles/trail/ → os temas da trilha e o avanço em cada um."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        paid = has_paid_access(get_or_create_profile(request.user))
+        return Response(trail.overview(request.user, paid))
+
+
+class TrailLessonView(APIView):
+    """
+    GET  /api/v1/puzzles/trail/<unit>/<lesson>/ → os problemas da lição.
+    POST /api/v1/puzzles/trail/<unit>/<lesson>/ → conclui e credita o XP, só na
+    primeira vez. Como no `progress/`, quem diz que resolveu é o cliente.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _unit_or_error(self, request, slug, lesson):
+        unit = trail.find_unit(slug)
+        if unit is None:
+            return None, Response(
+                {"detail": "Lição não encontrada."}, status=status.HTTP_404_NOT_FOUND
+            )
+        paid = has_paid_access(get_or_create_profile(request.user))
+        if unit.premium and not paid:
+            return None, Response(
+                {
+                    "detail": "Este tema é do plano Premium.",
+                    "code": "training_requires_premium",
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if not trail.lesson_open(request.user, paid, unit, lesson):
+            return None, Response(
+                {"detail": "Conclua as lições anteriores primeiro."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return unit, None
+
+    def get(self, request, unit, lesson):
+        unit, error = self._unit_or_error(request, unit, lesson)
+        if error:
+            return error
+        return Response(
+            {
+                "unit": unit.name,
+                "tip": unit.tip,
+                "puzzles": [
+                    {**_puzzle_payload(puzzle), "already_solved": False}
+                    for puzzle in trail.lesson_puzzles(unit, lesson)
+                ],
+            }
+        )
+
+    def post(self, request, unit, lesson):
+        unit, error = self._unit_or_error(request, unit, lesson)
+        if error:
+            return error
+        with transaction.atomic():
+            TrailLesson.objects.get_or_create(
+                user=request.user, unit=unit.slug, lesson=lesson
+            )
+            # O Treino não repete o que já foi resolvido na trilha.
+            now = timezone.now()
+            for puzzle in trail.lesson_puzzles(unit, lesson):
+                progress, _ = UserPuzzleProgress.objects.get_or_create(
+                    user=request.user, puzzle=puzzle
+                )
+                if not progress.solved:
+                    progress.solved = True
+                    progress.solved_at = now
+                    progress.save(update_fields=["solved", "solved_at"])
+            earned_xp = xp.award(
+                request.user, f"trail:{unit.slug}:{lesson}", trail.LESSON_XP
+            )
+        return Response({"xp": earned_xp})
 
 
 class PuzzleProgressView(APIView):

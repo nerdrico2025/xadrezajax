@@ -135,6 +135,25 @@ def get_daily_puzzle(today=None):
     return daily.puzzle
 
 
+class TrailLesson(models.Model):
+    """Lição da trilha concluída. Os temas e as lições ficam em `trail.py`."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="trail_lessons"
+    )
+    unit = models.CharField(max_length=30)
+    lesson = models.PositiveSmallIntegerField()
+    completed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "unit", "lesson")
+        verbose_name = "Lição da trilha"
+        verbose_name_plural = "Lições da trilha"
+
+    def __str__(self):
+        return f"{self.user.email} — {self.unit} {self.lesson}"
+
+
 class UserPuzzleProgress(models.Model):
     user = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="puzzle_progress"

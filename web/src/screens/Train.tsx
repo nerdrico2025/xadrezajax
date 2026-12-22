@@ -2,12 +2,12 @@ import {
   ArrowsClockwiseIcon,
   BarbellIcon,
   LockSimpleIcon,
-  PathIcon,
   UserFocusIcon,
 } from "@phosphor-icons/react";
 import { Link } from "react-router";
 import { ComingSoon } from "@/components/ComingSoon";
 import { DailyPuzzleCard } from "@/components/DailyPuzzleCard";
+import { TrailCard } from "@/components/TrailCard";
 import { LoadError } from "@/components/LoadError";
 import { useRemote } from "@/hooks/useRemote";
 import { getPuzzleStats } from "@/services/puzzles";
@@ -18,6 +18,7 @@ export function Train() {
   return (
     <div className="page rise">
       <h1>Treinar</h1>
+      <TrailCard />
       {error && <LoadError message={error} onRetry={reload} />}
       {stats && (
         <>
@@ -42,7 +43,6 @@ export function Train() {
       )}
       <ComingSoon
         items={[
-          { label: "Trilha guiada", Icon: PathIcon },
           { label: "Meus erros", Icon: ArrowsClockwiseIcon },
           { label: "Lendas", Icon: UserFocusIcon },
         ]}
