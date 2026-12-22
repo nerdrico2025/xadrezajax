@@ -10,6 +10,8 @@ export interface SavedAiGame {
   difficulty: Difficulty;
   /** Lenda que dá o estilo à IA. */
   legend?: LegendId;
+  /** Torneio de treino a que a partida pertence: sem ajuda, sem revanche. */
+  tournament?: number;
   playerColor: PlayerColor;
   timeControl: number | null;
   /** Lances em SAN, desde a posição inicial. */
@@ -23,12 +25,12 @@ export function createGame(
   difficulty: Difficulty,
   playerColor: PlayerColor,
   timeControl: number | null,
-  legend?: LegendId
+  extra: Pick<SavedAiGame, "legend" | "tournament"> = {}
 ): SavedAiGame {
   const ms = timeControl === null ? null : timeControl * 1000;
   return {
     difficulty,
-    legend,
+    ...extra,
     playerColor,
     timeControl,
     moves: [],

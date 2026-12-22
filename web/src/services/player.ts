@@ -141,6 +141,7 @@ export interface AiGameReport {
   difficulty: Difficulty;
   /** Lenda enfrentada; não conta na Campanha. */
   legend?: string;
+  tournament?: number;
   /** Segundos do relógio; null = sem tempo. */
   timeControl: number | null;
   moves: string[];
@@ -158,6 +159,7 @@ export const reportAiResult = (game: AiGameReport) =>
       result: game.result,
       difficulty: game.difficulty,
       legend: game.legend,
+      tournament: game.tournament,
       time_control: game.timeControl,
       moves: game.moves,
       player_color: game.playerColor,

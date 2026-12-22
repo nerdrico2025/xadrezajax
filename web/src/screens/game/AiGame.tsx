@@ -76,7 +76,9 @@ function Match({ saved }: { saved: SavedAiGame }) {
 
   const rematch = async () => {
     if (await reachedDailyLimit(game.timeControl)) {
-      navigate(legend ? `/jogar/ia?lenda=${legend.id}` : "/jogar/ia", { state: { level: game.difficulty, limitReached: true } });
+      navigate(legend ? `/jogar/ia?lenda=${legend.id}` : "/jogar/ia", {
+        state: { level: game.difficulty, limitReached: true },
+      });
     } else {
       match.rematch();
     }
@@ -137,20 +139,27 @@ function Match({ saved }: { saved: SavedAiGame }) {
   return (
     <main className="match">
       <header className="row match-head">
-        <Link className="icon-btn" to="/jogar" aria-label="Sair da partida">
+        <Link className="icon-btn" to={game.tournament ? "/clube/torneio" : "/jogar"} aria-label="Sair da partida">
           <ArrowLeftIcon size={22} />
         </Link>
         <span className="match-kind">
-          {legend || !game.assisted ? "Treino · sem rating" : "Treino com ajuda · sem Campanha"}
+          {game.tournament
+            ? "Torneio · sem rating"
+            : legend || !game.assisted
+              ? "Treino · sem rating"
+              : "Treino com ajuda · sem Campanha"}
         </span>
-        <button
-          type="button"
-          className="match-action"
-          disabled={game.moves.length === 0}
-          onClick={() => setDialog("draw")}
-        >
-          <HandshakeIcon size={16} weight="duotone" /> Empate
-        </button>
+        {/* A IA aceita qualquer empate: num torneio, seria meio ponto de graça. */}
+        {!game.tournament && (
+          <button
+            type="button"
+            className="match-action"
+            disabled={game.moves.length === 0}
+            onClick={() => setDialog("draw")}
+          >
+            <HandshakeIcon size={16} weight="duotone" /> Empate
+          </button>
+        )}
         <button
           type="button"
           className="match-action"
@@ -212,32 +221,34 @@ function Match({ saved }: { saved: SavedAiGame }) {
         </span>
       </PlayerRow>
 
-      <div className="choices">
-        <button
-          type="button"
-          className="choice tool"
-          disabled={!canUseTools}
-          onClick={() => requestTool("hint")}
-        >
-          <LightbulbIcon size={20} weight="duotone" /> Dica
-        </button>
-        <button
-          type="button"
-          className="choice tool"
-          disabled={!canUseTools}
-          onClick={() => requestTool("threats")}
-        >
-          <WarningIcon size={20} weight="duotone" /> Ameaças
-        </button>
-        <button
-          type="button"
-          className="choice tool"
-          disabled={!match.canUndo}
-          onClick={() => requestTool("undo")}
-        >
-          <ArrowCounterClockwiseIcon size={20} weight="duotone" /> Voltar
-        </button>
-      </div>
+      {!game.tournament && (
+        <div className="choices">
+          <button
+            type="button"
+            className="choice tool"
+            disabled={!canUseTools}
+            onClick={() => requestTool("hint")}
+          >
+            <LightbulbIcon size={20} weight="duotone" /> Dica
+          </button>
+          <button
+            type="button"
+            className="choice tool"
+            disabled={!canUseTools}
+            onClick={() => requestTool("threats")}
+          >
+            <WarningIcon size={20} weight="duotone" /> Ameaças
+          </button>
+          <button
+            type="button"
+            className="choice tool"
+            disabled={!match.canUndo}
+            onClick={() => requestTool("undo")}
+          >
+            <ArrowCounterClockwiseIcon size={20} weight="duotone" /> Voltar
+          </button>
+        </div>
+      )}
 
       <MoveList moves={game.moves} />
 

@@ -38,6 +38,7 @@ from .views import (
     ProfileView,
     RegisterView,
     SendFriendRequestView,
+    TrainingTournamentView,
     XpView,
 )
 
@@ -112,6 +113,11 @@ urlpatterns = [
         name="game-detail",
     ),
     path("xp/", XpView.as_view(), name="xp"),
+    path(
+        "training-tournament/",
+        TrainingTournamentView.as_view(),
+        name="training-tournament",
+    ),
     path("campaign/", CampaignProgressView.as_view(), name="campaign-progress"),
     path("game/history/", GameHistoryView.as_view(), name="game-history"),
     path("leaderboard/", LeaderboardView.as_view(), name="leaderboard"),

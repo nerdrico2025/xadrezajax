@@ -50,6 +50,7 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
         result: result.outcome,
         difficulty: game.difficulty,
         legend: game.legend,
+        tournament: game.tournament,
         timeControl: game.timeControl,
         moves: game.moves,
         playerColor: game.playerColor,
@@ -133,17 +134,28 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
       )}
 
       <div className="spacer" />
-      <button type="button" className="btn btn--accent" onClick={onRematch}>
-        Revanche
-      </button>
-      <div className="game-over-links">
-        <Link className="btn btn--ghost" to={legend ? legendPath(legend.id) : "/jogar/ia"}>
-          {legend ? "Ver a lenda" : "Outro nível"}
-        </Link>
-        <Link className="btn btn--ghost" to="/">
-          Início
-        </Link>
-      </div>
+      {game.tournament ? (
+        // A classificação só está certa depois de salvar a rodada.
+        !saving && (
+          <Link className="btn btn--accent" to="/clube/torneio" replace>
+            Ver a classificação
+          </Link>
+        )
+      ) : (
+        <>
+          <button type="button" className="btn btn--accent" onClick={onRematch}>
+            Revanche
+          </button>
+          <div className="game-over-links">
+            <Link className="btn btn--ghost" to={legend ? legendPath(legend.id) : "/jogar/ia"}>
+              {legend ? "Ver a lenda" : "Outro nível"}
+            </Link>
+            <Link className="btn btn--ghost" to="/">
+              Início
+            </Link>
+          </div>
+        </>
+      )}
     </main>
   );
 }

@@ -1527,6 +1527,28 @@ class XpDay(models.Model):
         return f"{self.user.email} {self.date}: {self.xp}"
 
 
+class TrainingTournament(models.Model):
+    """Torneio de treino contra bots. As regras ficam em `tournament.py`."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="training_tournaments"
+    )
+    difficulty = models.CharField(max_length=10)
+    # Segundos; null = sem relógio.
+    time_control = models.PositiveIntegerField(null=True, blank=True)
+    rounds = models.JSONField()
+    won = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Torneio de treino"
+        verbose_name_plural = "Torneios de treino"
+
+    def __str__(self):
+        return f"{self.user.email} — torneio {self.id}"
+
+
 class CorrespondenceQueueEntry(models.Model):
     """
     Bilhete de espera do matchmaking assíncrono — REST puro, sem socket.

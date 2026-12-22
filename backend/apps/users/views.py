@@ -29,6 +29,7 @@ from .glicko2 import (
     Rating as GlickoRating,
     rate as glicko2_rate,
 )
+from . import tournament as training
 from . import xp
 from .achievements import check_achievements, serialize_new
 from .models import (
@@ -40,6 +41,7 @@ from .models import (
     GameLLMFeedback,
     ModalityRating,
     Profile,
+    TrainingTournament,
     claim_llm_feedback,
     enqueue_analysis,
     get_or_create_profile,
@@ -946,6 +948,29 @@ class AiGameResultView(APIView):
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
+            tournament = None
+            if request.data.get("tournament") is not None:
+                tournament = (
+                    TrainingTournament.objects.select_for_update()
+                    .filter(user=request.user, finished_at=None)
+                    .first()
+                )
+                if (
+                    tournament is None
+                    or tournament.id != request.data["tournament"]
+                    or not training.expects(
+                        tournament,
+                        opponent=legend,
+                        difficulty=difficulty,
+                        time_control=_time_control_seconds(request.data),
+                        color=player_color,
+                    )
+                ):
+                    return Response(
+                        {"detail": "Esta rodada do torneio já foi encerrada."},
+                        status=status.HTTP_409_CONFLICT,
+                    )
+
             # Rating SEMPRE congelado numa partida vs IA — leitura sem
             # lock/criação, só para preencher histórico e resposta. Nada de
             # Glicko-2 nem de espelho Profile.rating aqui.
@@ -1063,6 +1088,9 @@ class AiGameResultView(APIView):
                 if game is not None
                 else 0
             )
+
+            if tournament:
+                earned_xp += training.record(tournament, result)
 
             # Fila de análise pós-jogo (Fase 2). `game` é None quando o app
             # não mandou `player_color` — sem partida montada não há o que
@@ -1810,6 +1838,51 @@ class XpView(APIView):
             )
         xp.set_goal(profile, goal)
         return Response(xp.summary(profile))
+
+
+class TrainingTournamentView(APIView):
+    """
+    GET    /api/v1/auth/training-tournament/ → {"tournament": o último ou null,
+           "titles": torneios vencidos}.
+    POST   {"difficulty": "easy", "time_control": 300} → começa um torneio.
+    DELETE → abandona o torneio em andamento.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _state(self, user):
+        tournaments = TrainingTournament.objects.filter(user=user)
+        last = tournaments.order_by("-id").first()
+        return {
+            "tournament": training.serialize(last) if last else None,
+            "titles": tournaments.filter(won=True).count(),
+        }
+
+    def get(self, request):
+        return Response(self._state(request.user))
+
+    def post(self, request):
+        difficulty = request.data.get("difficulty")
+        time_control = request.data.get("time_control")
+        if (
+            difficulty not in list(AI_RATING)
+            or time_control not in training.TIME_CONTROLS
+        ):
+            return Response(
+                {"detail": "Nível ou tempo inválido."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        get_or_create_profile(request.user)
+        if not training.start(request.user, difficulty, time_control, AI_LEGENDS):
+            return Response(
+                {"detail": "Você já tem um torneio em andamento."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(self._state(request.user), status=status.HTTP_201_CREATED)
+
+    def delete(self, request):
+        TrainingTournament.objects.filter(user=request.user, finished_at=None).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class AchievementSeenView(APIView):
