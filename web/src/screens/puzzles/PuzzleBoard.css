@@ -1,0 +1,38 @@
+.puzzle-board {
+  width: 100%;
+  max-width: max(280px, calc(100dvh - 330px));
+  margin: 0 auto;
+}
+
+.puzzle-feedback {
+  min-height: 130px;
+}
+
+.verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 20px;
+  border-radius: 22px;
+  color: #fff;
+}
+
+.verdict p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 700 21px var(--font-head);
+}
+
+.verdict--good {
+  background: var(--success-strong);
+}
+
+.verdict--bad {
+  background: var(--danger-strong);
+}
+
+.verdict-btn {
+  background: #fff;
+  color: #111827;
+}

@@ -230,6 +230,14 @@ svg {
   border: 2px solid var(--accent);
 }
 
+.card-link {
+  color: var(--text);
+}
+
+.is-done {
+  color: var(--success);
+}
+
 .stack {
   display: flex;
   flex-direction: column;

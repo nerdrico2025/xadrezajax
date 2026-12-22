@@ -13,6 +13,8 @@ import { Register } from "@/screens/auth/Register";
 import { Welcome } from "@/screens/auth/Welcome";
 import { AiGame } from "@/screens/game/AiGame";
 import { AiSetup } from "@/screens/game/AiSetup";
+import { DailyPuzzle } from "@/screens/puzzles/DailyPuzzle";
+import { PuzzleTraining } from "@/screens/puzzles/PuzzleTraining";
 
 function SignedOutOnly() {
   const { user } = useAuth();
@@ -49,6 +51,8 @@ export function App() {
             <Route path="/clube" element={<Club />} />
             <Route path="/perfil" element={<Profile />} />
           </Route>
+          <Route path="/problemas/hoje" element={<DailyPuzzle />} />
+          <Route path="/problemas/treino" element={<PuzzleTraining />} />
           <Route path="/jogar/ia" element={<AiSetup />} />
           <Route path="/jogar/ia/partida" element={<AiGame />} />
         </Route>

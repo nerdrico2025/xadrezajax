@@ -67,6 +67,9 @@ class ChessTokenObtainPairSerializer(TokenObtainPairSerializer):
     """
 
     def validate(self, attrs):
+        # O cadastro grava o e-mail em minúsculas; sem isto, quem digita com
+        # maiúscula se cadastra e não consegue entrar.
+        attrs[self.username_field] = attrs[self.username_field].lower()
         data = super().validate(attrs)
         profile = getattr(self.user, "profile", None)
         data["user"] = {

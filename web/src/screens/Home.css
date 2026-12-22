@@ -6,10 +6,6 @@
   font-size: 21px;
 }
 
-.home-resume {
-  color: var(--text);
-}
-
 .constancy {
   display: flex;
   align-items: center;

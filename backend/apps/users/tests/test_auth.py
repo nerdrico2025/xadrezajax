@@ -66,6 +66,16 @@ class RegisterSuccessTests(APITestCase):
         self.client.post(REGISTER_URL, payload, format="json")
         self.assertTrue(User.objects.filter(email="magnus@chess.com").exists())
 
+    def test_can_login_with_the_email_as_typed_on_register(self):
+        payload = build_user_payload(email="Magnus@CHESS.com")
+        self.client.post(REGISTER_URL, payload, format="json")
+        response = self.client.post(
+            LOGIN_URL,
+            {"email": "Magnus@CHESS.com", "password": payload["password"]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
 
 class RegisterFailureTests(APITestCase):
     """UC02 — Cenários de falha no cadastro."""

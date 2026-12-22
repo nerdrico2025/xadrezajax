@@ -1,0 +1,99 @@
+import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+import { Board } from "@/components/Board";
+import { usePuzzle } from "@/hooks/usePuzzle";
+import type { PuzzleStatus } from "@/hooks/usePuzzle";
+import { categoryLabel, readSolution } from "@/lib/puzzle";
+import type { Puzzle } from "@/services/puzzles";
+import "./PuzzleBoard.css";
+
+interface PuzzleBoardProps {
+  puzzle: Puzzle;
+  initialStatus?: PuzzleStatus;
+  /** null = ilimitadas. */
+  attemptsLeft: number | null;
+  /** O que oferecer quando o problema acaba. Só aparece com o resultado salvo. */
+  next: ReactNode;
+}
+
+/** Use com `key={puzzle.id}`: o estado é de um problema só. */
+export function PuzzleBoard({
+  puzzle,
+  initialStatus = "playing",
+  attemptsLeft: initialAttempts,
+  next,
+}: PuzzleBoardProps) {
+  const { state, playerColor, play, retry, save } = usePuzzle(
+    puzzle,
+    initialStatus,
+    initialAttempts
+  );
+  const { status, attemptsLeft, error } = state;
+  const finished = status === "solved" || status === "exhausted";
+  const solution = finished && state.solution ? readSolution(puzzle.fen, state.solution) : null;
+
+  return (
+    <>
+      <div className="row">
+        <h2 className="grow">{playerColor === "w" ? "Brancas jogam" : "Pretas jogam"}</h2>
+        <span className="chip">{categoryLabel(puzzle.category)}</span>
+        {attemptsLeft !== null && !finished && (
+          <span className="chip">
+            {attemptsLeft === 1 ? "1 tentativa" : `${attemptsLeft} tentativas`}
+          </span>
+        )}
+      </div>
+
+      <div className="puzzle-board">
+        <Board
+          fen={state.shownFen}
+          orientation={playerColor}
+          lastMove={state.lastMove}
+          hint={status === "exhausted" || initialStatus === "solved" ? solution?.first : null}
+          onMove={play}
+          disabled={status !== "playing"}
+        />
+      </div>
+
+      <div className="puzzle-feedback" aria-live="polite">
+        {status === "playing" && (
+          <p className={error ? "error" : "muted"}>
+            {error ?? (state.index > 0 ? "Boa! Continue a sequência." : "Encontre o melhor lance.")}
+          </p>
+        )}
+        {status === "wrong" && (
+          <div className="verdict verdict--bad rise">
+            <p>
+              <XCircleIcon size={36} weight="fill" /> Quase
+            </p>
+            <button type="button" className="btn verdict-btn" onClick={retry}>
+              Tentar de novo
+            </button>
+          </div>
+        )}
+        {finished && (
+          <div className={`verdict rise verdict--${status === "solved" ? "good" : "bad"}`}>
+            <p>
+              {status === "solved" ? (
+                <>
+                  <CheckCircleIcon size={36} weight="fill" /> Isso!
+                </>
+              ) : (
+                "Acabaram as tentativas de hoje"
+              )}
+            </p>
+            {solution?.line && <span>Solução: {solution.line}</span>}
+            {error && <span role="alert">O resultado não foi salvo. {error}</span>}
+            {state.saved
+              ? next
+              : error && (
+                  <button type="button" className="btn verdict-btn" onClick={save}>
+                    Salvar de novo
+                  </button>
+                )}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
