@@ -6,7 +6,7 @@ import { errorText } from "@/services/api";
 import { parseLegalMove } from "@/services/engine";
 import type { UciMove } from "@/services/engine";
 import { checkMove, reportProgress } from "@/services/puzzles";
-import type { ProgressResult, Puzzle } from "@/services/puzzles";
+import type { MoveVerdict, ProgressResult, Puzzle } from "@/services/puzzles";
 
 export type PuzzleStatus =
   | "playing"
@@ -58,14 +58,16 @@ function initialState(puzzle: Puzzle, status: PuzzleStatus, attemptsLeft: number
  * na hora e vai junto com a solução.
  *
  * `onSolved` substitui o registro da solução (as lições da trilha são salvas no
- * fim, de uma vez). Recebe as tentativas feitas.
+ * fim, de uma vez). Recebe as tentativas feitas. `check` substitui o juiz.
  */
 export function usePuzzle(
   puzzle: Puzzle,
   initialStatus: PuzzleStatus,
   initialAttemptsLeft: number | null,
   onSolved = (attempts: number): Promise<ProgressResult> =>
-    reportProgress(puzzle.id, true, attempts)
+    reportProgress(puzzle.id, true, attempts),
+  check = (move: string, index: number): Promise<MoveVerdict> =>
+    checkMove(puzzle.id, move, index)
 ) {
   const [state, setState] = useState<PuzzleState>(() =>
     initialState(puzzle, initialStatus, initialAttemptsLeft)
@@ -123,7 +125,7 @@ export function usePuzzle(
 
     let verdict;
     try {
-      verdict = await checkMove(puzzle.id, toUci(move), before.index);
+      verdict = await check(toUci(move), before.index);
     } catch (e) {
       // Sem veredito não houve tentativa: devolve a peça.
       update({

@@ -1,12 +1,11 @@
 import {
-  ArrowsClockwiseIcon,
   BarbellIcon,
   LockSimpleIcon,
   UserFocusIcon,
 } from "@phosphor-icons/react";
 import { Link } from "react-router";
-import { ComingSoon } from "@/components/ComingSoon";
 import { DailyPuzzleCard } from "@/components/DailyPuzzleCard";
+import { MistakesCard } from "@/components/MistakesCard";
 import { TrailCard } from "@/components/TrailCard";
 import { LoadError } from "@/components/LoadError";
 import { useRemote } from "@/hooks/useRemote";
@@ -19,6 +18,7 @@ export function Train() {
     <div className="page rise">
       <h1>Treinar</h1>
       <TrailCard />
+      <MistakesCard />
       <Link className="card row card-link" to="/treinar/lendas">
         <span className="icon-box">
           <UserFocusIcon size={28} weight="duotone" />
@@ -50,7 +50,6 @@ export function Train() {
           </Link>
         </>
       )}
-      <ComingSoon items={[{ label: "Meus erros", Icon: ArrowsClockwiseIcon }]} />
     </div>
   );
 }

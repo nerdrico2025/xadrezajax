@@ -36,3 +36,18 @@
   background: #fff;
   color: #111827;
 }
+
+.choices--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mistake-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.mistake-stat strong {
+  font: 700 26px var(--font-head);
+}

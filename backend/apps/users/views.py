@@ -15,6 +15,7 @@ from django_redis import get_redis_connection
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 from rest_framework import status
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.response import Response
@@ -29,6 +30,7 @@ from .glicko2 import (
     Rating as GlickoRating,
     rate as glicko2_rate,
 )
+from . import mistakes
 from . import tournament as training
 from . import xp
 from .achievements import check_achievements, serialize_new
@@ -1387,6 +1389,7 @@ class InternalAnalysisResultView(APIView):
         analysis.leased_until = None
         analysis.completed_at = now
         analysis.save()
+        mistakes.collect(analysis)
 
         return Response({"status": analysis.status}, status=status.HTTP_200_OK)
 
@@ -1838,6 +1841,64 @@ class XpView(APIView):
             )
         xp.set_goal(profile, goal)
         return Response(xp.summary(profile))
+
+
+def _has_paid_access(user):
+    from apps.payments.access import has_paid_access
+
+    return has_paid_access(get_or_create_profile(user))
+
+
+class MistakeQueueView(APIView):
+    """GET /api/v1/auth/mistakes/ → a fila de Meus erros e o próximo exercício."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(mistakes.queue(request.user, _has_paid_access(request.user)))
+
+
+class MistakeView(APIView):
+    """Base dos passos de um exercício. Só abre o que está na hora de revisar."""
+
+    permission_classes = [IsAuthenticated]
+
+    def open_or_404(self, request, pk):
+        mistake = mistakes.find_open(request.user, _has_paid_access(request.user), pk)
+        if mistake is None:
+            raise NotFound("Este exercício não está na sua fila de hoje.")
+        return mistake
+
+
+class MistakeCheckView(MistakeView):
+    """POST {"move": "e2e4"} → no formato do `check-move/` dos problemas."""
+
+    def post(self, request, pk):
+        mistake = self.open_or_404(request, pk)
+        correct = mistakes.is_correct(mistake, str(request.data.get("move", "")))
+        return Response(
+            {"correct": correct, "solved": correct, "next_index": None, "reply": None}
+        )
+
+
+class MistakeHintView(MistakeView):
+    """GET → {"move": "e2e4"}."""
+
+    def get(self, request, pk):
+        return Response({"move": self.open_or_404(request, pk).best_move})
+
+
+class MistakeFinishView(MistakeView):
+    """POST {"clean": true} → encerra a revisão de hoje. Como nos problemas, quem
+    diz se foi de primeira é o cliente."""
+
+    def post(self, request, pk):
+        with transaction.atomic():
+            # Trava o perfil: dois envios não contam a revisão duas vezes.
+            Profile.objects.select_for_update().get(user=request.user)
+            mistake = self.open_or_404(request, pk)
+            earned_xp = mistakes.finish(mistake, request.data.get("clean") is True)
+        return Response({"xp": earned_xp})
 
 
 class TrainingTournamentView(APIView):
