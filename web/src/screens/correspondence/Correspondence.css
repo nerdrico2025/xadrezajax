@@ -1,0 +1,32 @@
+.new-game {
+  margin-top: auto;
+}
+
+.two-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.match-cancel {
+  padding: 12px 4px;
+  border: 0;
+  background: none;
+  color: var(--primary-text);
+  font-weight: 600;
+}
+
+.friend {
+  width: 100%;
+  text-align: left;
+}
+
+.username-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.match-result {
+  text-align: center;
+}

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { Avatar } from "@/components/Avatar";
 import { CampaignCard } from "@/components/CampaignCard";
 import { DailyPuzzleCard } from "@/components/DailyPuzzleCard";
+import { CorrespondenceCard } from "@/components/CorrespondenceCard";
 import { LoadError } from "@/components/LoadError";
 import { useAuth } from "@/context/AuthContext";
 import { useRemote } from "@/hooks/useRemote";
@@ -72,6 +73,7 @@ export function Home() {
       {campaign.error && <LoadError message={campaign.error} onRetry={campaign.reload} />}
       {campaign.data && <CampaignCard progress={campaign.data} />}
 
+      <CorrespondenceCard />
       {puzzles.data && <DailyPuzzleCard stats={puzzles.data} />}
 
       {days && (

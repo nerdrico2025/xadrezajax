@@ -12,6 +12,21 @@ export function modalityFor(seconds: number): RatingModality {
   return seconds <= 600 ? "blitz" : "rapid";
 }
 
+export const END_TITLES = { win: "Vitória!", loss: "Derrota", draw: "Empate" };
+
+/** Motivos de fim que o servidor grava. */
+export const END_REASONS: Record<string, string> = {
+  checkmate: "Por xeque-mate",
+  stalemate: "Rei afogado",
+  repetition: "Posição repetida três vezes",
+  insufficient: "Sem material para dar mate",
+  draw: "50 lances sem captura nem peão",
+  timeout: "No tempo",
+  resign: "Por desistência",
+  abandon: "Por abandono",
+  agreement: "De comum acordo",
+};
+
 export interface OnlinePlayer {
   id: string;
   full_name?: string | null;

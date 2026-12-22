@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -491,3 +492,58 @@ class PushNotificationTests(APITestCase):
             game = submit_move(game, white, sequencia[-1])
         self.assertEqual(game.status, CorrespondenceGame.STATUS_FINISHED)
         push.assert_not_called()
+
+
+@patch("apps.users.correspondence.send_push")
+class ResignCancelAndExpireTests(APITestCase):
+    def setUp(self):
+        self.ana = make_user("ana@t.com", "ana")
+        self.beto = make_user("beto@t.com", "beto")
+        self.client.force_authenticate(self.ana)
+
+    def _active_game(self, **extra):
+        return CorrespondenceGame.objects.create(
+            white_player=self.ana,
+            black_player=self.beto,
+            time_control_days=3,
+            status=CorrespondenceGame.STATUS_ACTIVE,
+            **extra,
+        )
+
+    def test_resign_gives_the_win_to_the_opponent_with_rating(self, _push):
+        game = self._active_game(turn=CorrespondenceGame.COLOR_BLACK)
+        url = reverse("users:correspondence-resign", kwargs={"pk": game.id})
+        response = self.client.post(url)
+        self.assertEqual(response.data["result"], "black")
+        self.assertEqual(response.data["termination"], "resign")
+        rating = ModalityRating.objects.get(
+            profile__user=self.beto,
+            modality=ModalityRating.MODALITY_CORRESPONDENCE,
+        )
+        self.assertGreater(rating.rating, ModalityRating.DEFAULT_RATING)
+        self.assertEqual(self.client.post(url).data["code"], "not_active")
+
+    def test_only_a_player_can_resign(self, _push):
+        game = self._active_game()
+        self.client.force_authenticate(make_user("caio@t.com", "caio"))
+        url = reverse("users:correspondence-resign", kwargs={"pk": game.id})
+        self.assertEqual(self.client.post(url).status_code, 404)
+
+    def test_only_the_challenger_cancels_a_pending_challenge(self, _push):
+        game = create_challenge(self.ana, "beto", 3)
+        url = reverse("users:correspondence-detail", kwargs={"pk": game.id})
+        self.client.force_authenticate(self.beto)
+        self.assertEqual(self.client.delete(url).status_code, 404)
+        self.client.force_authenticate(self.ana)
+        self.assertEqual(self.client.delete(url).status_code, 204)
+        self.assertFalse(CorrespondenceGame.objects.exists())
+
+    def test_opening_the_list_finishes_expired_games(self, _push):
+        late = timezone.now() - timezone.timedelta(minutes=1)
+        self._active_game(current_deadline=late, turn="b")
+        row = self.client.get(LIST_URL).data[0]
+        self.assertEqual((row["result"], row["termination"]), ("white", "timeout"))
+
+    def test_queue_status(self, _push):
+        self.client.post(MATCHMAKING_URL, {"time_control_days": 7})
+        self.assertEqual(self.client.get(MATCHMAKING_URL).data, {"waiting_days": [7]})

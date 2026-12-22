@@ -1,24 +1,10 @@
 import { Link } from "react-router";
 import king from "@/assets/characters/rei_festa.webp";
 import { Avatar } from "@/components/Avatar";
-import { playerName } from "@/lib/onlineGame";
+import { END_REASONS, END_TITLES, playerName } from "@/lib/onlineGame";
 import type { OnlineGame, OnlineResult } from "@/lib/onlineGame";
 import { ownAvatar } from "@/services/player";
 import "./GameOver.css";
-
-const TITLES = { win: "Vitória!", loss: "Derrota", draw: "Empate" };
-
-const REASONS: Record<string, string> = {
-  checkmate: "Por xeque-mate",
-  stalemate: "Rei afogado",
-  repetition: "Posição repetida três vezes",
-  insufficient: "Sem material para dar mate",
-  draw: "50 lances sem captura nem peão",
-  timeout: "No tempo",
-  resign: "Por desistência",
-  abandon: "Por abandono",
-  agreement: "De comum acordo",
-};
 
 interface OnlineOverProps {
   game: OnlineGame;
@@ -39,9 +25,9 @@ export function OnlineOver({ game, result, onPlayAgain }: OnlineOverProps) {
       )}
       {outcome ? (
         <>
-          <h1 className={`pop game-over-${outcome}`}>{TITLES[outcome]}</h1>
+          <h1 className={`pop game-over-${outcome}`}>{END_TITLES[outcome]}</h1>
           <p className="muted">
-            {REASONS[result.reason] ?? "Partida encerrada"} · contra {playerName(opponent)}
+            {END_REASONS[result.reason] ?? "Partida encerrada"} · contra {playerName(opponent)}
           </p>
         </>
       ) : (

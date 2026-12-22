@@ -33,10 +33,8 @@ IDEMPOTÊNCIA
 """
 
 from django.core.management.base import BaseCommand
-from django.db import transaction
-from django.utils import timezone
 
-from apps.users.correspondence import finalize_by_timeout
+from apps.users.correspondence import finalize_expired
 from apps.users.models import CorrespondenceGame
 
 
@@ -47,47 +45,20 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
-        candidatas = CorrespondenceGame.objects.filter(
-            status=CorrespondenceGame.STATUS_ACTIVE,
-            current_deadline__lt=timezone.now(),
-        ).values_list("id", flat=True)
-
-        finalizadas = 0
-        for game_id in list(candidatas):
-            with transaction.atomic():
-                game = (
-                    CorrespondenceGame.objects.select_for_update(skip_locked=True)
-                    .filter(
-                        id=game_id,
-                        status=CorrespondenceGame.STATUS_ACTIVE,
-                        current_deadline__lt=timezone.now(),
-                    )
-                    .first()
-                )
-                if game is None:
-                    # Já foi pega por outra execução em paralelo, ou deixou
-                    # de estar vencida (lance chegou entre a varredura e o
-                    # lock) — nos dois casos, nada a fazer aqui.
-                    continue
-
-                finalize_by_timeout(game)
-                game.save()
-                finalizadas += 1
-                vencedor_email = (
-                    game.white_player.email
-                    if game.result == "white"
-                    else game.black_player.email
-                )
-                self.stdout.write(
-                    f"  · partida {game.id}: {game.white_player.email} × "
-                    f"{game.black_player.email} — venceu por tempo: "
-                    f"{vencedor_email}"
-                )
+        finalizadas = finalize_expired(CorrespondenceGame.objects.all())
+        for game in finalizadas:
+            vencedor = (
+                game.white_player if game.result == "white" else game.black_player
+            )
+            self.stdout.write(
+                f"  · partida {game.id}: {game.white_player.email} × "
+                f"{game.black_player.email} — venceu por tempo: {vencedor.email}"
+            )
 
         if finalizadas:
             self.stdout.write(
                 self.style.SUCCESS(
-                    f"{finalizadas} partida(s) finalizada(s) por tempo esgotado."
+                    f"{len(finalizadas)} partida(s) finalizada(s) por tempo esgotado."
                 )
             )
         else:

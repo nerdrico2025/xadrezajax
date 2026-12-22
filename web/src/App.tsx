@@ -15,6 +15,9 @@ import { Welcome } from "@/screens/auth/Welcome";
 import { AiGame } from "@/screens/game/AiGame";
 import { AiSetup } from "@/screens/game/AiSetup";
 import { Online } from "@/screens/game/Online";
+import { CorrespondenceGame } from "@/screens/correspondence/CorrespondenceGame";
+import { CorrespondenceList } from "@/screens/correspondence/CorrespondenceList";
+import { NewCorrespondence } from "@/screens/correspondence/NewCorrespondence";
 import { DailyPuzzle } from "@/screens/puzzles/DailyPuzzle";
 import { PuzzleTraining } from "@/screens/puzzles/PuzzleTraining";
 
@@ -62,6 +65,9 @@ export function App() {
           <Route path="/problemas/hoje" element={<DailyPuzzle />} />
           <Route path="/problemas/treino" element={<PuzzleTraining />} />
           <Route path="/jogar/online" element={<Online />} />
+          <Route path="/jogar/correspondencia" element={<CorrespondenceList />} />
+          <Route path="/jogar/correspondencia/nova" element={<NewCorrespondence />} />
+          <Route path="/jogar/correspondencia/:id" element={<CorrespondenceGame />} />
           <Route path="/jogar/ia" element={<AiSetup />} />
           <Route path="/jogar/ia/partida" element={<AiGame />} />
         </Route>

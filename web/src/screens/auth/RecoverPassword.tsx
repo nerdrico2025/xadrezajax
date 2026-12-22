@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { Field } from "@/components/Field";
 import { confirmPasswordReset, requestPasswordReset } from "@/services/auth";
-import { AuthForm, Field, passwordProblem } from "./AuthForm";
+import { AuthForm, passwordProblem } from "./AuthForm";
 
 export function RecoverPassword() {
   const navigate = useNavigate();

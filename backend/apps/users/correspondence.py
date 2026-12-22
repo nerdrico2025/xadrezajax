@@ -70,7 +70,7 @@ def create_challenge(challenger, target_username, time_control_days):
     if not permitido:
         raise ChallengeError(
             "limit",
-            "Você já tem 2 partidas do Modo Turno em andamento. "
+            "Você já tem 2 partidas de Correspondência em andamento. "
             "Termine uma para desafiar de novo, ou assine o Premium "
             "para partidas ilimitadas.",
         )
@@ -119,7 +119,7 @@ def respond_to_challenge(game, user, accept):
                 raise ChallengeError(
                     "limit",
                     "Um dos jogadores já atingiu o limite de partidas "
-                    "simultâneas do Modo Turno.",
+                    "simultâneas de Correspondência.",
                 )
         # Sorteio de cor de verdade, agora que a partida vai acontecer.
         if random.random() < 0.5:
@@ -145,6 +145,15 @@ def respond_to_challenge(game, user, accept):
     return game
 
 
+def cancel_challenge(game, user):
+    """O desafiante desiste do convite antes da resposta."""
+    if game.status != CorrespondenceGame.STATUS_PENDING:
+        raise ChallengeError("not_pending", "Este desafio já foi respondido.")
+    if user.id != game.challenger_id:
+        raise ChallengeError("not_target", "Só quem desafiou pode cancelar.")
+    game.delete()
+
+
 # ────────────────────────────── matchmaking ──────────────────────────────────
 
 
@@ -167,7 +176,7 @@ def join_matchmaking(user, time_control_days):
     if not permitido:
         raise ChallengeError(
             "limit",
-            "Você já tem 2 partidas do Modo Turno em andamento. "
+            "Você já tem 2 partidas de Correspondência em andamento. "
             "Termine uma para entrar na fila, ou assine o Premium "
             "para partidas ilimitadas.",
         )
@@ -317,14 +326,48 @@ def _finish_game(game, outcome):
     _apply_result_and_rating(game, result)
 
 
+def resign(game, user):
+    """Desistência, permitida também na vez do adversário. `game` é salvo pelo
+    chamador, que já tem o lock da linha."""
+    if game.status != CorrespondenceGame.STATUS_ACTIVE:
+        raise MoveError("not_active", "Esta partida não está em andamento.")
+    game.termination = "resign"
+    loser_is_white = game.player_color(user.id) == CorrespondenceGame.COLOR_WHITE
+    _apply_result_and_rating(game, "black" if loser_is_white else "white")
+
+
+def finalize_expired(games):
+    """Encerra por tempo as partidas de `games` com prazo vencido e devolve as
+    encerradas. Idempotente: cada uma é relida sob lock, na sua transação."""
+    expired = {
+        "status": CorrespondenceGame.STATUS_ACTIVE,
+        "current_deadline__lt": timezone.now(),
+    }
+    finished = []
+    for game_id in list(games.filter(**expired).values_list("id", flat=True)):
+        with transaction.atomic():
+            game = (
+                CorrespondenceGame.objects.select_for_update(skip_locked=True)
+                .filter(id=game_id, **expired)
+                .first()
+            )
+            # Outra execução pegou, ou um lance chegou antes do lock.
+            if game is None:
+                continue
+            finalize_by_timeout(game)
+            game.save()
+            finished.append(game)
+    return finished
+
+
 def finalize_by_timeout(game):
     """Perda por tempo: quem está com o turno no momento do prazo perde —
     `game.turn` já diz de quem é a vez, e o prazo (`current_deadline`) é
     sempre o prazo PARA ESSE turno (ver docstring de CorrespondenceGame).
 
-    Chamada só pelo comando `finalize_expired_correspondence_games`, nunca
-    por request de usuário — não existe (nem deve existir) um endpoint HTTP
-    "declarar perda de tempo do oponente": o servidor detecta sozinho.
+    Chamada só por `finalize_expired` (cron e leitura das partidas). Não
+    existe (nem deve existir) um endpoint HTTP "declarar perda de tempo do
+    oponente": o servidor detecta sozinho.
 
     Não salva `game` nem `status`/`current_deadline` já checados — quem
     chama decide quando persistir, sob o MESMO lock de linha que já leu o

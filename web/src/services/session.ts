@@ -106,12 +106,26 @@ export async function authGet<T>(path: string, fallback: string): Promise<T> {
   return res.json();
 }
 
-export async function authPost<T>(path: string, body: unknown, fallback: string): Promise<T> {
+async function authSend<T>(
+  method: string,
+  path: string,
+  body: unknown,
+  fallback: string
+): Promise<T> {
   const res = await authFetch(`${API_URL}${path}`, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   if (!res.ok) throw await toApiError(res, fallback);
-  return res.json();
+  return res.status === 204 ? (undefined as T) : res.json();
 }
+
+export const authPost = <T>(path: string, body: unknown, fallback: string) =>
+  authSend<T>("POST", path, body, fallback);
+
+export const authPatch = <T>(path: string, body: unknown, fallback: string) =>
+  authSend<T>("PATCH", path, body, fallback);
+
+export const authDelete = (path: string, fallback: string, body: unknown = {}) =>
+  authSend<void>("DELETE", path, body, fallback);

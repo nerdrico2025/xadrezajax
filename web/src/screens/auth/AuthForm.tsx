@@ -1,22 +1,8 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import type { FormEvent, InputHTMLAttributes, ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Link } from "react-router";
 import { errorText } from "@/services/api";
-
-interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange"> {
-  label: string;
-  onChange: (value: string) => void;
-}
-
-export function Field({ label, onChange, ...input }: FieldProps) {
-  return (
-    <label className="field">
-      {label}
-      <input required {...input} onChange={(e) => onChange(e.target.value)} />
-    </label>
-  );
-}
 
 /** As mesmas regras do servidor, para avisar antes de enviar. */
 export function passwordProblem(password: string, confirmation: string): string | null {

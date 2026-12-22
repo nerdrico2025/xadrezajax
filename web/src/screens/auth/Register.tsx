@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { Field } from "@/components/Field";
 import { useAuth } from "@/context/AuthContext";
 import { login, register } from "@/services/auth";
 import type { LoginResponse } from "@/services/auth";
-import { AuthForm, Field, passwordProblem } from "./AuthForm";
+import { AuthForm, passwordProblem } from "./AuthForm";
 
 export function Register() {
   const { signIn } = useAuth();

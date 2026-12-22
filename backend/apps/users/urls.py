@@ -12,6 +12,7 @@ from .views import (
     CorrespondenceListView,
     CorrespondenceMatchmakingView,
     CorrespondenceMoveView,
+    CorrespondenceResignView,
     DeleteAccountView,
     DeviceTokenView,
     FriendListView,
@@ -151,5 +152,10 @@ urlpatterns = [
         "correspondence/<int:pk>/move/",
         CorrespondenceMoveView.as_view(),
         name="correspondence-move",
+    ),
+    path(
+        "correspondence/<int:pk>/resign/",
+        CorrespondenceResignView.as_view(),
+        name="correspondence-resign",
     ),
 ]

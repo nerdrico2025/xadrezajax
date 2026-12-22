@@ -1,6 +1,6 @@
 import type { Difficulty, PlayerColor } from "@/lib/aiLevels";
 import { API_URL, toApiError } from "./api";
-import { authGet, authPost } from "./session";
+import { authGet, authPatch, authPost } from "./session";
 
 export type RatingModality = "bullet" | "blitz" | "rapid";
 
@@ -29,6 +29,13 @@ export interface UserProfile {
 
 export const getProfile = () =>
   authGet<UserProfile>("/api/v1/auth/profile/", "Falha ao carregar o perfil");
+
+export const saveUsername = (username: string) =>
+  authPatch<UserProfile>(
+    "/api/v1/auth/profile/",
+    { username },
+    "Falha ao salvar o nome de usuário"
+  );
 
 export function avatarUrl(path: string | null): string | null {
   if (!path) return null;
