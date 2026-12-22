@@ -58,7 +58,7 @@ export interface OnlineGame {
   /** Lance enviado, à espera da confirmação do servidor. */
   pending: UciMove | null;
   result: OnlineResult | null;
-  rating: { value: number; delta: number; provisional: boolean } | null;
+  rating: { value: number; delta: number; provisional: boolean; xp?: number } | null;
 }
 
 /** Convite para uma partida ao vivo entre amigos. */

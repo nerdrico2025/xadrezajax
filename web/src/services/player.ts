@@ -84,21 +84,6 @@ export const playerCard = (
 export const ownAvatar = (url: string | null | undefined): string | null =>
   url?.startsWith(`${API_URL}/`) ? url : null;
 
-export interface GameHistoryEntry {
-  id: number;
-  opponent_name: string;
-  result: "win" | "loss" | "draw";
-  mode: "ai" | "online";
-  rated: boolean;
-  played_at: string;
-}
-
-export const getGameHistory = (limit: number) =>
-  authGet<GameHistoryEntry[]>(
-    `/api/v1/auth/game/history/?limit=${limit}`,
-    "Falha ao carregar o histórico"
-  );
-
 export interface CampaignLevelProgress {
   nivel: Difficulty;
   desbloqueado: boolean;
@@ -165,7 +150,7 @@ export interface AiGameReport {
 }
 
 export const reportAiResult = (game: AiGameReport) =>
-  authPost<{ conquistas_novas?: NewAchievement[] }>(
+  authPost<{ conquistas_novas?: NewAchievement[]; xp?: number }>(
     "/api/v1/auth/game/ai-result/",
     {
       result: game.result,

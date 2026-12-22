@@ -5,19 +5,16 @@ import { Avatar } from "@/components/Avatar";
 import { CampaignCard } from "@/components/CampaignCard";
 import { DailyPuzzleCard } from "@/components/DailyPuzzleCard";
 import { CorrespondenceCard } from "@/components/CorrespondenceCard";
+import { GoalCard } from "@/components/GoalCard";
 import { LoadError } from "@/components/LoadError";
 import { useAuth } from "@/context/AuthContext";
 import { useRemote } from "@/hooks/useRemote";
 import { levelById } from "@/lib/aiLevels";
 import { loadGame } from "@/lib/savedGame";
-import { lastSevenDays } from "@/lib/week";
-import { getCampaignProgress, getGameHistory, getProfile } from "@/services/player";
+import { getCampaignProgress, getProfile } from "@/services/player";
 import { getPuzzleStats } from "@/services/puzzles";
+import { getXp } from "@/services/xp";
 import "./Home.css";
-
-/** Maior página que o histórico aceita; sobra para uma semana de jogo. */
-const HISTORY_LIMIT = 100;
-const loadHistory = () => getGameHistory(HISTORY_LIMIT);
 
 function greeting(hour: number): string {
   if (hour < 5 || hour >= 18) return "Boa noite,";
@@ -31,10 +28,9 @@ export function Home() {
   const profile = useRemote(getProfile);
   const puzzles = useRemote(getPuzzleStats);
   const campaign = useRemote(getCampaignProgress);
-  const history = useRemote(loadHistory);
+  const xp = useRemote(getXp);
 
   const name = profile.data?.full_name ?? user?.full_name ?? "";
-  const days = history.data && lastSevenDays(history.data.map((g) => g.played_at), now);
 
   return (
     <div className="page rise">
@@ -46,17 +42,21 @@ export function Home() {
           <span className="small muted">{greeting(now.getHours())}</span>
           <h1>{name.split(" ")[0]}</h1>
         </div>
-        {puzzles.data && (
+        {xp.data && (
           <span
             className="constancy"
-            aria-label={`Constância: ${puzzles.data.streak} dias seguidos resolvendo problemas`}
-            title="Constância: dias seguidos resolvendo problemas"
+            role="img"
+            aria-label={`Constância, em dias com a meta cumprida: ${xp.data.constancy}`}
+            title="Constância: dias com a meta cumprida"
           >
             <CrownSimpleIcon size={20} weight="duotone" />
-            {puzzles.data.streak}
+            {xp.data.constancy}
           </span>
         )}
       </header>
+
+      {xp.error && <LoadError message={xp.error} onRetry={xp.reload} />}
+      {xp.data && <GoalCard xp={xp.data} />}
 
       {saved && (
         <Link className="card row card-link" to="/jogar/ia/partida">
@@ -75,29 +75,6 @@ export function Home() {
 
       <CorrespondenceCard />
       {puzzles.data && <DailyPuzzleCard stats={puzzles.data} />}
-
-      {days && (
-        <section className="card stack">
-          <div className="row">
-            <h2 className="grow">Sua semana</h2>
-            <span className="small muted">
-              {days.filter((d) => d.games > 0).length} de 7 dias com partida
-            </span>
-          </div>
-          <ol className="week">
-            {days.map((d) => (
-              <li
-                key={d.name}
-                className={d.games > 0 ? "week-day week-day--on" : "week-day"}
-                aria-current={d.today ? "date" : undefined}
-                aria-label={`${d.name}: ${d.games} ${d.games === 1 ? "partida" : "partidas"}`}
-              >
-                {d.initial}
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
     </div>
   );
 }

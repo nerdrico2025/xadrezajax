@@ -38,6 +38,7 @@ from .views import (
     ProfileView,
     RegisterView,
     SendFriendRequestView,
+    XpView,
 )
 
 app_name = "users"
@@ -110,6 +111,7 @@ urlpatterns = [
         GameDetailView.as_view(),
         name="game-detail",
     ),
+    path("xp/", XpView.as_view(), name="xp"),
     path("campaign/", CampaignProgressView.as_view(), name="campaign-progress"),
     path("game/history/", GameHistoryView.as_view(), name="game-history"),
     path("leaderboard/", LeaderboardView.as_view(), name="leaderboard"),
