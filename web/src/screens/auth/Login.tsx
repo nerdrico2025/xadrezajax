@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
+import { Field } from "@/components/Field";
 import { useAuth } from "@/context/AuthContext";
 import { login } from "@/services/auth";
-import { AuthForm, Field } from "./AuthForm";
+import { AuthForm } from "./AuthForm";
 
 export function Login() {
   const { signIn, sessionExpired } = useAuth();

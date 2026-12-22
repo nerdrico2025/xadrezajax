@@ -33,6 +33,7 @@ from .achievements import check_achievements, serialize_new
 from .models import (
     AchievementDefinition,
     CorrespondenceGame,
+    CorrespondenceQueueEntry,
     Game,
     GameAnalysis,
     GameLLMFeedback,
@@ -2345,7 +2346,7 @@ class DeviceTokenView(APIView):
 _VALID_TIME_CONTROL_DAYS = (1, 3, 7)
 
 
-def _serialize_correspondence_game(game, user):
+def _serialize_correspondence_game(game, request):
     """Sempre da PERSPECTIVA de quem pediu — `opponent`/`my_color`/
     `is_my_turn` poupam o app de comparar ids de usuário que ele não tem.
 
@@ -2354,10 +2355,16 @@ def _serialize_correspondence_game(game, user):
     (ver `CorrespondenceGame.challenger`) — mostrá-la como se fosse
     definitiva confundiria o app antes do sorteio de verdade no aceite.
     """
+    user = request.user
     opponent = (
         game.black_player if user.id == game.white_player_id else game.white_player
     )
     opponent_profile = getattr(opponent, "profile", None)
+    rating = ModalityRating.DEFAULT_RATING
+    if opponent_profile:
+        for row in opponent_profile.modality_ratings.all():
+            if row.modality == ModalityRating.MODALITY_CORRESPONDENCE:
+                rating = row.rating
     pending = game.status == CorrespondenceGame.STATUS_PENDING
     my_color = None if pending else game.player_color(user.id)
 
@@ -2374,6 +2381,8 @@ def _serialize_correspondence_game(game, user):
             "id": opponent.id,
             "username": getattr(opponent_profile, "username", None),
             "full_name": opponent.full_name,
+            "avatar": _friend_avatar_url(request, opponent_profile),
+            "rating": round(rating),
         },
         "result": game.result,
         "termination": game.termination,
@@ -2445,7 +2454,7 @@ class CorrespondenceChallengeView(APIView):
             return _correspondence_error_response(exc)
 
         return Response(
-            _serialize_correspondence_game(game, request.user),
+            _serialize_correspondence_game(game, request),
             status=status.HTTP_201_CREATED,
         )
 
@@ -2481,18 +2490,26 @@ class CorrespondenceChallengeRespondView(APIView):
 
         if not accept:
             return Response({"detail": "Desafio recusado."})
-        return Response(_serialize_correspondence_game(game, request.user))
+        return Response(_serialize_correspondence_game(game, request))
 
 
 class CorrespondenceMatchmakingView(APIView):
     """
+    GET    /api/v1/auth/correspondence/matchmaking/ → prazos em que o
+           jogador está na fila: {"waiting_days": [3]}.
     POST   /api/v1/auth/correspondence/matchmaking/ → entra na fila (ou
            pareia na hora se já houver alguém esperando).
     DELETE /api/v1/auth/correspondence/matchmaking/ → sai da fila.
-    Body/query em ambos: {"time_control_days"}.
+    Body/query em POST e DELETE: {"time_control_days"}.
     """
 
     permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        days = CorrespondenceQueueEntry.objects.filter(user=request.user)
+        return Response(
+            {"waiting_days": list(days.values_list("time_control_days", flat=True))}
+        )
 
     def post(self, request):
         from . import correspondence
@@ -2518,7 +2535,7 @@ class CorrespondenceMatchmakingView(APIView):
             return Response({"detail": "Na fila.", "queued": True})
         return Response(
             {
-                **_serialize_correspondence_game(game, request.user),
+                **_serialize_correspondence_game(game, request),
                 "queued": False,
             },
             status=status.HTTP_201_CREATED,
@@ -2586,7 +2603,36 @@ class CorrespondenceMoveView(APIView):
                     ),
                 )
 
-        return Response(_serialize_correspondence_game(game, request.user))
+        return Response(_serialize_correspondence_game(game, request))
+
+
+class CorrespondenceResignView(APIView):
+    """
+    POST /api/v1/auth/correspondence/{id}/resign/
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        from . import correspondence
+
+        with transaction.atomic():
+            game = CorrespondenceGame.objects.select_for_update().filter(id=pk).first()
+            if game is None or request.user.id not in (
+                game.white_player_id,
+                game.black_player_id,
+            ):
+                return Response(
+                    {"detail": "Partida não encontrada."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            try:
+                correspondence.resign(game, request.user)
+            except correspondence.MoveError as exc:
+                return _correspondence_error_response(exc)
+            game.save()
+
+        return Response(_serialize_correspondence_game(game, request))
 
 
 class CorrespondenceListView(APIView):
@@ -2599,22 +2645,54 @@ class CorrespondenceListView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        from .correspondence import finalize_expired
+
         games = CorrespondenceGame.objects.filter(
             Q(white_player=request.user) | Q(black_player=request.user)
-        ).select_related("white_player__profile", "black_player__profile")
-        return Response(
-            [_serialize_correspondence_game(g, request.user) for g in games]
         )
+        # O cron encerra as vencidas de todos; aqui, quem abre a lista já vê o
+        # resultado das suas, sem esperar a próxima passada.
+        finalize_expired(games)
+        games = games.select_related(
+            "white_player__profile", "black_player__profile"
+        ).prefetch_related(
+            "white_player__profile__modality_ratings",
+            "black_player__profile__modality_ratings",
+        )
+        return Response([_serialize_correspondence_game(g, request) for g in games])
 
 
 class CorrespondenceDetailView(APIView):
     """
-    GET /api/v1/auth/correspondence/{id}/
+    GET    /api/v1/auth/correspondence/{id}/
+    DELETE /api/v1/auth/correspondence/{id}/ → cancela o desafio que enviei.
     """
 
     permission_classes = [IsAuthenticated]
 
+    def delete(self, request, pk):
+        from . import correspondence
+
+        game = CorrespondenceGame.objects.filter(id=pk, challenger=request.user).first()
+        if game is None:
+            return Response(
+                {"detail": "Desafio não encontrado."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        try:
+            correspondence.cancel_challenge(game, request.user)
+        except correspondence.ChallengeError as exc:
+            return _correspondence_error_response(exc)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
     def get(self, request, pk):
+        from .correspondence import finalize_expired
+
+        finalize_expired(
+            CorrespondenceGame.objects.filter(id=pk).filter(
+                Q(white_player=request.user) | Q(black_player=request.user)
+            )
+        )
         game = (
             CorrespondenceGame.objects.select_related(
                 "white_player__profile", "black_player__profile"
@@ -2630,4 +2708,4 @@ class CorrespondenceDetailView(APIView):
                 {"detail": "Partida não encontrada."},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        return Response(_serialize_correspondence_game(game, request.user))
+        return Response(_serialize_correspondence_game(game, request))

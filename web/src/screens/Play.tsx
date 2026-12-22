@@ -40,9 +40,17 @@ export function Play() {
           Escolher nível
         </Link>
       </section>
+      <Link className="card row card-link" to="/jogar/correspondencia">
+        <span className="icon-box">
+          <EnvelopeSimpleIcon size={30} weight="duotone" />
+        </span>
+        <span className="grow">
+          <strong>Correspondência</strong>
+          <span className="small muted">Dias para cada lance · vale rating</span>
+        </span>
+      </Link>
       <ComingSoon
         items={[
-          { label: "Correspondência", Icon: EnvelopeSimpleIcon },
           { label: "Desafiar amigo", Icon: UsersThreeIcon },
           { label: "Torneios", Icon: TrophyIcon },
         ]}
