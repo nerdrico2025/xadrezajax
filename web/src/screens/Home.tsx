@@ -3,18 +3,15 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Avatar } from "@/components/Avatar";
 import { CampaignCard } from "@/components/CampaignCard";
+import { DailyPuzzleCard } from "@/components/DailyPuzzleCard";
 import { LoadError } from "@/components/LoadError";
 import { useAuth } from "@/context/AuthContext";
 import { useRemote } from "@/hooks/useRemote";
 import { levelById } from "@/lib/aiLevels";
 import { loadGame } from "@/lib/savedGame";
 import { lastSevenDays } from "@/lib/week";
-import {
-  getCampaignProgress,
-  getGameHistory,
-  getProfile,
-  getPuzzleStats,
-} from "@/services/player";
+import { getCampaignProgress, getGameHistory, getProfile } from "@/services/player";
+import { getPuzzleStats } from "@/services/puzzles";
 import "./Home.css";
 
 /** Maior página que o histórico aceita; sobra para uma semana de jogo. */
@@ -61,7 +58,7 @@ export function Home() {
       </header>
 
       {saved && (
-        <Link className="card row home-resume" to="/jogar/ia/partida">
+        <Link className="card row card-link" to="/jogar/ia/partida">
           <span className="icon-box icon-box--accent">
             <PlayCircleIcon size={28} weight="duotone" />
           </span>
@@ -74,6 +71,8 @@ export function Home() {
 
       {campaign.error && <LoadError message={campaign.error} onRetry={campaign.reload} />}
       {campaign.data && <CampaignCard progress={campaign.data} />}
+
+      {puzzles.data && <DailyPuzzleCard stats={puzzles.data} />}
 
       {days && (
         <section className="card stack">

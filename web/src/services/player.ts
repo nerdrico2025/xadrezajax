@@ -64,15 +64,6 @@ export interface CampaignLevelProgress {
 export const getCampaignProgress = () =>
   authGet<CampaignLevelProgress[]>("/api/v1/auth/campaign/", "Falha ao carregar a Campanha");
 
-export interface PuzzleStats {
-  /** Dias seguidos com pelo menos um problema resolvido. */
-  streak: number;
-  daily_solved: boolean;
-}
-
-export const getPuzzleStats = () =>
-  authGet<PuzzleStats>("/api/v1/puzzles/stats/", "Falha ao carregar os problemas");
-
 export interface Achievement {
   code: string;
   nome: string;
