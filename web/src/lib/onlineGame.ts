@@ -61,6 +61,18 @@ export interface OnlineGame {
   rating: { value: number; delta: number; provisional: boolean } | null;
 }
 
+/** Convite para uma partida ao vivo entre amigos. */
+export type Invite =
+  /** `code` chega do servidor logo depois do envio. */
+  | { kind: "sent"; name: string; code: string | null }
+  | {
+      kind: "received";
+      code: string;
+      fromId: number;
+      seconds: number;
+      myColor: PlayerColor | null;
+    };
+
 export interface OnlineState {
   phase: "off" | "connecting" | "ready" | "searching" | "playing";
   /** Há conexão com o servidor agora. */
@@ -72,6 +84,9 @@ export interface OnlineState {
   note: string | null;
   /** Por que a busca (ou a conexão) parou. */
   stopped: { message: string; code: string | null } | null;
+  invite: Invite | null;
+  /** Como terminou o último convite que não virou partida. */
+  inviteNote: string | null;
 }
 
 /** Formato de `game_start` e `game_rejoined`. */
@@ -95,6 +110,8 @@ export interface MovePayload {
 export type OnlineAction =
   | { type: "connect" }
   | { type: "disconnect" }
+  | { type: "leave" }
+  | { type: "invite"; invite: Invite | null; note?: string }
   | { type: "online" }
   | { type: "offline" }
   | { type: "noGame" }
@@ -118,6 +135,8 @@ export const initialOnline: OnlineState = {
   draw: null,
   note: null,
   stopped: null,
+  invite: null,
+  inviteNote: null,
 };
 
 function startGame({ payload, myId, now }: Extract<OnlineAction, { type: "start" }>): OnlineGame {
@@ -157,6 +176,12 @@ export function onlineReducer(state: OnlineState, action: OnlineAction): OnlineS
       return { ...initialOnline, phase: "connecting" };
     case "disconnect":
       return initialOnline;
+    case "leave":
+      // Saiu da tela: a busca e o resultado ficam para trás, a partida não.
+      if (state.phase === "playing" || state.phase === "connecting") return state;
+      return { ...state, phase: "ready", game: null, stopped: null };
+    case "invite":
+      return { ...state, invite: action.invite, inviteNote: action.note ?? null };
     case "online":
       return { ...state, online: true };
     case "offline":

@@ -1,9 +1,11 @@
-import { TrophyIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { HandshakeIcon, TrophyIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { Link } from "react-router";
 import { ComingSoon } from "@/components/ComingSoon";
 import { Avatar } from "@/components/Avatar";
 import { LoadError } from "@/components/LoadError";
 import { useAuth } from "@/context/AuthContext";
 import { useRemote } from "@/hooks/useRemote";
+import { getFriendRequests, getFriends } from "@/services/friends";
 import { getLeaderboard } from "@/services/player";
 import "./Club.css";
 
@@ -14,6 +16,7 @@ export function Club() {
   return (
     <div className="page rise">
       <h1>Clube</h1>
+      <FriendsCard />
       <section className="stack">
         <h2>Ranking</h2>
         {ranking.error && <LoadError message={ranking.error} onRetry={ranking.reload} />}
@@ -46,5 +49,29 @@ export function Club() {
         ]}
       />
     </div>
+  );
+}
+
+function FriendsCard() {
+  const friends = useRemote(getFriends).data;
+  const requests = useRemote(getFriendRequests).data?.length ?? 0;
+  const online = friends?.filter((f) => f.is_online).length ?? 0;
+  const parts = [
+    requests > 0 && (requests === 1 ? "1 pedido de amizade" : `${requests} pedidos de amizade`),
+    friends && friends.length > 0 && `${online} online`,
+  ].filter(Boolean);
+  return (
+    <Link
+      className={`card row card-link${requests > 0 ? " card--highlight" : ""}`}
+      to="/clube/amigos"
+    >
+      <span className="icon-box icon-box--accent">
+        <HandshakeIcon size={28} weight="duotone" />
+      </span>
+      <span className="grow">
+        <strong>Amigos</strong>
+        <span className="small muted">{parts.join(" · ") || "Adicione quem joga com você"}</span>
+      </span>
+    </Link>
   );
 }

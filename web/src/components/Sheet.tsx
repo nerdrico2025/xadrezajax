@@ -4,9 +4,10 @@ import type { ReactNode } from "react";
 interface SheetProps {
   title: string;
   children?: ReactNode;
-  confirmLabel: string;
+  /** Sem ele, a folha só tem o botão de fechar. */
+  confirmLabel?: string;
   danger?: boolean;
-  onConfirm: () => void;
+  onConfirm?: () => void;
   cancelLabel?: string;
   onCancel: () => void;
 }
@@ -35,13 +36,15 @@ export function Sheet(props: SheetProps) {
       <div className="stack">
         <h2>{props.title}</h2>
         {props.children && <p className="muted">{props.children}</p>}
-        <button
-          type="button"
-          className={`btn ${props.danger ? "btn--danger" : "btn--accent"}`}
-          onClick={props.onConfirm}
-        >
-          {props.confirmLabel}
-        </button>
+        {props.confirmLabel && (
+          <button
+            type="button"
+            className={`btn ${props.danger ? "btn--danger" : "btn--accent"}`}
+            onClick={props.onConfirm}
+          >
+            {props.confirmLabel}
+          </button>
+        )}
         <button type="button" className="btn btn--ghost" onClick={props.onCancel}>
           {props.cancelLabel ?? "Voltar"}
         </button>
