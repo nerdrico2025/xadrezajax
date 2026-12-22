@@ -58,7 +58,9 @@ export function AiSetup() {
       setLimitReached(true);
       return;
     }
-    saveGame(createGame(level, drawColor(prefs.color), prefs.seconds, legend?.id));
+    saveGame(
+      createGame(level, drawColor(prefs.color), prefs.seconds, { legend: legend?.id })
+    );
     navigate("/jogar/ia/partida");
   };
 

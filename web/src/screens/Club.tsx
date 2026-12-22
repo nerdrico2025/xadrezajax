@@ -17,6 +17,15 @@ export function Club() {
     <div className="page rise">
       <h1>Clube</h1>
       <FriendsCard />
+      <Link className="card row card-link" to="/clube/torneio">
+        <span className="icon-box icon-box--accent">
+          <TrophyIcon size={28} weight="duotone" />
+        </span>
+        <span className="grow">
+          <strong>Torneio de treino</strong>
+          <span className="small muted">Você e três lendas, todos contra todos</span>
+        </span>
+      </Link>
       <section className="stack">
         <h2>Ranking</h2>
         {ranking.error && <LoadError message={ranking.error} onRetry={ranking.reload} />}
@@ -44,7 +53,7 @@ export function Club() {
       </section>
       <ComingSoon
         items={[
-          { label: "Torneios", Icon: TrophyIcon },
+          { label: "Torneios do clube", Icon: TrophyIcon },
           { label: "Equipes", Icon: UsersThreeIcon },
         ]}
       />
