@@ -24,6 +24,7 @@ import { CorrespondenceGame } from "@/screens/correspondence/CorrespondenceGame"
 import { CorrespondenceList } from "@/screens/correspondence/CorrespondenceList";
 import { NewCorrespondence } from "@/screens/correspondence/NewCorrespondence";
 import { DailyPuzzle } from "@/screens/puzzles/DailyPuzzle";
+import { Mistakes } from "@/screens/puzzles/Mistakes";
 import { PuzzleTraining } from "@/screens/puzzles/PuzzleTraining";
 import { LegendPage } from "@/screens/legends/LegendPage";
 import { Legends } from "@/screens/legends/Legends";
@@ -83,6 +84,7 @@ export function App() {
           <Route path="/treinar/lendas" element={<Legends />} />
           <Route path="/treinar/lendas/:id" element={<LegendPage />} />
           <Route path="/treinar/lendas/:unit/:lesson" element={<Lesson />} />
+          <Route path="/treinar/erros" element={<Mistakes />} />
           <Route path="/problemas/hoje" element={<DailyPuzzle />} />
           <Route path="/problemas/treino" element={<PuzzleTraining />} />
           <Route path="/jogar/online" element={<Online />} />

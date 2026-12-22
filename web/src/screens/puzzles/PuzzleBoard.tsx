@@ -9,7 +9,7 @@ import { categoryLabel, readSolution } from "@/lib/puzzle";
 import { errorText } from "@/services/api";
 import { parseLegalMove } from "@/services/engine";
 import type { UciMove } from "@/services/engine";
-import type { ProgressResult, Puzzle } from "@/services/puzzles";
+import type { MoveVerdict, ProgressResult, Puzzle } from "@/services/puzzles";
 import "./PuzzleBoard.css";
 
 interface PuzzleBoardProps {
@@ -21,6 +21,8 @@ interface PuzzleBoardProps {
   next: ReactNode;
   /** Ver `usePuzzle`. */
   onSolved?: (attempts: number) => Promise<ProgressResult>;
+  /** Ver `usePuzzle`. */
+  check?: (move: string, index: number) => Promise<MoveVerdict>;
   /** Liga a dica: devolve em UCI o lance certo daquele ponto da sequência. */
   loadHint?: (index: number) => Promise<string>;
 }
@@ -32,13 +34,15 @@ export function PuzzleBoard({
   attemptsLeft: initialAttempts,
   next,
   onSolved,
+  check,
   loadHint,
 }: PuzzleBoardProps) {
   const { state, playerColor, play, retry, save } = usePuzzle(
     puzzle,
     initialStatus,
     initialAttempts,
-    onSolved
+    onSolved,
+    check
   );
   // Dica em dois passos: primeiro a peça, depois o lance.
   const [hint, setHint] = useState<{ fen: string; move: UciMove; full: boolean } | null>(null);

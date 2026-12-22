@@ -97,9 +97,10 @@ class EnqueueGatingTests(APITestCase):
 
         self.assertEqual(GameAnalysis.objects.count(), 1)
 
-    def test_neither_paying_does_not_enqueue(self):
+    def test_neither_paying_enqueues_for_my_mistakes(self):
+        """A leitura da análise é Premium, mas Meus erros tem parte grátis."""
         self.post_online()
-        self.assertEqual(GameAnalysis.objects.count(), 0)
+        self.assertEqual(GameAnalysis.objects.count(), 1)
 
     def test_game_without_moves_is_not_enqueued(self):
         """Sem lances não há o que analisar — nem entra na fila."""
@@ -171,9 +172,12 @@ class AiEnqueueTests(APITestCase):
         self.post_ai()
         self.assertEqual(GameAnalysis.objects.count(), 1)
 
-    def test_free_user_does_not_enqueue(self):
-        self.post_ai()
-        self.assertEqual(GameAnalysis.objects.count(), 0)
+    def test_free_user_enqueues_up_to_a_lower_limit(self):
+        from apps.users.models import ANALYSIS_DAILY_LIMIT_AI_FREE
+
+        for _ in range(ANALYSIS_DAILY_LIMIT_AI_FREE + 1):
+            self.post_ai()
+        self.assertEqual(GameAnalysis.objects.count(), ANALYSIS_DAILY_LIMIT_AI_FREE)
 
     def test_response_carries_the_public_id_for_the_app(self):
         make_paid(self.user)

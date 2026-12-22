@@ -6,6 +6,7 @@ import { CampaignCard } from "@/components/CampaignCard";
 import { DailyPuzzleCard } from "@/components/DailyPuzzleCard";
 import { CorrespondenceCard } from "@/components/CorrespondenceCard";
 import { GoalCard } from "@/components/GoalCard";
+import { MistakesCard } from "@/components/MistakesCard";
 import { LoadError } from "@/components/LoadError";
 import { useAuth } from "@/context/AuthContext";
 import { useRemote } from "@/hooks/useRemote";
@@ -76,6 +77,7 @@ export function Home() {
       {campaign.data && <CampaignCard progress={campaign.data} />}
 
       <CorrespondenceCard />
+      <MistakesCard onlyDue />
       {puzzles.data && <DailyPuzzleCard stats={puzzles.data} />}
     </div>
   );

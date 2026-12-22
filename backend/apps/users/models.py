@@ -576,6 +576,8 @@ class GameAnalysis(models.Model):
 # Partida online não precisa de teto: os lances passaram pelo chess.js do
 # servidor e o adversário é outra pessoa — não dá para fabricar em volume.
 ANALYSIS_DAILY_LIMIT_AI = 10
+# No plano grátis a análise só alimenta Meus erros (3 revisões por dia).
+ANALYSIS_DAILY_LIMIT_AI_FREE = 3
 
 
 def analysis_enabled():
@@ -594,18 +596,13 @@ def enqueue_analysis(game, profiles):
     """Coloca a partida na fila de análise, se ela for elegível.
 
     `profiles` são os perfis HUMANOS da partida (dois no online, um no vs IA).
-    Elegível quando a flag está ligada, a partida tem lances e PELO MENOS UM
-    dos jogadores tem plano pago.
+    Elegível quando a flag está ligada e a partida tem lances, em qualquer
+    plano: os erros dela viram exercícios em Meus erros, que tem uma parte
+    grátis (decisão D10, 2026-12-08). A partida é um tabuleiro só, então a
+    análise roda UMA vez.
 
-    O "pelo menos um" é decisão de produto (2026-08-08): a partida é um
-    tabuleiro só, então a análise roda UMA vez. Se o das brancas é pagante e o
-    das pretas não, quem paga vê e o outro recebe "indisponível" na leitura —
-    analisar duas vezes seria desperdício, e não analisar puniria o pagante
-    pelo plano do adversário.
-
-    Gating aqui, no ENFILEIRAMENTO, é o que protege CPU: partida que ninguém
-    vai poder ver não entra na fila. O gating de LEITURA é outro, mora na view
-    e protege acesso.
+    O que protege a CPU é o teto diário contra a IA, menor no plano grátis. O
+    gating de LEITURA da análise é outro, mora na view e continua Premium.
 
     Nunca levanta: a análise é um bônus em cima da partida. Falhar aqui não
     pode derrubar o registro do resultado, que é o que de fato importa.
@@ -618,13 +615,17 @@ def enqueue_analysis(game, profiles):
         return None
 
     profiles = [p for p in profiles if p is not None]
-    if not any(has_paid_access(profile) for profile in profiles):
+    if not profiles:
         return None
 
-    if game.mode == Game.MODE_AI and _ai_analyses_today(profiles[0]) >= (
-        ANALYSIS_DAILY_LIMIT_AI
-    ):
-        return None
+    if game.mode == Game.MODE_AI:
+        limit = (
+            ANALYSIS_DAILY_LIMIT_AI
+            if has_paid_access(profiles[0])
+            else ANALYSIS_DAILY_LIMIT_AI_FREE
+        )
+        if _ai_analyses_today(profiles[0]) >= limit:
+            return None
 
     analysis, _created = GameAnalysis.objects.get_or_create(game=game)
     return analysis
@@ -1525,6 +1526,32 @@ class XpDay(models.Model):
 
     def __str__(self):
         return f"{self.user.email} {self.date}: {self.xp}"
+
+
+class Mistake(models.Model):
+    """Erro de uma partida do jogador, para revisar. Regras em `mistakes.py`."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="mistakes")
+    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="mistakes")
+    ply = models.PositiveSmallIntegerField()
+    fen = models.CharField(max_length=100)
+    best_move = models.CharField(max_length=5)
+    played_san = models.CharField(max_length=12)
+    opponent = models.CharField(max_length=150, blank=True, default="")
+    cp_loss = models.PositiveIntegerField()
+    # Acertos seguidos. Depois do último intervalo, `due_on` fica null.
+    stage = models.PositiveSmallIntegerField(default=0)
+    due_on = models.DateField(null=True, blank=True)
+    reviewed_on = models.DateField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ("user", "game", "ply")
+        indexes = [models.Index(fields=["user", "due_on"])]
+        verbose_name = "Erro para revisar"
+        verbose_name_plural = "Erros para revisar"
+
+    def __str__(self):
+        return f"{self.user.email} — partida {self.game_id}, lance {self.ply}"
 
 
 class TrainingTournament(models.Model):

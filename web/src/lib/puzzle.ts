@@ -12,6 +12,7 @@ const CATEGORIES: Record<string, string> = {
   promotion: "Promoção",
   tactic: "Tática",
   endgame: "Final",
+  mistake: "Sua partida",
 };
 
 export const categoryLabel = (category: string): string => CATEGORIES[category] ?? "Tática";
