@@ -205,6 +205,21 @@ function startQueueCleaner(io) {
   }, INTERVAL_MS);
 }
 
+/** Conexões abertas do jogador: mais de uma quando há duas abas. */
+const socketsOf = (io, userId) =>
+  [...io.sockets.sockets.values()].filter((s) => String(s.userId) === String(userId));
+
+async function isPlaying(userId) {
+  const gameId = await getUserGame(userId);
+  const game = gameId ? await getGame(gameId) : null;
+  return game?.status === "active";
+}
+
+// A presença (`online:{id}`, lida pelo Django na lista de amigos) expira
+// sozinha se o processo cair; enquanto há conexão, é renovada antes disso.
+const PRESENCE_TTL_S = 600;
+const PRESENCE_RENEW_MS = 300_000;
+
 function setupSocket(httpServer) {
   const io = new Server(httpServer, {
     cors: { origin: "*", methods: ["GET", "POST"] },
@@ -218,8 +233,10 @@ function setupSocket(httpServer) {
     const { userId } = socket;
     console.log(`[Socket] user=${userId} connected socket=${socket.id}`);
 
-    // Mark user online in Redis (TTL 600s — cleared on disconnect)
-    getRedis().set(`online:${userId}`, socket.id, "EX", 600).catch(() => {});
+    const markOnline = () =>
+      getRedis().set(`online:${userId}`, socket.id, "EX", PRESENCE_TTL_S).catch(() => {});
+    markOnline();
+    const presenceTimer = setInterval(markOnline, PRESENCE_RENEW_MS);
 
     // Voltou dentro da carência: a partida não é encerrada por abandono.
     clearAbandonTimer(userId);
@@ -389,12 +406,7 @@ function setupSocket(httpServer) {
         socket.emit("room_closed", payload);
 
         if (result.notifyUserId) {
-          const targetSocketId = await getRedis().get(
-            `online:${result.notifyUserId}`
-          );
-          const targetSocket =
-            targetSocketId && io.sockets.sockets.get(targetSocketId);
-          if (targetSocket) targetSocket.emit("room_closed", payload);
+          for (const s of socketsOf(io, result.notifyUserId)) s.emit("room_closed", payload);
         }
 
         console.log(
@@ -411,21 +423,44 @@ function setupSocket(httpServer) {
           socket.emit("error", { message: "Código de sala inválido" });
           return;
         }
-        const result = await joinRoom(code.toUpperCase(), userId, socket.id, meta);
+        const normalized = String(code).toUpperCase();
+        if (await isPlaying(userId)) {
+          socket.emit("error", { message: "Você já está em uma partida" });
+          return;
+        }
+        // O convite vale 10 min: quem convidou pode ter saído ou começado outra
+        // partida, e o relógio correria contra uma cadeira vazia.
+        const { creator_id: creatorId } = await getRedis().hgetall(`room:${normalized}`);
+        const creatorGone =
+          creatorId && (!socketsOf(io, creatorId).length || (await isPlaying(creatorId)));
+        if (creatorGone) {
+          await closeRoom(normalized, creatorId);
+          socket.emit("error", { message: "Quem convidou não está mais disponível" });
+          return;
+        }
+
+        const result = await joinRoom(normalized, userId, socket.id, meta);
         if (result.error) {
           socket.emit("error", { message: result.error });
           return;
         }
 
         const { gameId, white, black } = result;
+        await Promise.all([white, black].map((player) => removeFromQueue(player.userId)));
         const game = await getGame(gameId);
         const payload = buildGameStartPayload(gameId, game);
 
         socket.join(`game:${gameId}`);
 
-        const creatorSocketId =
-          String(white.userId) === String(userId) ? black.socketId : white.socketId;
-        const creatorSocket = io.sockets.sockets.get(creatorSocketId);
+        // O convite some das outras abas de quem aceitou.
+        for (const s of socketsOf(io, userId)) {
+          if (s !== socket) s.emit("room_closed", { code: normalized, reason: "accepted" });
+        }
+
+        const creator = String(white.userId) === String(userId) ? black : white;
+        // Reconectou desde o convite: a conexão gravada na sala não existe mais.
+        const creatorSocket =
+          io.sockets.sockets.get(creator.socketId) ?? socketsOf(io, creator.userId)[0];
         if (creatorSocket) creatorSocket.join(`game:${gameId}`);
 
         io.to(`game:${gameId}`).emit("game_start", payload);
@@ -616,12 +651,12 @@ function setupSocket(httpServer) {
         // Resolve o destinatário ANTES de criar a sala: criar primeiro
         // deixava sala órfã no Redis (10 min) sempre que o amigo estava
         // offline, e a tela de quem convidou travava em "aguardando entrar".
-        const redis = getRedis();
-        const targetSocketId = await redis.get(`online:${to_user_id}`);
-        const targetSocket =
-          targetSocketId && io.sockets.sockets.get(targetSocketId);
-        if (!targetSocket) {
+        if (!socketsOf(io, to_user_id).length) {
           socket.emit("invite_error", { message: "Amigo não está online" });
+          return;
+        }
+        if (await isPlaying(to_user_id)) {
+          socket.emit("invite_error", { message: "Seu amigo está em uma partida" });
           return;
         }
 
@@ -639,7 +674,8 @@ function setupSocket(httpServer) {
 
         // Corrida estreita: o amigo pode cair entre a checagem e o envio.
         // Desfaz a sala pelo mesmo teardown da #85 em vez de deixá-la órfã.
-        if (!targetSocket.connected) {
+        const targets = socketsOf(io, to_user_id);
+        if (!targets.length) {
           await closeRoom(code, userId);
           socket.emit("invite_error", { message: "Amigo não está online" });
           return;
@@ -649,7 +685,7 @@ function setupSocket(httpServer) {
 
         const fromName = meta.username || meta.full_name || `Usuário ${userId}`;
         const room = await getRedis().hgetall(`room:${code}`);
-        targetSocket.emit("friend_invitation", {
+        const invitation = {
           from_id: userId,
           from_name: fromName,
           room_code: code,
@@ -658,7 +694,8 @@ function setupSocket(httpServer) {
           // da sala, já normalizado — não do que o convidante mandou.
           time_control: room.time_control ? parseInt(room.time_control) : null,
           your_color: room.host_color === "w" ? "b" : room.host_color === "b" ? "w" : null,
-        });
+        };
+        for (const s of targets) s.emit("friend_invitation", invitation);
         console.log(`[Socket] invite_friend from=${userId} to=${to_user_id} code=${code}`);
       } catch (err) {
         console.error("[Socket] invite_friend error:", err);
@@ -669,12 +706,10 @@ function setupSocket(httpServer) {
     // ── DISCONNECT ───────────────────────────────────────────────────────
     socket.on("disconnect", async () => {
       console.log(`[Socket] user=${userId} disconnected`);
+      clearInterval(presenceTimer);
       // Outra conexão do mesmo jogador segue viva (segunda aba, ou a antiga
       // caindo depois da nova): ele não saiu, então nada de abandono.
-      const stillConnected = [...io.sockets.sockets.values()].some(
-        (s) => String(s.userId) === String(userId)
-      );
-      if (stillConnected) return;
+      if (socketsOf(io, userId).length) return;
       try {
         getRedis().del(`online:${userId}`).catch(() => {});
         await removeFromQueue(userId);

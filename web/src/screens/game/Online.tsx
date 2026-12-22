@@ -5,9 +5,9 @@ import { Sheet } from "@/components/Sheet";
 import { useAuth } from "@/context/AuthContext";
 import { useOnlineGame } from "@/context/OnlineGameContext";
 import { useRemote } from "@/hooks/useRemote";
-import { ONLINE_TIMES, modalityFor } from "@/lib/onlineGame";
+import { ONLINE_TIMES } from "@/lib/onlineGame";
 import { getJson, setJson } from "@/lib/storage";
-import { avatarUrl, getProfile } from "@/services/player";
+import { getProfile, playerCard } from "@/services/player";
 import { OnlineMatch } from "./OnlineMatch";
 import { OnlineOver } from "./OnlineOver";
 import "./Online.css";
@@ -16,7 +16,7 @@ const TIME_KEY = "onlineTime";
 
 export function Online() {
   const { user } = useAuth();
-  const { state, connect, release, search, cancelSearch } = useOnlineGame();
+  const { state, connect, leave, search, cancelSearch } = useOnlineGame();
   const { phase, game, stopped, online } = state;
   const profile = useRemote(getProfile);
   const [seconds, setSeconds] = useState(() => getJson<number>(TIME_KEY) ?? 600);
@@ -24,8 +24,8 @@ export function Online() {
 
   useEffect(() => {
     connect();
-    return release;
-    // Só ao entrar e ao sair da tela; `release` muda a cada estado da partida.
+    return leave;
+    // Só ao entrar e ao sair da tela; `leave` muda a cada estado da partida.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -33,13 +33,7 @@ export function Online() {
     setLimitSeen(false);
     setJson(TIME_KEY, seconds);
     connect();
-    search({
-      full_name: user?.full_name,
-      username: user?.username,
-      rating: profile.data?.ratings[modalityFor(seconds)].rating ?? user?.rating,
-      avatar: avatarUrl(profile.data?.avatar ?? null),
-      time_control: seconds,
-    });
+    search({ ...playerCard(user!, profile.data, seconds), time_control: seconds });
   };
 
   if (phase === "playing" && game) return <OnlineMatch game={game} />;

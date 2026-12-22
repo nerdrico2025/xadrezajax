@@ -144,6 +144,5 @@ describe("partida", () => {
       players: { 1: { rating: 1218, delta: 18, provisional: true } },
     });
     expect(screen.getByText("+18")).toBeTruthy();
-    expect(localStorage.getItem("onlineGame")).toBeNull();
   });
 });

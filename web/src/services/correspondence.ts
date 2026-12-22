@@ -27,13 +27,6 @@ export interface CorrespondenceGame {
   current_deadline: string | null;
 }
 
-export interface Friend {
-  id: number;
-  username: string | null;
-  full_name: string;
-  avatar: string | null;
-}
-
 const BASE = "/api/v1/auth/correspondence/";
 const QUEUE = `${BASE}matchmaking/`;
 
@@ -76,9 +69,6 @@ export const joinQueue = (days: DaysPerMove) =>
 
 export const leaveQueue = (days: DaysPerMove) =>
   authDelete(QUEUE, "Falha ao sair da fila", { time_control_days: days });
-
-export const getFriends = () =>
-  authGet<Friend[]>("/api/v1/auth/friends/", "Falha ao carregar os amigos");
 
 /** O jogador bateu no limite de partidas simultâneas do plano grátis. */
 export const isGameLimit = (e: unknown): boolean => e instanceof ApiError && e.code === "limit";

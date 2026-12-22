@@ -1,5 +1,8 @@
 import type { Difficulty, PlayerColor } from "@/lib/aiLevels";
+import { modalityFor } from "@/lib/onlineGame";
+import type { OnlinePlayer } from "@/lib/onlineGame";
 import { API_URL, toApiError } from "./api";
+import type { AuthUser } from "./auth";
 import { authGet, authPatch, authPost } from "./session";
 
 export type RatingModality = "bullet" | "blitz" | "rapid";
@@ -64,6 +67,18 @@ export function avatarUrl(path: string | null): string | null {
   // bloqueia numa página https.
   return API_URL.startsWith("https://") ? path.replace(/^http:/, "https:") : path;
 }
+
+/** Como este jogador aparece para o adversário numa partida ao vivo. */
+export const playerCard = (
+  user: AuthUser,
+  profile: UserProfile | null,
+  seconds: number
+): Omit<OnlinePlayer, "id"> => ({
+  full_name: user.full_name,
+  username: user.username,
+  rating: profile?.ratings[modalityFor(seconds)].rating ?? user.rating,
+  avatar: avatarUrl(profile?.avatar ?? null),
+});
 
 /** Foto anunciada por outro jogador: só vale se estiver no nosso servidor. */
 export const ownAvatar = (url: string | null | undefined): string | null =>

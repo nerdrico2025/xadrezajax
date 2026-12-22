@@ -1,8 +1,10 @@
 import { Navigate, Outlet, Route, Routes } from "react-router";
 import { AppShell } from "@/components/AppShell";
+import { GameInvite } from "@/components/GameInvite";
 import { useAuth } from "@/context/AuthContext";
 import { OnlineGameProvider } from "@/context/OnlineGameContext";
 import { Club } from "@/screens/Club";
+import { Friends } from "@/screens/Friends";
 import { Home } from "@/screens/Home";
 import { Onboarding } from "@/screens/Onboarding";
 import { Play } from "@/screens/Play";
@@ -41,6 +43,7 @@ function OnboardedOnly() {
   return (
     <OnlineGameProvider key={user.id}>
       <Outlet />
+      <GameInvite />
     </OnlineGameProvider>
   );
 }
@@ -64,6 +67,7 @@ export function App() {
             <Route path="/clube" element={<Club />} />
             <Route path="/perfil" element={<Profile />} />
           </Route>
+          <Route path="/clube/amigos" element={<Friends />} />
           <Route path="/perfil/editar" element={<EditProfile />} />
           <Route path="/assinatura" element={<Subscription />} />
           <Route path="/problemas/hoje" element={<DailyPuzzle />} />

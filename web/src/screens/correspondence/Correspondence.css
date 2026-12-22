@@ -16,17 +16,6 @@
   font-weight: 600;
 }
 
-.friend {
-  width: 100%;
-  text-align: left;
-}
-
-.username-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 .match-result {
   text-align: center;
 }

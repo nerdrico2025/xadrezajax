@@ -71,12 +71,6 @@
   gap: 20px;
 }
 
-.btn--small {
-  width: auto;
-  min-height: 44px;
-  font-size: 14px;
-}
-
 .photo-input {
   position: relative;
   overflow: hidden;
