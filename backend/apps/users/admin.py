@@ -41,7 +41,7 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(Arena)
 class ArenaAdmin(admin.ModelAdmin):
-    list_display = ["name", "starts_at", "minutes", "time_control"]
+    list_display = ["name", "format", "starts_at", "minutes", "time_control"]
 
 
 @admin.register(Team)

@@ -1,10 +1,12 @@
 """
-Arenas do clube: uma hora de partidas ao vivo no mesmo ritmo.
+Torneios ao vivo do clube: o calendário e as regras da arena. As do Suíço ficam em
+`swiss.py`.
 
-Quem se inscreveu entra na fila da arena quantas vezes quiser e o node-api
-pareia. As partidas valem rating como qualquer outra entre pessoas; os pontos da
-arena saem delas, sem tabela de placar. As datas são semanais e criadas quando
-alguém abre a lista; o clube pode marcar outras no admin do Django.
+A arena é uma hora de partidas no mesmo ritmo. Quem se inscreveu entra na fila dela
+quantas vezes quiser e o node-api pareia. As partidas valem rating como qualquer
+outra entre pessoas; os pontos saem delas, sem tabela de placar. As datas são
+semanais e criadas quando alguém abre a lista; o clube pode marcar outras no admin
+do Django.
 """
 
 from datetime import datetime, time, timedelta
@@ -12,34 +14,44 @@ from datetime import datetime, time, timedelta
 from django.db.models import Count, Q
 from django.utils import timezone
 
+from . import swiss
 from .models import Arena, ArenaEntry, Game
 
 WIN_POINTS = 2
 DRAW_POINTS = 1
 
-# (dia da semana, com segunda = 0; hora de Brasília; nome; segundos por jogador)
+# (dia da semana, com segunda = 0; hora de Brasília; nome; o resto da `Arena`)
 WEEKLY = (
-    (2, time(20), "Arena de Quarta", 300),
-    (5, time(16), "Arena de Sábado", 600),
+    (2, time(20), "Arena de Quarta", {"time_control": 300}),
+    (5, time(16), "Arena de Sábado", {"time_control": 600}),
+    (
+        6,
+        time(16),
+        "Suíço de Domingo",
+        {"time_control": 600, "format": Arena.SWISS, "minutes": 150},
+    ),
 )
 
 
 def ensure_upcoming():
-    """Cria a próxima data de cada arena semanal que ainda não existir."""
+    """Cria a próxima data de cada torneio semanal que ainda não existir."""
     now = timezone.localtime()
-    for weekday, hour, name, time_control in WEEKLY:
+    for weekday, hour, name, options in WEEKLY:
         day = now.date() + timedelta(days=(weekday - now.weekday()) % 7)
         starts_at = timezone.make_aware(datetime.combine(day, hour))
-        if starts_at + timedelta(minutes=Arena.DEFAULT_MINUTES) <= now:
+        if (
+            starts_at + timedelta(minutes=options.get("minutes", Arena.DEFAULT_MINUTES))
+            <= now
+        ):
             starts_at += timedelta(days=7)
-        Arena.objects.get_or_create(
-            name=name, starts_at=starts_at, defaults={"time_control": time_control}
-        )
+        Arena.objects.get_or_create(name=name, starts_at=starts_at, defaults=options)
 
 
 def standings(arena):
     """Pontos, depois vitórias, depois menos partidas. Iguais nos três dividem a
     posição."""
+    if arena.format == Arena.SWISS:
+        return swiss.standings(arena)
     scores = {
         entry.user_id: {"user": entry.user, "wins": 0, "draws": 0, "games": 0}
         for entry in arena.entries.select_related("user__profile").order_by("joined_at")
@@ -79,6 +91,8 @@ def visible():
     )
     # A duração varia, então o fim é conferido aqui; nenhuma passa de um dia.
     recent = arenas.filter(starts_at__gt=now - timedelta(days=1)).order_by("starts_at")
+    for arena in recent:
+        arena.finished_at = swiss.settle(arena).finished_at
     open_ones = [arena for arena in recent if arena.ends_at > now]
     past = arenas.filter(starts_at__lt=now, played__gt=0).order_by("-starts_at")[:10]
     return open_ones, [arena for arena in past if arena.ends_at <= now][:5]

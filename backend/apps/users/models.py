@@ -1621,7 +1621,14 @@ class TeamMembership(models.Model):
 
 
 class Arena(models.Model):
-    """Arena do clube, entre pessoas. As regras ficam em `arena.py`."""
+    """
+    Torneio do clube, entre pessoas: arena (regras em `arena.py`) ou Suíço
+    (regras em `swiss.py`).
+    """
+
+    ARENA = "arena"
+    SWISS = "swiss"
+    FORMATS = [(ARENA, "Arena"), (SWISS, "Suíço")]
 
     DEFAULT_MINUTES = 60
     # Os tempos que o node-api aceita entre pessoas.
@@ -1643,10 +1650,18 @@ class Arena(models.Model):
     time_control = models.PositiveIntegerField(
         "Tempo por jogador", choices=TIME_CONTROLS
     )
+    format = models.CharField("Formato", max_length=5, choices=FORMATS, default=ARENA)
+    rounds = models.PositiveSmallIntegerField(
+        "Rodadas",
+        default=4,
+        validators=[MinValueValidator(1), MaxValueValidator(9)],
+        help_text="Só no Suíço. A duração é o limite para todas elas.",
+    )
+    finished_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
-        verbose_name = "Arena"
-        verbose_name_plural = "Arenas"
+        verbose_name = "Torneio"
+        verbose_name_plural = "Torneios"
         ordering = ["-starts_at"]
         unique_together = ("name", "starts_at")
 
@@ -1655,7 +1670,8 @@ class Arena(models.Model):
 
     @property
     def ends_at(self):
-        return self.starts_at + timedelta(minutes=self.minutes)
+        """O Suíço acaba com a última rodada, antes do limite."""
+        return self.finished_at or self.starts_at + timedelta(minutes=self.minutes)
 
 
 class ArenaEntry(models.Model):
@@ -1666,14 +1682,50 @@ class ArenaEntry(models.Model):
         User, on_delete=models.CASCADE, related_name="arena_entries"
     )
     joined_at = models.DateTimeField(auto_now_add=True)
+    # No Suíço, quem sai ou falta não é emparceirado nas próximas rodadas.
+    active = models.BooleanField(default=True)
 
     class Meta:
-        verbose_name = "Inscrição em arena"
-        verbose_name_plural = "Inscrições em arenas"
+        verbose_name = "Inscrição em torneio"
+        verbose_name_plural = "Inscrições em torneios"
         unique_together = ("arena", "user")
 
     def __str__(self):
         return f"{self.user.email} — {self.arena}"
+
+
+class SwissPairing(models.Model):
+    """Uma partida do Suíço. Sem pretas é a folga, que vale 1 ponto."""
+
+    WHITE, BLACK, DRAW, NOBODY = "white", "black", "draw", "nobody"
+    RESULTS = [
+        (WHITE, "Brancas"),
+        (BLACK, "Pretas"),
+        (DRAW, "Empate"),
+        (NOBODY, "Ninguém"),
+    ]
+
+    arena = models.ForeignKey(Arena, on_delete=models.CASCADE, related_name="pairings")
+    round = models.PositiveSmallIntegerField()
+    white = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    black = models.ForeignKey(
+        User, on_delete=models.CASCADE, null=True, related_name="+"
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    # Quando cada um chegou para a partida.
+    white_at = models.DateTimeField(null=True)
+    black_at = models.DateTimeField(null=True)
+    started = models.BooleanField(default=False)
+    result = models.CharField(max_length=6, choices=RESULTS, null=True)
+    forfeit = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "Partida do Suíço"
+        verbose_name_plural = "Partidas do Suíço"
+        ordering = ["round", "id"]
+
+    def __str__(self):
+        return f"{self.arena} — rodada {self.round}"
 
 
 class CorrespondenceQueueEntry(models.Model):

@@ -1,10 +1,10 @@
-import { CaretRightIcon, LightningIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, LightningIcon, RankingIcon } from "@phosphor-icons/react";
 import { Link } from "react-router";
 import { Avatar } from "@/components/Avatar";
 import { LoadError } from "@/components/LoadError";
 import { useNow } from "@/hooks/useNow";
 import { useRemote } from "@/hooks/useRemote";
-import { arenaDate, arenaPath, arenaStatus } from "@/lib/arena";
+import { arenaDate, arenaPace, arenaPath, arenaStatus } from "@/lib/arena";
 import { PuzzlePage } from "@/screens/puzzles/PuzzlePage";
 import { getArenas } from "@/services/arena";
 
@@ -12,9 +12,10 @@ export function Arenas() {
   const { data, error, reload } = useRemote(getArenas);
   const now = useNow(30_000);
   return (
-    <PuzzlePage title="Arenas" back="/clube">
+    <PuzzlePage title="Torneios" back="/clube">
       <p className="muted">
-        Partidas seguidas ao vivo entre os membros. Vale rating, e quem somar mais pontos vence.
+        Ao vivo entre os membros e valendo rating. Na arena você joga quantas partidas quiser; no
+        Suíço, uma por rodada.
       </p>
       {error && <LoadError message={error} onRetry={reload} />}
       {data?.upcoming.map((arena) => {
@@ -26,12 +27,16 @@ export function Arenas() {
             to={arenaPath(arena.id)}
           >
             <span className="icon-box icon-box--accent">
-              <LightningIcon size={28} weight="duotone" />
+              {arena.format === "swiss" ? (
+                <RankingIcon size={28} weight="duotone" />
+              ) : (
+                <LightningIcon size={28} weight="duotone" />
+              )}
             </span>
             <span className="grow">
               <strong>{arena.name}</strong>
               <span className="small muted">
-                {live ? "Agora" : arenaDate(arena.starts_at)} · {arena.time_control / 60} min
+                {live ? "Agora" : arenaDate(arena.starts_at)} · {arenaPace(arena)}
               </span>
               <span className="small muted">
                 {arena.players === 1 ? "1 inscrito" : `${arena.players} inscritos`}

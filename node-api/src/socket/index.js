@@ -17,6 +17,7 @@ const {
   canPlayGame,
   getColorBalance,
   getArenaAccess,
+  reportSwissStart,
 } = require("../services/gameResult.service");
 const {
   createGame,
@@ -208,7 +209,7 @@ function startQueueCleaner(io) {
       let parsed;
       try { parsed = JSON.parse(item); } catch { continue; }
 
-      // Na arena espera-se até o fim dela.
+      // Na arena espera-se até o fim dela; no Suíço, até o prazo da rodada.
       const deadline = parsed.arenaEndsAt ?? parsed.joinedAt + QUEUE_MAX_AGE_MS;
       if (now >= deadline) {
         await redis.lrem(QUEUE_KEY, 1, item);
@@ -286,6 +287,7 @@ function setupSocket(httpServer) {
       let requestedTimeControl = resolveHumanTimeControl(meta.time_control);
       let arena = null;
       let arenaEndsAt;
+      let swiss = null;
       try {
         const existing = await getUserGame(userId);
         if (existing) {
@@ -308,6 +310,7 @@ function setupSocket(httpServer) {
           }
           arena = parseInt(meta.arena_id);
           arenaEndsAt = arenaAccess.ends_at_ms;
+          if (arenaAccess.opponent_id) swiss = arenaAccess;
           requestedTimeControl = resolveHumanTimeControl(arenaAccess.time_control);
         }
 
@@ -324,7 +327,8 @@ function setupSocket(httpServer) {
 
         const search = {
           arena,
-          avoid: arena && (await getLastOpponent(arena, userId)),
+          avoid: arena && !swiss && (await getLastOpponent(arena, userId)),
+          only: swiss?.opponent_id,
         };
         let opponent = await findOpponent(userId, search);
 
@@ -349,9 +353,12 @@ function setupSocket(httpServer) {
             opponent.time_control ?? requestedTimeControl
           );
 
-          // Cor balanceada pelo histórico do PAR, não sorteada por partida.
-          const balance = await getColorBalance([userId, opponent.userId]);
-          const meIsWhite = decideFirstPlaysWhite(balance, userId, opponent.userId);
+          // Cor balanceada pelo histórico do PAR, não sorteada por partida. No
+          // Suíço ela já vem no emparceiramento.
+          const balance = swiss ? null : await getColorBalance([userId, opponent.userId]);
+          const meIsWhite = swiss
+            ? swiss.white
+            : decideFirstPlaysWhite(balance, userId, opponent.userId);
 
           const white = meIsWhite
             ? { userId, socketId: socket.id, meta }
@@ -361,7 +368,8 @@ function setupSocket(httpServer) {
             : { userId, socketId: socket.id, meta };
 
           const gameId = await createGame(white, black, timeControl, arena);
-          if (arena) await setLastOpponents(arena, userId, opponent.userId);
+          if (swiss) await reportSwissStart(arena, white.userId, black.userId);
+          else if (arena) await setLastOpponents(arena, userId, opponent.userId);
           const game = await getGame(gameId);
           const payload = buildGameStartPayload(gameId, game);
 
@@ -372,7 +380,7 @@ function setupSocket(httpServer) {
           console.log(
             `[Socket] game_start id=${gameId} white=${white.userId} ` +
               `black=${black.userId} tc=${timeControl} ` +
-              `cor=${balance ? "balanceada" : "sorteada"}`
+              `cor=${swiss ? "do Suíço" : balance ? "balanceada" : "sorteada"}`
           );
         } else {
           // O tempo pedido viaja com a entrada na fila: é ele que vale quando

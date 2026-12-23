@@ -11,7 +11,8 @@ import "./GameOver.css";
 interface OnlineOverProps {
   game: OnlineGame;
   result: OnlineResult;
-  onPlayAgain: () => void;
+  /** null no Suíço, em que a próxima partida é a da rodada seguinte. */
+  onPlayAgain: (() => void) | null;
 }
 
 export function OnlineOver({ game, result, onPlayAgain }: OnlineOverProps) {
@@ -57,12 +58,17 @@ export function OnlineOver({ game, result, onPlayAgain }: OnlineOverProps) {
       )}
 
       <div className="spacer" />
-      <button type="button" className="btn btn--accent" onClick={onPlayAgain}>
-        {game.arenaId ? "Próxima partida" : "Jogar de novo"}
-      </button>
+      {onPlayAgain && (
+        <button type="button" className="btn btn--accent" onClick={onPlayAgain}>
+          {game.arenaId ? "Próxima partida" : "Jogar de novo"}
+        </button>
+      )}
       {game.arenaId && (
-        <Link className="btn btn--ghost" to={arenaPath(game.arenaId)}>
-          Classificação
+        <Link
+          className={`btn ${onPlayAgain ? "btn--ghost" : "btn--accent"}`}
+          to={arenaPath(game.arenaId)}
+        >
+          {onPlayAgain ? "Classificação" : "Voltar ao torneio"}
         </Link>
       )}
       {rating?.publicId && game.moves.length > 0 && (

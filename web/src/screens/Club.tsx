@@ -23,8 +23,8 @@ export function Club() {
           <LightningIcon size={28} weight="duotone" />
         </span>
         <span className="grow">
-          <strong>Arenas</strong>
-          <span className="small muted">Toda quarta e todo sábado, ao vivo entre os membros</span>
+          <strong>Torneios</strong>
+          <span className="small muted">Ao vivo entre os membros: quarta, sábado e domingo</span>
         </span>
       </Link>
       <Link className="card row card-link" to="/clube/equipes">
