@@ -236,3 +236,30 @@ class GameHistoryPublicIdTests(APITestCase):
         response = self.client.get(HISTORY_URL)
 
         self.assertIsNone(response.data[0]["game_public_id"])
+
+    def test_entry_shows_the_opponent_picture(self):
+        rival = User.objects.create_user(
+            email="rival@chess.com", full_name="Rival", password="Xadrez@2024"
+        )
+        for user, avatar in ((self.user, "minha.webp"), (rival, "rival.webp")):
+            Profile.objects.update_or_create(user=user, defaults={"avatar": avatar})
+        game = Game.objects.create(
+            mode=Game.MODE_ONLINE,
+            white_player=self.user,
+            black_player=rival,
+            result=Game.RESULT_WHITE,
+        )
+        GameHistory.objects.create(
+            user=self.user,
+            game=game,
+            opponent_name="Rival",
+            result=GameHistory.RESULT_WIN,
+            mode=GameHistory.MODE_ONLINE,
+            rating_before=1500,
+            rating_after=1510,
+        )
+
+        entry = self.client.get(HISTORY_URL).data[0]
+
+        self.assertTrue(entry["opponent_avatar"].endswith("rival.webp"))
+        self.assertIsNone(entry["ai_difficulty"])

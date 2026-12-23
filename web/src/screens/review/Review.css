@@ -1,0 +1,107 @@
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result-mark {
+  width: 8px;
+  align-self: stretch;
+  border-radius: 4px;
+  background: var(--muted);
+}
+
+.result-mark--win {
+  background: var(--success);
+}
+
+.result-mark--loss {
+  background: var(--danger);
+}
+
+.chip--up {
+  color: var(--success);
+}
+
+.chip--down {
+  color: var(--danger);
+}
+
+.review-board {
+  width: 100%;
+  max-width: max(280px, calc(100dvh - 330px));
+  margin: 0 auto;
+}
+
+.review-nav {
+  display: grid;
+  grid-template-columns: 48px 48px minmax(0, 1fr) 48px 48px;
+  gap: 6px;
+  align-items: center;
+  text-align: center;
+}
+
+.review-nav > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.review-nav button {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.review-nav button:disabled {
+  opacity: 0.4;
+}
+
+.move-brilliant,
+.move-best,
+.move-good,
+.moment-strong,
+.moment-mate {
+  color: var(--success);
+}
+
+.move-inaccuracy {
+  color: var(--accent);
+}
+
+.move-mistake,
+.move-blunder,
+.moment-error {
+  color: var(--danger);
+}
+
+.moment-chip {
+  margin-left: 8px;
+  color: var(--accent);
+}
+
+.accuracy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.accuracy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accuracy .progress {
+  grid-column: 1 / -1;
+}
+
+.progress--quiet > div {
+  background: var(--muted);
+}

@@ -2144,13 +2144,23 @@ class GameHistoryView(APIView):
         offset = int(request.query_params.get("offset", 0))
         filt = request.query_params.get("filter", "all")
 
-        # `select_related("game")` porque cada linha lê `game.public_id`
+        # `select_related` porque cada linha lê a partida e o adversário
         # abaixo — sem isso são N queries para uma página de 20.
-        qs = GameHistory.objects.filter(user=request.user).select_related("game")
+        qs = GameHistory.objects.filter(user=request.user).select_related(
+            "game__white_player__profile", "game__black_player__profile"
+        )
         if filt == "ranked":
             qs = qs.filter(rated=True)
         elif filt == "ai":
             qs = qs.filter(mode=GameHistory.MODE_AI)
+
+        def opponent_avatar(game):
+            players = [game.white_player, game.black_player] if game else []
+            for player in players:
+                if player and player.id != request.user.id:
+                    profile = getattr(player, "profile", None)
+                    return _friend_avatar_url(request, profile)
+            return None
 
         data = [
             {
@@ -2162,6 +2172,8 @@ class GameHistoryView(APIView):
                 # não deve oferecer "rever" nelas.
                 "game_public_id": str(g.game.public_id) if g.game_id else None,
                 "opponent_name": g.opponent_name,
+                "opponent_avatar": opponent_avatar(g.game),
+                "ai_difficulty": g.game.ai_difficulty if g.game else None,
                 "result": g.result,
                 "mode": g.mode,
                 "modality": g.modality,
