@@ -145,9 +145,28 @@ async function getArenaAccess(arenaId, userId) {
   return { can_play: false, detail: "Não foi possível abrir a arena. Tente de novo." };
 }
 
+// A partida do Suíço começou: ninguém mais perde por ausência. Se falhar, o
+// resultado reportado no fim ainda corrige a rodada.
+async function reportSwissStart(arenaId, whiteId, blackId) {
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/v1/auth/internal/arena-access/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Internal-Secret": INTERNAL_SECRET,
+      },
+      body: JSON.stringify({ arena_id: arenaId, white_id: whiteId, black_id: blackId }),
+    });
+    if (!res.ok) console.error(`[Suíço] backend respondeu ${res.status}`);
+  } catch (err) {
+    console.error("[Suíço] falha ao avisar o início:", err.message);
+  }
+}
+
 module.exports = {
   reportGameResult,
   canPlayGame,
   getColorBalance,
   getArenaAccess,
+  reportSwissStart,
 };

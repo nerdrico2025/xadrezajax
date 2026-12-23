@@ -31,6 +31,8 @@ export function Online() {
   );
   const arena = useRemote(loadArena).data;
   const seconds = arena?.time_control ?? preferred;
+  const swiss = arena?.format === "swiss";
+  const rival = arena?.pairing?.opponent?.name;
   const [limitSeen, setLimitSeen] = useState(false);
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export function Online() {
 
   if (phase === "playing" && game) return <OnlineMatch game={game} />;
   if (phase === "ready" && game?.result) {
-    return <OnlineOver game={game} result={game.result} onPlayAgain={start} />;
+    return <OnlineOver game={game} result={game.result} onPlayAgain={swiss ? null : start} />;
   }
 
   if (phase === "searching") {
@@ -62,7 +64,7 @@ export function Online() {
         <span className="online-pulse">
           <GlobeHemisphereWestIcon size={72} weight="duotone" />
         </span>
-        <h1>Procurando adversário</h1>
+        <h1>{rival ? `Esperando ${rival}` : "Procurando adversário"}</h1>
         <p className="muted" role="status">
           {online ? `${seconds / 60} min · vale rating` : "Sem conexão. Tentando de novo…"}
         </p>
@@ -96,14 +98,18 @@ export function Online() {
         stopped &&
         stopped.code !== "daily_limit_reached" && (
           <p className="error" role="alert">
-            {stopped.message || "A arena terminou."}
+            {stopped.message ||
+              (swiss ? "Seu adversário não apareceu. O ponto é seu." : "A arena terminou.")}
           </p>
         )
       )}
 
       {arenaId && (
         <p className="muted">
-          Você joga com quem estiver na arena, com {seconds / 60} min por jogador. Vale rating.
+          {swiss
+            ? rival && `Rodada ${arena.round}: você joga com ${rival}.`
+            : "Você joga com quem estiver na arena."}{" "}
+          São {seconds / 60} min por jogador. Vale rating.
         </p>
       )}
       {!arenaId && (
@@ -134,7 +140,7 @@ export function Online() {
         disabled={connecting || (arenaId !== null && !arena)}
         onClick={start}
       >
-        {connecting ? "Conectando…" : "Procurar adversário"}
+        {connecting ? "Conectando…" : swiss ? "Entrar na partida" : "Procurar adversário"}
       </button>
       {connecting && !online && (
         <p className="small muted" role="status">

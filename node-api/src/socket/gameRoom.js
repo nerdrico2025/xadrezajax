@@ -133,7 +133,7 @@ async function applyMove(gameId, userId, from, to, promotion) {
   if (!game) return { error: "Partida não encontrada" };
   if (game.status !== "active") return { error: "Partida encerrada" };
 
-  const chess = new Chess(game.fen);
+  const chess = replay(await getMoves(gameId), game.fen);
   const turn = chess.turn(); // 'w' or 'b'
   const isWhite = String(game.white_id) === String(userId);
   const isBlack = String(game.black_id) === String(userId);
@@ -247,6 +247,18 @@ async function applyMove(gameId, userId, from, to, promotion) {
     white_time_ms: whiteTimeMs,
     black_time_ms: blackTimeMs,
   };
+}
+
+/** O tabuleiro com todos os lances: só pela FEN não se vê a posição repetida.
+ *  Se a lista não chega à FEN gravada, vale a FEN. */
+function replay(moves, fen) {
+  const chess = new Chess();
+  try {
+    for (const move of moves) chess.move(move);
+  } catch {
+    return new Chess(fen);
+  }
+  return chess.fen() === fen ? chess : new Chess(fen);
 }
 
 /** Tempo que resta a cada lado agora: desconta de quem está na vez o que já

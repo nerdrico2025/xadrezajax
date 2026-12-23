@@ -3,6 +3,12 @@ import type { Arena } from "@/services/arena";
 export const arenaPath = (id: number) => `/clube/arenas/${id}`;
 export const arenaPlayPath = (id: number) => `/jogar/online?arena=${id}`;
 
+/** "5 min" ou, no Suíço, "4 rodadas · 10 min". */
+export const arenaPace = (arena: Arena): string => {
+  const time = `${arena.time_control / 60} min`;
+  return arena.format === "swiss" ? `${arena.rounds} rodadas · ${time}` : time;
+};
+
 export type ArenaStatus = "upcoming" | "live" | "over";
 
 export function arenaStatus(arena: Arena, now: number): ArenaStatus {

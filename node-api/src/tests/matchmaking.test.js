@@ -69,3 +69,10 @@ test("duas buscas ao mesmo tempo não levam a mesma pessoa", async () => {
   const found = await Promise.all([idOf(2), idOf(3)]);
   expect(found.filter(Boolean)).toEqual([1]);
 });
+
+test("no Suíço, só pareia com o adversário da rodada", async () => {
+  await addToQueue(1, "s1", { arena: 7 });
+  await addToQueue(2, "s2", { arena: 7 });
+  expect(await idOf(9, { arena: 7, only: 3 })).toBeUndefined();
+  expect(await idOf(9, { arena: 7, only: 2 })).toBe(2);
+});

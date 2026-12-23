@@ -27,16 +27,19 @@ async function removeFromQueue(userId) {
 /**
  * Tira da fila quem espera há mais tempo pela mesma busca: a rápida
  * (`arena` null) ou uma arena. Numa arena, `avoid` é o último adversário, que
- * só volta a ser pareado se não houver outro esperando.
+ * só volta a ser pareado se não houver outro esperando. No Suíço, só serve o
+ * adversário da rodada, `only`.
  */
-async function findOpponent(userId, { arena = null, avoid = null } = {}) {
+async function findOpponent(userId, { arena = null, avoid = null, only = null } = {}) {
   const redis = getRedis();
   const waiting = (await redis.lrange(QUEUE_KEY, 0, -1))
     .reverse() // lpush: o mais antigo é o último.
     .map((item) => ({ item, entry: JSON.parse(item) }))
     .filter(
       ({ entry }) =>
-        String(entry.userId) !== String(userId) && (entry.arena ?? null) === arena
+        String(entry.userId) !== String(userId) &&
+        (entry.arena ?? null) === arena &&
+        (only === null || String(entry.userId) === String(only))
     );
   const isAvoided = ({ entry }) => avoid !== null && String(entry.userId) === String(avoid);
   const ordered = [

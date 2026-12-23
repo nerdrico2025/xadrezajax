@@ -67,12 +67,14 @@ class ArenaTests(APITestCase):
             starts = [timezone.localtime(a["starts_at"]) for a in upcoming]
             self.assertEqual(
                 [f"{s:%d/%m %H}" for s in starts if s.minute == 0],
-                ["23/12 20", "26/12 16"],
+                ["23/12 20", "26/12 16", "27/12 16"],
             )
         with patch.object(timezone, "now", return_value=now + timedelta(hours=1)):
             upcoming = self.client.get(ARENAS).data["upcoming"]
             starts = [timezone.localtime(a["starts_at"]) for a in upcoming]
-            self.assertEqual([f"{s:%d/%m}" for s in starts], ["26/12", "30/12"])
+            self.assertEqual(
+                [f"{s:%d/%m}" for s in starts], ["26/12", "27/12", "30/12"]
+            )
 
     def test_only_members_join_and_only_until_the_end(self):
         response = self.client.post(self.url)

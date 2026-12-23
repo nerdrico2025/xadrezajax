@@ -3,18 +3,19 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Avatar } from "@/components/Avatar";
 import { LoadError } from "@/components/LoadError";
+import { Sheet } from "@/components/Sheet";
 import { useAuth } from "@/context/AuthContext";
 import { useNow } from "@/hooks/useNow";
 import { useRemote } from "@/hooks/useRemote";
-import { arenaDate, arenaPlayPath, arenaStatus } from "@/lib/arena";
+import { arenaDate, arenaPace, arenaPlayPath, arenaStatus } from "@/lib/arena";
 import { timeLeft } from "@/lib/correspondence";
 import { PuzzlePage } from "@/screens/puzzles/PuzzlePage";
 import { errorText } from "@/services/api";
-import { getArena, joinArena } from "@/services/arena";
+import { getArena, joinArena, leaveArena } from "@/services/arena";
 import type { ArenaDetails } from "@/services/arena";
 import "@/screens/Club.css";
 
-const REFRESH_MS = 15_000;
+const REFRESH_MS = 5_000;
 
 export function ArenaPage() {
   const id = Number(useParams().id);
@@ -28,35 +29,42 @@ export function ArenaPage() {
   }, [now, live, reload]);
 
   return (
-    <PuzzlePage title={data?.name ?? "Arena"} back="/clube/arenas">
+    <PuzzlePage title={data?.name ?? "Torneio"} back="/clube/arenas">
       {error && !data && <LoadError message={error} onRetry={reload} />}
-      {data && <Details arena={data} now={now} onJoined={reload} />}
+      {data && <Details arena={data} now={now} onChanged={reload} />}
     </PuzzlePage>
   );
 }
 
+/** "2,5" */
+const points = (value: number) => value.toLocaleString("pt-BR");
+
 interface DetailsProps {
   arena: ArenaDetails;
   now: number;
-  onJoined: () => void;
+  onChanged: () => void;
 }
 
-function Details({ arena, now, onJoined }: DetailsProps) {
+function Details({ arena, now, onChanged }: DetailsProps) {
   const { user } = useAuth();
-  const [joining, setJoining] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const status = arenaStatus(arena, now);
+  const swiss = arena.format === "swiss";
+  const closed = swiss && status === "live" && !arena.joined;
 
-  const join = async () => {
-    setJoining(true);
+  const run = async (action: (id: number) => Promise<unknown>) => {
+    setLeaving(false);
+    setBusy(true);
     setError(null);
     try {
-      await joinArena(arena.id);
-      onJoined();
+      await action(arena.id);
+      onChanged();
     } catch (e) {
       setError(errorText(e));
     } finally {
-      setJoining(false);
+      setBusy(false);
     }
   };
 
@@ -65,19 +73,25 @@ function Details({ arena, now, onJoined }: DetailsProps) {
       <section className={`card stack${status === "live" ? " card--highlight" : ""}`}>
         <div>
           <h2>
-            {status === "live"
+            {status === "live" && swiss
+              ? `Rodada ${Math.max(arena.round, 1)} de ${arena.rounds}`
+              : status === "live"
               ? `Termina em ${timeLeft(arena.ends_at, now)}`
               : status === "upcoming"
                 ? `Começa em ${timeLeft(arena.starts_at, now)}`
                 : "Encerrada"}
           </h2>
           <p className="small muted">
-            {arenaDate(arena.starts_at)} · {arena.time_control / 60} min por jogador
+            {arenaDate(arena.starts_at)} · {arenaPace(arena)} por jogador
           </p>
         </div>
+        {closed && <p className="muted">As inscrições já encerraram.</p>}
         {status !== "over" &&
-          (arena.joined ? (
-            status === "live" ? (
+          !closed &&
+          (arena.joined && arena.active ? (
+            status === "live" && swiss ? (
+              <Round arena={arena} now={now} />
+            ) : status === "live" ? (
               <Link className="btn btn--accent" to={arenaPlayPath(arena.id)}>
                 Jogar
               </Link>
@@ -86,11 +100,11 @@ function Details({ arena, now, onJoined }: DetailsProps) {
             )
           ) : arena.requires_premium ? (
             <Link className="btn btn--accent" to="/assinatura">
-              <CrownSimpleIcon size={20} weight="duotone" /> Arenas no Premium
+              <CrownSimpleIcon size={20} weight="duotone" /> Torneios no Premium
             </Link>
           ) : (
-            <button type="button" className="btn btn--accent" disabled={joining} onClick={join}>
-              {joining ? "Aguarde…" : "Participar"}
+            <button type="button" className="btn btn--accent" disabled={busy} onClick={() => run(joinArena)}>
+              {busy ? "Aguarde…" : arena.joined ? "Voltar ao torneio" : "Participar"}
             </button>
           ))}
         {error && (
@@ -98,7 +112,11 @@ function Details({ arena, now, onJoined }: DetailsProps) {
             {error}
           </p>
         )}
-        <p className="small muted">Vitória vale 2 pontos e empate, 1.</p>
+        <p className="small muted">
+          {swiss
+            ? "Vitória vale 1 ponto e empate, meio. A cada rodada, você joga com quem tem pontuação parecida."
+            : "Vitória vale 2 pontos e empate, 1."}
+        </p>
       </section>
 
       <section className="stack">
@@ -121,11 +139,69 @@ function Details({ arena, now, onJoined }: DetailsProps) {
                   </span>
                 )}
               </span>
-              {status !== "upcoming" && <span className="ranking-rating">{row.points}</span>}
+              {status !== "upcoming" && <span className="ranking-rating">{points(row.points)}</span>}
             </li>
           ))}
         </ol>
       </section>
+
+      {swiss && status !== "over" && arena.joined && arena.active && (
+        <button
+          type="button"
+          className="btn btn--ghost"
+          disabled={busy}
+          onClick={() => setLeaving(true)}
+        >
+          Sair do torneio
+        </button>
+      )}
+      {leaving && (
+        <Sheet
+          title="Sair do torneio?"
+          confirmLabel="Sair"
+          danger
+          onConfirm={() => run(leaveArena)}
+          onCancel={() => setLeaving(false)}
+        >
+          {status === "live"
+            ? "Você fica fora das próximas rodadas e mantém os pontos."
+            : "Sua inscrição será cancelada."}
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+/** O que o jogador faz agora na rodada do Suíço. */
+function Round({ arena, now }: { arena: ArenaDetails; now: number }) {
+  const { pairing } = arena;
+  if (!pairing) return <p className="muted">Sua próxima partida sai na rodada seguinte.</p>;
+  const { opponent } = pairing;
+  if (!opponent) {
+    return <p className="muted">Você folga nesta rodada e ganha 1 ponto.</p>;
+  }
+  if (pairing.over) {
+    return <p className="muted">Sua partida acabou. Aguarde as outras para a próxima rodada.</p>;
+  }
+  return (
+    <>
+      <div className="row">
+        <Avatar name={opponent.name} src={opponent.avatar} size={56} />
+        <span className="grow">
+          <strong>{opponent.name}</strong>
+          <span className="small muted">
+            Você joga de {pairing.color === "w" ? "brancas" : "pretas"}
+          </span>
+        </span>
+      </div>
+      <Link className="btn btn--accent" to={arenaPlayPath(arena.id)}>
+        Jogar
+      </Link>
+      {!pairing.started && (
+        <p className="small muted">
+          Entre em {timeLeft(pairing.deadline, now)} para não perder por ausência.
+        </p>
+      )}
     </>
   );
 }

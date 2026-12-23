@@ -31,7 +31,7 @@ from .glicko2 import (
     Rating as GlickoRating,
     rate as glicko2_rate,
 )
-from . import arena, league, mistakes, teams
+from . import arena, league, mistakes, swiss, teams
 from . import tournament as training
 from . import xp
 from .achievements import check_achievements, serialize_new
@@ -704,6 +704,8 @@ class GameResultView(APIView):
                     )
             else:
                 game = Game.objects.create(**game_defaults)
+            if game.arena:
+                swiss.record(game)
 
             w_before = round(white_rating.rating)
             b_before = round(black_rating.rating)
@@ -2205,11 +2207,29 @@ def _arena_payload(item):
         "starts_at": item.starts_at,
         "ends_at": item.ends_at,
         "time_control": item.time_control,
+        "format": item.format,
+        "rounds": item.rounds,
+    }
+
+
+def _pairing_payload(request, item):
+    """A partida do jogador na rodada em andamento do Suíço."""
+    pairing = swiss.current_pairing(item, request.user)
+    if pairing is None:
+        return None
+    is_white = pairing.white_id == request.user.id
+    opponent = pairing.black if is_white else pairing.white
+    return {
+        "opponent": opponent and _public_player(request, opponent),
+        "color": "w" if is_white else "b",
+        "deadline": swiss.entry_deadline(pairing),
+        "started": pairing.started,
+        "over": pairing.result is not None,
     }
 
 
 class ArenasView(APIView):
-    """GET /api/v1/auth/arenas/ → as próximas arenas e as últimas encerradas."""
+    """GET /api/v1/auth/arenas/ → os próximos torneios e os últimos encerrados."""
 
     permission_classes = [IsAuthenticated]
 
@@ -2253,19 +2273,27 @@ def _public_player(request, user):
 
 class ArenaView(APIView):
     """
-    GET  /api/v1/auth/arenas/<id>/ → a arena e a classificação.
-    POST /api/v1/auth/arenas/<id>/ → inscrição, até o fim da arena. Só Premium.
+    GET    /api/v1/auth/arenas/<id>/ → o torneio e a classificação.
+    POST   /api/v1/auth/arenas/<id>/ → inscrição, só Premium: na arena até o fim,
+           no Suíço até começar (depois, só para quem saiu voltar).
+    DELETE /api/v1/auth/arenas/<id>/ → sai do Suíço.
     """
 
     permission_classes = [IsAuthenticated]
 
     def _respond(self, request, item):
+        item = swiss.settle(item)
         table = arena.standings(item)
+        entry = item.entries.filter(user=request.user).first()
+        last = item.pairings.last()
         return Response(
             {
                 **_arena_payload(item),
+                "round": last.round if last else 0,
+                "pairing": _pairing_payload(request, item),
+                "active": entry is not None and entry.active,
                 "requires_premium": not _has_paid_access(request.user),
-                "joined": any(row["user"] == request.user for row in table),
+                "joined": entry is not None,
                 "standings": [
                     {
                         **_public_player(request, row["user"]),
@@ -2286,24 +2314,45 @@ class ArenaView(APIView):
         if not _has_paid_access(request.user):
             return Response(
                 {
-                    "detail": "As arenas são do plano Premium.",
+                    "detail": "Os torneios são do plano Premium.",
                     "code": "arena_requires_premium",
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
         if item.ends_at <= timezone.now():
             return Response(
-                {"detail": "Esta arena já terminou."},
+                {"detail": "Este torneio já terminou."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        ArenaEntry.objects.get_or_create(arena=item, user=request.user)
+        entry = item.entries.filter(user=request.user).first()
+        started = item.starts_at <= timezone.now()
+        if entry is None and item.format == Arena.SWISS and started:
+            return Response(
+                {"detail": "As inscrições já encerraram."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        ArenaEntry.objects.update_or_create(
+            arena=item, user=request.user, defaults={"active": True}
+        )
+        return self._respond(request, item)
+
+    def delete(self, request, pk):
+        item = get_object_or_404(Arena, pk=pk, format=Arena.SWISS)
+        entry = item.entries.filter(user=request.user)
+        if item.starts_at > timezone.now():
+            entry.delete()
+        else:
+            entry.update(active=False)
         return self._respond(request, item)
 
 
 class InternalArenaAccessView(APIView):
     """
     GET /api/v1/auth/internal/arena-access/?arena_id=N&user_id=M
-    O node-api confere, antes da fila, se o jogador pode jogar na arena agora.
+    O node-api confere, antes da fila, se o jogador pode jogar no torneio agora.
+    No Suíço, a resposta traz o adversário e a cor, e conta como presença.
+
+    POST {arena_id, white_id, black_id} → a partida do Suíço começou.
     """
 
     authentication_classes = []
@@ -2328,20 +2377,35 @@ class InternalArenaAccessView(APIView):
             entry = None
         detail = None
         if entry is None:
-            detail = "Inscreva-se na arena primeiro."
+            detail = "Inscreva-se no torneio primeiro."
         elif entry.arena.starts_at > timezone.now():
-            detail = "A arena ainda não começou."
+            detail = "O torneio ainda não começou."
         elif entry.arena.ends_at <= timezone.now():
-            detail = "A arena já terminou."
+            detail = "O torneio já terminou."
+        elif entry.arena.format == Arena.SWISS:
+            pairing = swiss.enter(swiss.settle(entry.arena), entry.user)
+            if pairing is None:
+                detail = "Você não tem partida para jogar agora."
         if detail:
             return Response({"can_play": False, "detail": detail})
-        return Response(
-            {
-                "can_play": True,
-                "time_control": entry.arena.time_control,
-                "ends_at_ms": int(entry.arena.ends_at.timestamp() * 1000),
-            }
+        data = {"can_play": True, "time_control": entry.arena.time_control}
+        ends_at = entry.arena.ends_at
+        if entry.arena.format == Arena.SWISS:
+            is_white = pairing.white_id == entry.user_id
+            data["white"] = is_white
+            data["opponent_id"] = pairing.black_id if is_white else pairing.white_id
+            ends_at = swiss.entry_deadline(pairing)
+        return Response({**data, "ends_at_ms": int(ends_at.timestamp() * 1000)})
+
+    def post(self, request):
+        if not _internal_secret_ok(request):
+            return Response(
+                {"detail": "Não autorizado."}, status=status.HTTP_403_FORBIDDEN
+            )
+        swiss.start(
+            *(request.data.get(key) for key in ("arena_id", "white_id", "black_id"))
         )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class LeagueView(APIView):
