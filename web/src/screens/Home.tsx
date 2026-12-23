@@ -6,6 +6,7 @@ import { CampaignCard } from "@/components/CampaignCard";
 import { DailyPuzzleCard } from "@/components/DailyPuzzleCard";
 import { CorrespondenceCard } from "@/components/CorrespondenceCard";
 import { GoalCard } from "@/components/GoalCard";
+import { LeagueCard } from "@/components/LeagueCard";
 import { MistakesCard } from "@/components/MistakesCard";
 import { LoadError } from "@/components/LoadError";
 import { useAuth } from "@/context/AuthContext";
@@ -76,6 +77,7 @@ export function Home() {
       {campaign.error && <LoadError message={campaign.error} onRetry={campaign.reload} />}
       {campaign.data && <CampaignCard progress={campaign.data} />}
 
+      <LeagueCard />
       <CorrespondenceCard />
       <MistakesCard onlyDue />
       {puzzles.data && <DailyPuzzleCard stats={puzzles.data} />}

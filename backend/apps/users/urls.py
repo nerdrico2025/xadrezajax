@@ -32,6 +32,7 @@ from .views import (
     InternalArenaAccessView,
     InternalColorBalanceView,
     LeaderboardView,
+    LeagueView,
     MeView,
     MistakeCheckView,
     MistakeFinishView,
@@ -45,6 +46,8 @@ from .views import (
     ProfileView,
     RegisterView,
     SendFriendRequestView,
+    TeamView,
+    TeamsView,
     TrainingTournamentView,
     XpView,
 )
@@ -133,6 +136,9 @@ urlpatterns = [
         TrainingTournamentView.as_view(),
         name="training-tournament",
     ),
+    path("league/", LeagueView.as_view(), name="league"),
+    path("teams/", TeamsView.as_view(), name="teams"),
+    path("teams/<int:pk>/", TeamView.as_view(), name="team"),
     path("arenas/", ArenasView.as_view(), name="arenas"),
     path("arenas/<int:pk>/", ArenaView.as_view(), name="arena"),
     path(

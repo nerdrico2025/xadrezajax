@@ -30,10 +30,13 @@ import { ArenaPage } from "@/screens/arena/ArenaPage";
 import { Arenas } from "@/screens/arena/Arenas";
 import { GameReview } from "@/screens/review/GameReview";
 import { History } from "@/screens/review/History";
+import { LeaguePage } from "@/screens/league/LeaguePage";
 import { LegendPage } from "@/screens/legends/LegendPage";
 import { Legends } from "@/screens/legends/Legends";
 import { TournamentPage } from "@/screens/tournament/TournamentPage";
 import { Phases } from "@/screens/phases/Phases";
+import { TeamPage } from "@/screens/teams/TeamPage";
+import { Teams } from "@/screens/teams/Teams";
 import { Lesson } from "@/screens/trail/Lesson";
 import { Trail } from "@/screens/trail/Trail";
 
@@ -80,6 +83,9 @@ export function App() {
             <Route path="/perfil" element={<Profile />} />
           </Route>
           <Route path="/meta" element={<Goal />} />
+          <Route path="/clube/equipes" element={<Teams />} />
+          <Route path="/clube/equipes/:id" element={<TeamPage />} />
+          <Route path="/clube/liga" element={<LeaguePage />} />
           <Route path="/clube/arenas" element={<Arenas />} />
           <Route path="/clube/arenas/:id" element={<ArenaPage />} />
           <Route path="/clube/torneio" element={<TournamentPage />} />

@@ -31,7 +31,7 @@ from .glicko2 import (
     Rating as GlickoRating,
     rate as glicko2_rate,
 )
-from . import arena, mistakes
+from . import arena, league, mistakes, teams
 from . import tournament as training
 from . import xp
 from .achievements import check_achievements, serialize_new
@@ -46,6 +46,8 @@ from .models import (
     GameLLMFeedback,
     ModalityRating,
     Profile,
+    Team,
+    TeamMembership,
     TrainingTournament,
     claim_llm_feedback,
     enqueue_analysis,
@@ -2229,7 +2231,7 @@ class ArenasView(APIView):
                     {
                         **_arena_payload(item),
                         "champions": [
-                            _arena_player(request, row["user"])
+                            _public_player(request, row["user"])
                             for row in arena.standings(item)
                             if row["rank"] == 1
                         ],
@@ -2240,7 +2242,7 @@ class ArenasView(APIView):
         )
 
 
-def _arena_player(request, user):
+def _public_player(request, user):
     profile = get_or_create_profile(user)
     return {
         "user_id": user.id,
@@ -2266,7 +2268,7 @@ class ArenaView(APIView):
                 "joined": any(row["user"] == request.user for row in table),
                 "standings": [
                     {
-                        **_arena_player(request, row["user"]),
+                        **_public_player(request, row["user"]),
                         "rank": row["rank"],
                         "points": row["points"],
                         "games": row["games"],
@@ -2340,6 +2342,121 @@ class InternalArenaAccessView(APIView):
                 "ends_at_ms": int(entry.arena.ends_at.timestamp() * 1000),
             }
         )
+
+
+class LeagueView(APIView):
+    """GET /api/v1/auth/league/ → a divisão do jogador e a tabela da temporada."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        profile = get_or_create_profile(request.user)
+        state = league.state(profile)
+        index = state["index"]
+        following = league.DIVISIONS[index + 1 : index + 2]
+        return Response(
+            {
+                "division": league.DIVISIONS[index][0],
+                "divisions": [
+                    {"id": slug, "name": name, "min_rating": floor}
+                    for slug, name, floor in league.DIVISIONS
+                ],
+                "points_to_next": (
+                    following[0][2] - state["rating"] if following else None
+                ),
+                "rating": state["rating"],
+                "change": state["change"],
+                "games": state["games"],
+                "position": state["position"],
+                "ends_at": state["ends_at"],
+                "requires_premium": not _has_paid_access(request.user),
+                "players": [
+                    {
+                        **_public_player(request, row["profile"].user),
+                        "rank": rank,
+                        "rating": row["rating"],
+                        "change": row["change"],
+                    }
+                    for rank, row in enumerate(state["table"], start=1)
+                ],
+            }
+        )
+
+
+class TeamsView(APIView):
+    """GET /api/v1/auth/teams/ → o placar do mês entre as equipes."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        membership = TeamMembership.objects.filter(user=request.user).first()
+        return Response(
+            {
+                "mine": membership and membership.team_id,
+                "ends_at": league.season()[1],
+                "teams": [
+                    {
+                        "id": row["team"].id,
+                        "name": row["team"].name,
+                        "piece": row["team"].piece,
+                        "rank": row["rank"],
+                        "points": row["points"],
+                        "members": row["members"],
+                        "rating": row["rating"],
+                    }
+                    for row in teams.board()
+                ],
+            }
+        )
+
+
+class TeamView(APIView):
+    """
+    GET    /api/v1/auth/teams/<id>/ → a equipe e os membros.
+    POST   /api/v1/auth/teams/<id>/ → entra nela, saindo da anterior.
+    DELETE /api/v1/auth/teams/<id>/ → sai dela.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _respond(self, request, team):
+        members = list(teams.members(team=team))
+        return Response(
+            {
+                "id": team.id,
+                "name": team.name,
+                "piece": team.piece,
+                "joined": any(m.user_id == request.user.id for m in members),
+                "has_other_team": TeamMembership.objects.filter(user=request.user)
+                .exclude(team=team)
+                .exists(),
+                "members": [
+                    {
+                        **_public_player(request, member.user),
+                        "points": member.points,
+                        "rating": round(member.rating),
+                    }
+                    for member in members
+                ],
+            }
+        )
+
+    def get(self, request, pk):
+        return self._respond(request, get_object_or_404(Team, pk=pk))
+
+    def post(self, request, pk):
+        team = get_object_or_404(Team, pk=pk)
+        # Repetir o pedido não zera os pontos de quem já está na equipe.
+        if not TeamMembership.objects.filter(user=request.user, team=team).exists():
+            TeamMembership.objects.update_or_create(
+                user=request.user,
+                defaults={"team": team, "joined_at": timezone.now()},
+            )
+        return self._respond(request, team)
+
+    def delete(self, request, pk):
+        TeamMembership.objects.filter(user=request.user, team_id=pk).delete()
+        return self._respond(request, get_object_or_404(Team, pk=pk))
 
 
 class LeaderboardView(APIView):
