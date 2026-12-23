@@ -25,6 +25,8 @@ interface PuzzleBoardProps {
   check?: (move: string, index: number) => Promise<MoveVerdict>;
   /** Liga a dica: devolve em UCI o lance certo daquele ponto da sequência. */
   loadHint?: (index: number) => Promise<string>;
+  /** Linha de abertura: o que ela busca. O erro é só sair da linha. */
+  idea?: string;
 }
 
 /** Use com `key={puzzle.id}`: o estado é de um problema só. */
@@ -36,6 +38,7 @@ export function PuzzleBoard({
   onSolved,
   check,
   loadHint,
+  idea,
 }: PuzzleBoardProps) {
   const { state, playerColor, play, retry, save } = usePuzzle(
     puzzle,
@@ -102,7 +105,7 @@ export function PuzzleBoard({
             <p className={error || hintError ? "error" : "muted"}>
               {error ??
                 hintError ??
-                (state.index > 0 ? "Boa! Continue a sequência." : "Encontre o melhor lance.")}
+                (state.index > 0 ? "Boa! Continue a sequência." : (idea ?? "Encontre o melhor lance."))}
             </p>
             {loadHint && !shownHint?.full && (
               <button type="button" className="btn btn--ghost" onClick={showHint}>
@@ -115,7 +118,7 @@ export function PuzzleBoard({
         {status === "wrong" && (
           <div className="verdict verdict--bad rise">
             <p>
-              <XCircleIcon size={36} weight="fill" /> Quase
+              <XCircleIcon size={36} weight="fill" /> {idea ? "Fora desta linha" : "Quase"}
             </p>
             <button type="button" className="btn verdict-btn" onClick={retry}>
               Tentar de novo
@@ -134,7 +137,7 @@ export function PuzzleBoard({
               )}
             </p>
             <XpGain xp={state.xp} />
-            {solution?.line && <span>Solução: {solution.line}</span>}
+            {solution?.line && <span>{idea ? "Linha" : "Solução"}: {solution.line}</span>}
             {error && <span role="alert">O resultado não foi salvo. {error}</span>}
             {state.saved
               ? next

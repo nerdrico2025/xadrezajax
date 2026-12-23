@@ -12,12 +12,20 @@ export interface SavedAiGame {
   legend?: LegendId;
   /** Torneio de treino a que a partida pertence: sem ajuda, sem revanche. */
   tournament?: number;
-  /** Treino a partir de uma partida já jogada: não é registrado. `moves` são os
-   *  lances até a posição de partida. */
-  practice?: { gameId: string; moves: string[] };
+  /** Treino a partir de uma posição, fora do histórico. */
+  practice?: {
+    /** Para onde voltar no fim. */
+    back: string;
+    /** Lances já feitos quando o treino começa. */
+    moves: string[];
+    /** Posição inicial, quando não é a do xadrez. */
+    fen?: string;
+    /** Final das Fases: a vitória conclui a lição. */
+    endgame?: string;
+  };
   playerColor: PlayerColor;
   timeControl: number | null;
-  /** Lances em SAN, desde a posição inicial. */
+  /** Lances em SAN, desde a posição inicial (ou a de `practice.fen`). */
   moves: string[];
   /** Tempo restante de cada lado em ms; null = sem tempo. */
   clock: { w: number; b: number } | null;
@@ -36,7 +44,7 @@ export function createGame(
     ...extra,
     playerColor,
     timeControl,
-    moves: [],
+    moves: extra.practice?.moves ?? [],
     clock: ms === null ? null : { w: ms, b: ms },
     assisted: false,
   };

@@ -12,6 +12,7 @@ const CATEGORIES: Record<string, string> = {
   promotion: "Promoção",
   tactic: "Tática",
   endgame: "Final",
+  opening: "Abertura",
   mistake: "Sua partida",
 };
 

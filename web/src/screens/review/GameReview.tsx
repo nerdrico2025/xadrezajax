@@ -4,23 +4,22 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   CrownSimpleIcon,
-  PlayIcon,
   SparkleIcon,
   TrophyIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { Board } from "@/components/Board";
 import { LoadError } from "@/components/LoadError";
-import { Sheet } from "@/components/Sheet";
+import { StartPractice } from "@/components/StartPractice";
 import { useRemote } from "@/hooks/useRemote";
 import { replay } from "@/lib/aiGame";
 import { MOVE_LABELS, keyMoments, moveNumber } from "@/lib/analysis";
 import type { KeyMoment } from "@/lib/analysis";
 import { END_REASONS, END_TITLES } from "@/lib/onlineGame";
 import { localSan } from "@/lib/pieces";
-import { createGame, loadGame, saveGame } from "@/lib/savedGame";
+import { createGame } from "@/lib/savedGame";
 import { PuzzlePage } from "@/screens/puzzles/PuzzlePage";
 import { ApiError } from "@/services/api";
 import { getAnalysis, getGame } from "@/services/games";
@@ -79,7 +78,6 @@ function Locked() {
 }
 
 function Review({ game }: { game: GameDetail }) {
-  const navigate = useNavigate();
   const loadAnalysis = useCallback(() => getAnalysis(game.public_id), [game.public_id]);
   const { data: analysis, error, reload } = useRemote(loadAnalysis);
   const waiting = analysis?.status === "pendente" || analysis?.status === "analisando";
@@ -92,7 +90,6 @@ function Review({ game }: { game: GameDetail }) {
   const { moves, player_color: me } = game;
   // Quantos lances já foram feitos na posição mostrada.
   const [ply, setPly] = useState(moves.length);
-  const [replacing, setReplacing] = useState(false);
   const chess = useMemo(() => replay(moves.slice(0, ply)), [moves, ply]);
 
   const done = analysis?.status === "pronta" ? analysis : null;
@@ -122,16 +119,10 @@ function Review({ game }: { game: GameDetail }) {
     setPly(next.kind === "error" ? next.move.ply - 1 : next.move.ply);
   };
 
-  const playFromHere = () => {
-    const start = moves.slice(0, ply);
-    saveGame({
-      ...createGame(game.ai_difficulty ?? "medium", me, null, {
-        practice: { gameId: game.public_id, moves: start },
-      }),
-      moves: start,
+  const fromHere = () =>
+    createGame(game.ai_difficulty ?? "medium", me, null, {
+      practice: { back: `/partidas/${game.public_id}`, moves: moves.slice(0, ply) },
     });
-    navigate("/jogar/ia/partida");
-  };
 
   const outcome =
     game.result === "draw" ? "draw" : (game.result === "white") === (me === "w") ? "win" : "loss";
@@ -195,13 +186,7 @@ function Review({ game }: { game: GameDetail }) {
       </div>
 
       {!chess.isGameOver() && (
-        <button
-          type="button"
-          className="btn btn--ghost"
-          onClick={() => (loadGame() ? setReplacing(true) : playFromHere())}
-        >
-          <PlayIcon size={20} weight="duotone" /> Jogar daqui contra a IA
-        </button>
+        <StartPractice label="Jogar daqui contra a IA" className="btn--ghost" game={fromHere} />
       )}
 
       {error && <LoadError message={error} onRetry={reload} />}
@@ -236,17 +221,6 @@ function Review({ game }: { game: GameDetail }) {
           )}
           <Coach gameId={game.public_id} />
         </>
-      )}
-
-      {replacing && (
-        <Sheet
-          title="Jogar desta posição?"
-          confirmLabel="Jogar daqui"
-          onConfirm={playFromHere}
-          onCancel={() => setReplacing(false)}
-        >
-          Você tem uma partida contra a IA em andamento. Ela será descartada.
-        </Sheet>
       )}
     </>
   );

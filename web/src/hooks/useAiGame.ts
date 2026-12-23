@@ -2,10 +2,10 @@ import type { Chess } from "chess.js";
 import { useCallback, useEffect, useMemo, useReducer } from "react";
 import {
   aiGameReducer,
+  boardOf,
   boardResult,
   initAiGame,
   remainingMs,
-  replay,
   undoCount,
 } from "@/lib/aiGame";
 import type { Difficulty, PlayerColor } from "@/lib/aiLevels";
@@ -43,7 +43,7 @@ export function useAiGame(saved: SavedAiGame) {
   const [state, dispatch] = useReducer(aiGameReducer, saved, (g) => initAiGame(g, Date.now()));
   const { game, running, result, aiFailed } = state;
 
-  const chess = useMemo(() => replay(game.moves), [game.moves]);
+  const chess = useMemo(() => boardOf(game), [game]);
   const playersTurn = chess.turn() === game.playerColor;
   const aiThinking = !playersTurn && !result && !aiFailed;
 
@@ -54,7 +54,7 @@ export function useAiGame(saved: SavedAiGame) {
 
   const play = useCallback(
     (move: UciMove) => {
-      const next = replay(game.moves);
+      const next = boardOf(game);
       const played = next.move(move);
       playSound(soundFor(next, game.playerColor, Boolean(played.captured)));
       dispatch({ type: "move", san: played.san, now: Date.now() });
@@ -105,13 +105,10 @@ export function useAiGame(saved: SavedAiGame) {
     rematch: () =>
       dispatch({
         type: "restart",
-        game: {
-          ...createGame(game.difficulty, game.playerColor, game.timeControl, {
-            legend: game.legend,
-            practice: game.practice,
-          }),
-          moves: game.practice?.moves ?? [],
-        },
+        game: createGame(game.difficulty, game.playerColor, game.timeControl, {
+          legend: game.legend,
+          practice: game.practice,
+        }),
       }),
   };
 }

@@ -5,7 +5,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.payments.models import Subscription
-from apps.puzzles import trail
+from apps.puzzles import phases, trail
 from apps.puzzles.models import DailyPuzzle, Puzzle, UserPuzzleProgress
 
 TRAIL = reverse("puzzles:trail")
@@ -47,7 +47,9 @@ class TrailTests(APITestCase):
                 board.push(move)
 
     def test_every_unit_fills_its_lessons_without_repeating(self):
-        for unit in trail.UNITS + trail.LEGENDS:
+        for unit in trail.ALL_UNITS:
+            if unit.kind != "puzzles":
+                continue
             ids = [
                 puzzle.id
                 for lesson in range(1, trail.LESSONS + 1)
@@ -95,6 +97,50 @@ class TrailTests(APITestCase):
         self._subscribe()
         self.assertEqual(self.client.get(lesson_url("petrosian", 2)).status_code, 200)
         self.assertEqual(self.client.get(lesson_url("petrosian", 3)).status_code, 403)
+
+    def test_opening_lines_are_legal_and_end_on_the_players_move(self):
+        for slug in phases.OPENINGS:
+            colors = set()
+            for line in phases.opening_exercises(slug):
+                board = chess.Board(line["fen"])
+                colors.add(board.turn)
+                self.assertEqual(len(line["solution"]) % 2, 1, line["title"])
+                for uci in line["solution"]:
+                    self.assertIn(chess.Move.from_uci(uci), board.legal_moves)
+                    board.push_uci(uci)
+            # Uma abertura é sempre jogada do mesmo lado.
+            self.assertEqual(len(colors), 1, slug)
+            self.assertEqual(trail.find_unit(slug).kind, "opening")
+
+    def test_phases_are_independent_with_part_of_them_free(self):
+        data = self.client.get(reverse("puzzles:phases")).data
+        self.assertEqual(list(data), ["abertura", "meio-jogo", "finais"])
+        units = {u["id"]: u for phase in data.values() for u in phase}
+        self.assertTrue(units["italiana"]["unlocked"])
+        self.assertTrue(units["calculo"]["unlocked"])
+        self.assertTrue(units["siciliana"]["requires_premium"])
+
+        lesson = self.client.get(lesson_url("italiana", 1)).data
+        self.assertEqual(lesson["puzzles"][0]["solution"][0], "e2e4")
+        self.assertEqual(self.client.post(lesson_url("italiana", 1)).data["xp"], 20)
+        self.assertEqual(self.client.get(lesson_url("siciliana", 1)).status_code, 403)
+        self._subscribe()
+        self.assertEqual(self.client.get(lesson_url("siciliana", 1)).status_code, 200)
+        self.assertEqual(self.client.get(lesson_url("siciliana", 2)).status_code, 403)
+
+    def test_endgame_only_counts_with_mate_on_the_board(self):
+        url = lesson_url("duas-torres", 1)
+        self.assertEqual(
+            self.client.get(url).data["endgame"], phases.ENDGAMES["duas-torres"]
+        )
+
+        def post(moves):
+            return self.client.post(url, {"moves": moves}, format="json")
+
+        mate = "Ra5+ Kd6 Rh6+ Kc7 Ra7+ Kb8 Rg7 Kc8 Rh8#".split()
+        for bad in (None, "x", [1], ["Ra5+"], ["Ra9"], mate[:2]):
+            self.assertEqual(post(bad).status_code, 400, bad)
+        self.assertEqual(post(mate).data["xp"], 20)
 
     def test_styles_come_from_the_solution(self):
         # Dama entregue em b8 para o mate da torre em d8.

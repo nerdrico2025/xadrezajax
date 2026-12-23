@@ -1,6 +1,7 @@
 import {
   BarbellIcon,
   LockSimpleIcon,
+  StackIcon,
   UserFocusIcon,
 } from "@phosphor-icons/react";
 import { Link } from "react-router";
@@ -26,6 +27,15 @@ export function Train() {
         <span className="grow">
           <strong>Lendas</strong>
           <span className="small muted">Treine e jogue no estilo de Tal, Morphy e outros</span>
+        </span>
+      </Link>
+      <Link className="card row card-link" to="/treinar/fases">
+        <span className="icon-box">
+          <StackIcon size={28} weight="duotone" />
+        </span>
+        <span className="grow">
+          <strong>Fases</strong>
+          <span className="small muted">Abertura, meio-jogo e finais</span>
         </span>
       </Link>
       {error && <LoadError message={error} onRetry={reload} />}

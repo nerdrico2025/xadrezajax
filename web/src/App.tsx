@@ -31,6 +31,7 @@ import { History } from "@/screens/review/History";
 import { LegendPage } from "@/screens/legends/LegendPage";
 import { Legends } from "@/screens/legends/Legends";
 import { TournamentPage } from "@/screens/tournament/TournamentPage";
+import { Phases } from "@/screens/phases/Phases";
 import { Lesson } from "@/screens/trail/Lesson";
 import { Trail } from "@/screens/trail/Trail";
 
@@ -87,6 +88,8 @@ export function App() {
           <Route path="/treinar/trilha/:unit/:lesson" element={<Lesson />} />
           <Route path="/treinar/lendas" element={<Legends />} />
           <Route path="/treinar/lendas/:id" element={<LegendPage />} />
+          <Route path="/treinar/fases/:phase?" element={<Phases />} />
+          <Route path="/treinar/fases/:phase/:unit/:lesson" element={<Lesson />} />
           <Route path="/treinar/lendas/:unit/:lesson" element={<Lesson />} />
           <Route path="/treinar/erros" element={<Mistakes />} />
           <Route path="/problemas/hoje" element={<DailyPuzzle />} />
