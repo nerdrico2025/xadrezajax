@@ -21,6 +21,8 @@ const OFFLINE_NOTE = "Sem conexão. O lance não foi enviado.";
 
 export interface SearchRequest extends Omit<OnlinePlayer, "id"> {
   time_control: number;
+  /** Só parear com quem está nesta arena. */
+  arena_id?: number;
 }
 
 export interface InviteRequest extends SearchRequest {

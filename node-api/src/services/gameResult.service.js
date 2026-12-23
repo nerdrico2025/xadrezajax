@@ -44,6 +44,7 @@ async function reportGameResult(
         termination: game.termination ?? null,
         final_fen: game.finalFen ?? null,
         started_at: game.startedAt ?? null,
+        arena_id: game.arenaId ?? null,
       }),
     });
 
@@ -126,4 +127,27 @@ async function canPlayGame(userId) {
   }
 }
 
-module.exports = { reportGameResult, canPlayGame, getColorBalance };
+// Arena do clube: inscrição, horário e tempo são do Django. Ao contrário do
+// gating acima, aqui a falha BLOQUEIA: sem a resposta não há como saber o ritmo
+// nem se a arena está aberta.
+async function getArenaAccess(arenaId, userId) {
+  try {
+    const query = new URLSearchParams({ arena_id: arenaId, user_id: userId });
+    const res = await fetch(
+      `${BACKEND_URL}/api/v1/auth/internal/arena-access/?${query}`,
+      { headers: { "X-Internal-Secret": INTERNAL_SECRET } }
+    );
+    if (res.ok) return await res.json();
+    console.error(`[Arena] backend respondeu ${res.status}`);
+  } catch (err) {
+    console.error("[Arena] falha na consulta:", err.message);
+  }
+  return { can_play: false, detail: "Não foi possível abrir a arena. Tente de novo." };
+}
+
+module.exports = {
+  reportGameResult,
+  canPlayGame,
+  getColorBalance,
+  getArenaAccess,
+};

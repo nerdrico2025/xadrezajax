@@ -1,11 +1,22 @@
 const { Server } = require("socket.io");
 const { getRedis } = require("../services/redis.service");
 const { verifySocketToken } = require("./auth");
-const { addToQueue, removeFromQueue, findOpponent, getUserGame, renewUserGame, QUEUE_KEY, QUEUE_MAX_AGE_MS } = require("./matchmaking");
+const {
+  addToQueue,
+  removeFromQueue,
+  findOpponent,
+  getLastOpponent,
+  setLastOpponents,
+  getUserGame,
+  renewUserGame,
+  QUEUE_KEY,
+  QUEUE_MAX_AGE_MS,
+} = require("./matchmaking");
 const {
   reportGameResult,
   canPlayGame,
   getColorBalance,
+  getArenaAccess,
 } = require("../services/gameResult.service");
 const {
   createGame,
@@ -131,6 +142,7 @@ async function reportAndBroadcastRating(
     startedAt: game?.created_at
       ? new Date(parseInt(game.created_at)).toISOString()
       : null,
+    arenaId: game?.arena_id || null,
   });
   if (!data) return;
 
@@ -179,6 +191,7 @@ function buildGameStartPayload(gameId, game, moves = []) {
     time_control: game.time_control ? parseInt(game.time_control) : null,
     white_time_ms: times ? times.white : null,
     black_time_ms: times ? times.black : null,
+    arena_id: game.arena_id ? parseInt(game.arena_id) : null,
     moves,
   };
 }
@@ -195,7 +208,9 @@ function startQueueCleaner(io) {
       let parsed;
       try { parsed = JSON.parse(item); } catch { continue; }
 
-      if (now - parsed.joinedAt >= QUEUE_MAX_AGE_MS) {
+      // Na arena espera-se até o fim dela.
+      const deadline = parsed.arenaEndsAt ?? parsed.joinedAt + QUEUE_MAX_AGE_MS;
+      if (now >= deadline) {
         await redis.lrem(QUEUE_KEY, 1, item);
         const sock = io.sockets.sockets.get(parsed.socketId);
         if (sock) {
@@ -268,7 +283,9 @@ function setupSocket(httpServer) {
       // estiver na lista de tempos humanos; qualquer outra coisa vira o
       // default. A busca rápida continua sendo UM TOQUE — nada é perguntado
       // aqui, e não há toggle de "valer rating" (partida humana sempre vale).
-      const requestedTimeControl = resolveHumanTimeControl(meta.time_control);
+      let requestedTimeControl = resolveHumanTimeControl(meta.time_control);
+      let arena = null;
+      let arenaEndsAt;
       try {
         const existing = await getUserGame(userId);
         if (existing) {
@@ -282,6 +299,18 @@ function setupSocket(httpServer) {
         // Gating do plano Grátis (RF-MON-05): bloqueia ANTES de entrar na
         // fila — nunca depois do pareamento. Salas privadas (não-rateadas)
         // não passam por aqui e seguem livres.
+        // Arena: o ritmo é o dela e só pareia com quem está nela.
+        if (meta.arena_id) {
+          const arenaAccess = await getArenaAccess(meta.arena_id, userId);
+          if (!arenaAccess.can_play) {
+            socket.emit("error", { message: arenaAccess.detail, code: "arena_closed" });
+            return;
+          }
+          arena = parseInt(meta.arena_id);
+          arenaEndsAt = arenaAccess.ends_at_ms;
+          requestedTimeControl = resolveHumanTimeControl(arenaAccess.time_control);
+        }
+
         const access = await canPlayGame(userId);
         if (access.can_play === false) {
           socket.emit("error", {
@@ -293,14 +322,18 @@ function setupSocket(httpServer) {
           return;
         }
 
-        let opponent = await findOpponent(userId);
+        const search = {
+          arena,
+          avoid: arena && (await getLastOpponent(arena, userId)),
+        };
+        let opponent = await findOpponent(userId, search);
 
         // Skip opponents whose socket disconnected while in the queue
         while (opponent) {
           const opponentSocket = io.sockets.sockets.get(opponent.socketId);
           if (opponentSocket) break;
           console.log(`[Matchmaking] descartando oponente desconectado userId=${opponent.userId}`);
-          opponent = await findOpponent(userId);
+          opponent = await findOpponent(userId, search);
         }
 
         if (opponent) {
@@ -327,7 +360,8 @@ function setupSocket(httpServer) {
             ? { userId: opponent.userId, socketId: opponent.socketId, meta: opponent }
             : { userId, socketId: socket.id, meta };
 
-          const gameId = await createGame(white, black, timeControl);
+          const gameId = await createGame(white, black, timeControl, arena);
+          if (arena) await setLastOpponents(arena, userId, opponent.userId);
           const game = await getGame(gameId);
           const payload = buildGameStartPayload(gameId, game);
 
@@ -346,6 +380,8 @@ function setupSocket(httpServer) {
           await addToQueue(userId, socket.id, {
             ...meta,
             time_control: requestedTimeControl,
+            arena,
+            arenaEndsAt,
           });
           socket.emit("queued", { message: "Procurando oponente..." });
         }

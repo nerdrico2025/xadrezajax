@@ -68,7 +68,12 @@ function generateId(len = 8) {
 // gente); ninguém digita este id.
 const GAME_ID_LEN = 12;
 
-async function createGame(whitePlayer, blackPlayer, timeControlSecs = null) {
+async function createGame(
+  whitePlayer,
+  blackPlayer,
+  timeControlSecs = null,
+  arenaId = null
+) {
   const redis = getRedis();
   const gameId = generateId(GAME_ID_LEN);
   const chess = new Chess();
@@ -88,6 +93,7 @@ async function createGame(whitePlayer, blackPlayer, timeControlSecs = null) {
     white_time_ms: timeMs !== null ? String(timeMs) : "",
     black_time_ms: timeMs !== null ? String(timeMs) : "",
     last_move_at: "",
+    arena_id: arenaId ? String(arenaId) : "",
   };
 
   await redis.hset(`${GAME_PREFIX}${gameId}`, gameData);

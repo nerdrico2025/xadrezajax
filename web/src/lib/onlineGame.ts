@@ -50,6 +50,8 @@ export interface OnlineGame {
   opponent: OnlinePlayer;
   myColor: PlayerColor;
   timeControl: number;
+  /** Arena do clube a que a partida pertence. */
+  arenaId: number | null;
   moves: string[];
   /** Tempo de cada lado no momento `since`. */
   clock: Record<PlayerColor, number>;
@@ -102,6 +104,7 @@ export interface GamePayload {
   white: OnlinePlayer;
   black: OnlinePlayer;
   time_control: number;
+  arena_id?: number | null;
   white_time_ms: number;
   black_time_ms: number;
   moves: string[];
@@ -154,6 +157,7 @@ function startGame({ payload, myId, now }: Extract<OnlineAction, { type: "start"
     opponent: isWhite ? payload.black : payload.white,
     myColor: isWhite ? "w" : "b",
     timeControl: payload.time_control,
+    arenaId: payload.arena_id ?? null,
     moves: payload.moves,
     clock: { w: payload.white_time_ms, b: payload.black_time_ms },
     since: payload.moves.length > 0 ? now : null,

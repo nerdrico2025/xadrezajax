@@ -24,24 +24,44 @@ async function removeFromQueue(userId) {
   return false;
 }
 
-async function findOpponent(userId) {
+/**
+ * Tira da fila quem espera há mais tempo pela mesma busca: a rápida
+ * (`arena` null) ou uma arena. Numa arena, `avoid` é o último adversário, que
+ * só volta a ser pareado se não houver outro esperando.
+ */
+async function findOpponent(userId, { arena = null, avoid = null } = {}) {
   const redis = getRedis();
-  while (true) {
-    const item = await redis.rpop(QUEUE_KEY);
-    if (!item) return null;
-
-    const candidate = JSON.parse(item);
-    if (candidate.userId === userId) {
-      // Don't match against yourself — put back if no one else
-      const size = await redis.llen(QUEUE_KEY);
-      if (size === 0) {
-        await redis.rpush(QUEUE_KEY, item);
-        return null;
-      }
-      continue;
-    }
-    return candidate;
+  const waiting = (await redis.lrange(QUEUE_KEY, 0, -1))
+    .reverse() // lpush: o mais antigo é o último.
+    .map((item) => ({ item, entry: JSON.parse(item) }))
+    .filter(
+      ({ entry }) =>
+        String(entry.userId) !== String(userId) && (entry.arena ?? null) === arena
+    );
+  const isAvoided = ({ entry }) => avoid !== null && String(entry.userId) === String(avoid);
+  const ordered = [
+    ...waiting.filter((w) => !isAvoided(w)),
+    ...waiting.filter(isAvoided),
+  ];
+  for (const { item, entry } of ordered) {
+    // Só fica com o adversário quem de fato o removeu: duas buscas ao mesmo
+    // tempo não levam a mesma pessoa.
+    if (await redis.lrem(QUEUE_KEY, 1, item)) return entry;
   }
+  return null;
+}
+
+/** Último adversário na arena. */
+const lastOpponentKey = (arena, userId) => `arena:${arena}:last:${userId}`;
+
+async function getLastOpponent(arena, userId) {
+  return getRedis().get(lastOpponentKey(arena, userId));
+}
+
+async function setLastOpponents(arena, firstId, secondId) {
+  const redis = getRedis();
+  await redis.set(lastOpponentKey(arena, firstId), String(secondId), "EX", GAME_TTL);
+  await redis.set(lastOpponentKey(arena, secondId), String(firstId), "EX", GAME_TTL);
 }
 
 async function setUserGame(userId, gameId) {
@@ -72,6 +92,8 @@ module.exports = {
   addToQueue,
   removeFromQueue,
   findOpponent,
+  getLastOpponent,
+  setLastOpponents,
   setUserGame,
   renewUserGame,
   getUserGame,

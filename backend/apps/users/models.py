@@ -2,6 +2,7 @@ import uuid
 from datetime import timedelta
 
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -349,6 +350,9 @@ class Game(models.Model):
     time_control = models.IntegerField(null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
     ended_at = models.DateTimeField(default=timezone.now)
+    arena = models.ForeignKey(
+        "Arena", on_delete=models.SET_NULL, null=True, blank=True, related_name="games"
+    )
 
     class Meta:
         verbose_name = "Partida"
@@ -1574,6 +1578,62 @@ class TrainingTournament(models.Model):
 
     def __str__(self):
         return f"{self.user.email} — torneio {self.id}"
+
+
+class Arena(models.Model):
+    """Arena do clube, entre pessoas. As regras ficam em `arena.py`."""
+
+    DEFAULT_MINUTES = 60
+    # Os tempos que o node-api aceita entre pessoas.
+    TIME_CONTROLS = [
+        (60, "1 min"),
+        (180, "3 min"),
+        (300, "5 min"),
+        (600, "10 min"),
+        (900, "15 min"),
+    ]
+
+    name = models.CharField("Nome", max_length=60)
+    starts_at = models.DateTimeField("Começa em", db_index=True)
+    minutes = models.PositiveSmallIntegerField(
+        "Duração (min)",
+        default=DEFAULT_MINUTES,
+        validators=[MinValueValidator(5), MaxValueValidator(720)],
+    )
+    time_control = models.PositiveIntegerField(
+        "Tempo por jogador", choices=TIME_CONTROLS
+    )
+
+    class Meta:
+        verbose_name = "Arena"
+        verbose_name_plural = "Arenas"
+        ordering = ["-starts_at"]
+        unique_together = ("name", "starts_at")
+
+    def __str__(self):
+        return f"{self.name} ({timezone.localtime(self.starts_at):%d/%m/%Y %H:%M})"
+
+    @property
+    def ends_at(self):
+        return self.starts_at + timedelta(minutes=self.minutes)
+
+
+class ArenaEntry(models.Model):
+    """Inscrição de um jogador numa arena."""
+
+    arena = models.ForeignKey(Arena, on_delete=models.CASCADE, related_name="entries")
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="arena_entries"
+    )
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Inscrição em arena"
+        verbose_name_plural = "Inscrições em arenas"
+        unique_together = ("arena", "user")
+
+    def __str__(self):
+        return f"{self.user.email} — {self.arena}"
 
 
 class CorrespondenceQueueEntry(models.Model):
