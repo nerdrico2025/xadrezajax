@@ -12,6 +12,9 @@ export interface SavedAiGame {
   legend?: LegendId;
   /** Torneio de treino a que a partida pertence: sem ajuda, sem revanche. */
   tournament?: number;
+  /** Treino a partir de uma partida já jogada: não é registrado. `moves` são os
+   *  lances até a posição de partida. */
+  practice?: { gameId: string; moves: string[] };
   playerColor: PlayerColor;
   timeControl: number | null;
   /** Lances em SAN, desde a posição inicial. */
@@ -25,7 +28,7 @@ export function createGame(
   difficulty: Difficulty,
   playerColor: PlayerColor,
   timeControl: number | null,
-  extra: Pick<SavedAiGame, "legend" | "tournament"> = {}
+  extra: Pick<SavedAiGame, "legend" | "tournament" | "practice"> = {}
 ): SavedAiGame {
   const ms = timeControl === null ? null : timeControl * 1000;
   return {

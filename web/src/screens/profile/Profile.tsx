@@ -1,4 +1,9 @@
-import { CrownSimpleIcon, PencilSimpleIcon, SignOutIcon } from "@phosphor-icons/react";
+import {
+  ClockCounterClockwiseIcon,
+  CrownSimpleIcon,
+  PencilSimpleIcon,
+  SignOutIcon,
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Avatar } from "@/components/Avatar";
@@ -65,6 +70,16 @@ export function Profile() {
           <Stats title="Contra a IA e sem relógio" stats={profile.data.stats_casual} />
         </>
       )}
+
+      <Link className="card row card-link" to="/perfil/partidas">
+        <span className="icon-box">
+          <ClockCounterClockwiseIcon size={28} weight="duotone" />
+        </span>
+        <span className="grow">
+          <strong>Suas partidas</strong>
+          <span className="small muted">Histórico e análise</span>
+        </span>
+      </Link>
 
       {achievements.error && (
         <LoadError message={achievements.error} onRetry={achievements.reload} />

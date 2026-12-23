@@ -36,11 +36,12 @@ interface GameOverProps {
 }
 
 export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
-  const [saving, setSaving] = useState(true);
+  const [saving, setSaving] = useState(!game.practice);
   const [error, setError] = useState<string | null>(null);
   const [xp, setXp] = useState(0);
   const [achievements, setAchievements] = useState<NewAchievement[]>([]);
   const [campaign, setCampaign] = useState<CampaignLevelProgress | null>(null);
+  const [publicId, setPublicId] = useState<string | null>(null);
   const reported = useRef(false);
   const legend = legendById(game.legend);
 
@@ -61,6 +62,7 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
       const earned = response.conquistas_novas ?? [];
       setAchievements(earned);
       setXp(response.xp ?? 0);
+      setPublicId(response.game_public_id ?? null);
       // Comemoradas aqui; se marcar falhar, o servidor só as mantém como novas.
       if (earned.length > 0) markAchievementsSeen(earned.map((a) => a.code)).catch(() => {});
       setError(null);
@@ -78,10 +80,16 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
 
   useEffect(() => {
     // O registro não é idempotente no servidor: uma vez por partida.
-    if (reported.current) return;
+    if (reported.current || game.practice) return;
     reported.current = true;
     report();
-  }, [report]);
+  }, [report, game.practice]);
+
+  const exit = game.practice
+    ? { to: `/partidas/${game.practice.gameId}`, label: "Voltar à análise" }
+    : legend
+      ? { to: legendPath(legend.id), label: "Ver a lenda" }
+      : { to: "/jogar/ia", label: "Outro nível" };
 
   return (
     <main className="page page--full game-over">
@@ -113,7 +121,7 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
           </span>
         </div>
       ))}
-      {game.assisted && !legend && result.outcome === "win" && (
+      {game.assisted && !legend && !game.practice && result.outcome === "win" && (
         <p className="small muted">Com ajuda, esta vitória não conta na Campanha.</p>
       )}
       {error && (
@@ -134,6 +142,11 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
       )}
 
       <div className="spacer" />
+      {publicId && game.moves.length > 0 && (
+        <Link className="btn btn--ghost" to={`/partidas/${publicId}`}>
+          Ver análise
+        </Link>
+      )}
       {game.tournament ? (
         // A classificação só está certa depois de salvar a rodada.
         !saving && (
@@ -144,11 +157,11 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
       ) : (
         <>
           <button type="button" className="btn btn--accent" onClick={onRematch}>
-            Revanche
+            {game.practice ? "Tentar de novo" : "Revanche"}
           </button>
           <div className="game-over-links">
-            <Link className="btn btn--ghost" to={legend ? legendPath(legend.id) : "/jogar/ia"}>
-              {legend ? "Ver a lenda" : "Outro nível"}
+            <Link className="btn btn--ghost" to={exit.to}>
+              {exit.label}
             </Link>
             <Link className="btn btn--ghost" to="/">
               Início

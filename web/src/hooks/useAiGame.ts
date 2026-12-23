@@ -105,9 +105,13 @@ export function useAiGame(saved: SavedAiGame) {
     rematch: () =>
       dispatch({
         type: "restart",
-        game: createGame(game.difficulty, game.playerColor, game.timeControl, {
-          legend: game.legend,
-        }),
+        game: {
+          ...createGame(game.difficulty, game.playerColor, game.timeControl, {
+            legend: game.legend,
+            practice: game.practice,
+          }),
+          moves: game.practice?.moves ?? [],
+        },
       }),
   };
 }

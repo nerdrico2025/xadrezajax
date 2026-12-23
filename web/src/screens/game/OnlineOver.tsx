@@ -59,6 +59,11 @@ export function OnlineOver({ game, result, onPlayAgain }: OnlineOverProps) {
       <button type="button" className="btn btn--accent" onClick={onPlayAgain}>
         Jogar de novo
       </button>
+      {rating?.publicId && game.moves.length > 0 && (
+        <Link className="btn btn--ghost" to={`/partidas/${rating.publicId}`}>
+          Ver análise
+        </Link>
+      )}
       <Link className="btn btn--ghost" to="/">
         Início
       </Link>

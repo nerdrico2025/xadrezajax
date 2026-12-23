@@ -153,7 +153,11 @@ export interface AiGameReport {
 }
 
 export const reportAiResult = (game: AiGameReport) =>
-  authPost<{ conquistas_novas?: NewAchievement[]; xp?: number }>(
+  authPost<{
+    conquistas_novas?: NewAchievement[];
+    xp?: number;
+    game_public_id?: string | null;
+  }>(
     "/api/v1/auth/game/ai-result/",
     {
       result: game.result,

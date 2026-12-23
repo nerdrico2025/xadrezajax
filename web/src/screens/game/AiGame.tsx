@@ -61,7 +61,7 @@ function Match({ saved }: { saved: SavedAiGame }) {
   const level = levelById(game.difficulty);
   const legend = legendById(game.legend);
   // Contra uma lenda não há Campanha a perder.
-  const inCampaign = !legend && !game.assisted;
+  const inCampaign = !legend && !game.practice && !game.assisted;
   const activeHelp = help?.fen === fen ? help : null;
   const note = helpNote?.fen === fen ? helpNote.text : null;
   const aiColor = opposite(game.playerColor);
@@ -80,6 +80,8 @@ function Match({ saved }: { saved: SavedAiGame }) {
         state: { level: game.difficulty, limitReached: true },
       });
     } else {
+      // O "Desistir" ou "Empatar" que encerrou a partida ainda está aberto.
+      setDialog(null);
       match.rematch();
     }
   };
@@ -145,9 +147,11 @@ function Match({ saved }: { saved: SavedAiGame }) {
         <span className="match-kind">
           {game.tournament
             ? "Torneio · sem rating"
-            : legend || !game.assisted
-              ? "Treino · sem rating"
-              : "Treino com ajuda · sem Campanha"}
+            : game.practice
+              ? "Treino · sem registro"
+              : legend || !game.assisted
+                ? "Treino · sem rating"
+                : "Treino com ajuda · sem Campanha"}
         </span>
         {/* A IA aceita qualquer empate: num torneio, seria meio ponto de graça. */}
         {!game.tournament && (
