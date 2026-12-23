@@ -1580,6 +1580,46 @@ class TrainingTournament(models.Model):
         return f"{self.user.email} — torneio {self.id}"
 
 
+class Team(models.Model):
+    """Equipe do clube. As regras ficam em `teams.py`."""
+
+    PIECES = [
+        ("p", "Peão"),
+        ("n", "Cavalo"),
+        ("b", "Bispo"),
+        ("r", "Torre"),
+        ("q", "Dama"),
+        ("k", "Rei"),
+    ]
+
+    name = models.CharField("Nome", max_length=40, unique=True)
+    piece = models.CharField("Símbolo", max_length=1, choices=PIECES)
+
+    class Meta:
+        verbose_name = "Equipe"
+        verbose_name_plural = "Equipes"
+
+    def __str__(self):
+        return self.name
+
+
+class TeamMembership(models.Model):
+    """A equipe de um jogador: uma só por vez."""
+
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="team_membership"
+    )
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="memberships")
+    joined_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "Membro de equipe"
+        verbose_name_plural = "Membros de equipes"
+
+    def __str__(self):
+        return f"{self.user.email} — {self.team}"
+
+
 class Arena(models.Model):
     """Arena do clube, entre pessoas. As regras ficam em `arena.py`."""
 
