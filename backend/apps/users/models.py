@@ -1694,6 +1694,26 @@ class ArenaEntry(models.Model):
         return f"{self.user.email} — {self.arena}"
 
 
+class WebPushSubscription(models.Model):
+    """Um navegador em que o jogador ligou os avisos (ver `webpush.py`)."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="web_push_subscriptions"
+    )
+    # Um aparelho avisa um jogador só: quem entra depois fica com ele.
+    endpoint = models.CharField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=120)
+    auth = models.CharField(max_length=40)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Aparelho com avisos"
+        verbose_name_plural = "Aparelhos com avisos"
+
+    def __str__(self):
+        return self.user.email
+
+
 class SwissPairing(models.Model):
     """Uma partida do Suíço. Sem pretas é a folga, que vale 1 ponto."""
 

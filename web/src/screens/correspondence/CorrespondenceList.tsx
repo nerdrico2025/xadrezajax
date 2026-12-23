@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Avatar } from "@/components/Avatar";
 import { LoadError } from "@/components/LoadError";
+import { NotificationsCard } from "@/components/NotificationsCard";
 import { useRemote } from "@/hooks/useRemote";
 import { daysLabel, isChallengeToMe, isMyMove, outcomeOf, timeLeft } from "@/lib/correspondence";
 import { END_REASONS, END_TITLES } from "@/lib/onlineGame";
@@ -82,6 +83,8 @@ export function CorrespondenceList() {
           Jogue sem pressa: cada um tem dias para fazer o seu lance. A partida vale rating.
         </p>
       )}
+
+      {data && <NotificationsCard offer />}
 
       <Group title="Desafios recebidos">
         {received.map((g) => (

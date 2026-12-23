@@ -8,10 +8,12 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Avatar } from "@/components/Avatar";
 import { LoadError } from "@/components/LoadError";
+import { NotificationsCard } from "@/components/NotificationsCard";
 import { Sheet } from "@/components/Sheet";
 import { useAuth } from "@/context/AuthContext";
 import { useRemote } from "@/hooks/useRemote";
 import { badgeImage } from "@/lib/badges";
+import { disableNotifications } from "@/services/notifications";
 import { getAchievements, getProfile } from "@/services/player";
 import type { StatsBlock } from "@/services/player";
 import { getSubscription, isPremium } from "@/services/subscription";
@@ -25,6 +27,14 @@ export function Profile() {
   const achievements = useRemote(getAchievements);
   const subscription = useRemote(getSubscription);
   const [confirming, setConfirming] = useState(false);
+
+  const leave = async () => {
+    // Quem usar o aparelho depois não recebe os avisos desta conta. Sem internet,
+    // sai do mesmo jeito.
+    const wait = new Promise((done) => setTimeout(done, 3000));
+    await Promise.race([disableNotifications().catch(() => {}), wait]);
+    signOut();
+  };
 
   const name = profile.data?.full_name ?? user?.full_name ?? "";
   const earned = achievements.data?.filter((a) => a.conquistada).length;
@@ -103,6 +113,8 @@ export function Profile() {
         </span>
       </Link>
 
+      <NotificationsCard />
+
       <button type="button" className="btn btn--quiet" onClick={() => setConfirming(true)}>
         <SignOutIcon size={20} weight="duotone" />
         Sair da conta
@@ -112,7 +124,7 @@ export function Profile() {
           title="Sair da conta?"
           confirmLabel="Sair"
           danger
-          onConfirm={signOut}
+          onConfirm={leave}
           onCancel={() => setConfirming(false)}
         >
           Seu progresso fica salvo. É só entrar de novo.

@@ -473,9 +473,9 @@ class PushNotificationTests(APITestCase):
         self.assertEqual(args[0], black)
         self.assertIn("vez", args[1].lower())
 
-    def test_sem_push_ao_lance_que_finaliza_a_partida(self):
-        """O último lance de um xeque-mate não avisa 'sua vez' — a partida
-        acabou, não há próximo turno."""
+    def test_lance_que_finaliza_avisa_o_fim_e_nao_a_vez(self):
+        """O último lance de um xeque-mate avisa o fim, não 'sua vez' — não
+        há próximo turno."""
         with patch(PUSH_PATCH):
             game = create_challenge(self.alice, "bob", 1)
         game = respond_to_challenge(game, self.bob, True)
@@ -491,7 +491,10 @@ class PushNotificationTests(APITestCase):
         with patch(PUSH_PATCH) as push:
             game = submit_move(game, white, sequencia[-1])
         self.assertEqual(game.status, CorrespondenceGame.STATUS_FINISHED)
-        push.assert_not_called()
+        push.assert_called_once()
+        user, title, body, _ = push.call_args.args
+        self.assertEqual((user, title), (black, "Partida encerrada"))
+        self.assertIn("deu xeque-mate", body)
 
 
 @patch("apps.users.correspondence.send_push")

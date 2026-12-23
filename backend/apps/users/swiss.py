@@ -9,12 +9,14 @@ e fica fora das próximas rodadas até voltar.
 """
 
 from datetime import timedelta
+from functools import partial
 
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from .models import Arena, ArenaEntry, SwissPairing
+from .push import send_push
 
 ENTRY_WINDOW = timedelta(minutes=3)
 # Folga, além dos dois relógios, para o resultado chegar do node-api.
@@ -114,6 +116,19 @@ def _open_round(arena, number, entries, pairings):
             first, second = second, first
         SwissPairing.objects.create(
             arena=arena, round=number, created_at=now, white_id=first, black_id=second
+        )
+    users = [e.user for e in entries if e.user_id in players]
+    transaction.on_commit(partial(_call, arena, number, users))
+
+
+def _call(arena, number, users):
+    minutes = ENTRY_WINDOW.seconds // 60
+    for user in users:
+        send_push(
+            user,
+            f"{arena.name}: rodada {number}",
+            f"Sua partida está pronta. Entre em até {minutes} minutos.",
+            {"type": "arena", "arena_id": arena.id},
         )
 
 
