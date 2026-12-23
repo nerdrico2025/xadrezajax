@@ -33,6 +33,19 @@ export interface UserProfile {
 export const getProfile = () =>
   authGet<UserProfile>("/api/v1/auth/profile/", "Falha ao carregar o perfil");
 
+/** O rating depois de uma partida. */
+export interface RatingPoint {
+  rating: number;
+  played_at: string;
+}
+
+/** Últimas partidas de cada modalidade, da mais antiga para a mais nova. */
+export const getRatingHistory = () =>
+  authGet<Record<RatingModality, RatingPoint[]>>(
+    "/api/v1/auth/rating-history/",
+    "Falha ao carregar o gráfico de rating"
+  );
+
 export const saveUsername = (username: string) =>
   authPatch<UserProfile>(
     "/api/v1/auth/profile/",

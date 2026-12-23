@@ -13,15 +13,11 @@ import { useAuth } from "@/context/AuthContext";
 import { useRemote } from "@/hooks/useRemote";
 import { badgeImage } from "@/lib/badges";
 import { getAchievements, getProfile } from "@/services/player";
-import type { RatingModality, StatsBlock } from "@/services/player";
+import type { StatsBlock } from "@/services/player";
 import { getSubscription, isPremium } from "@/services/subscription";
+import { PhasesCard } from "./PhasesCard";
+import { RatingCard } from "./RatingCard";
 import "./Profile.css";
-
-const MODALITIES: { id: RatingModality; label: string }[] = [
-  { id: "bullet", label: "Bullet" },
-  { id: "blitz", label: "Blitz" },
-  { id: "rapid", label: "Rápida" },
-];
 
 export function Profile() {
   const { user, signOut } = useAuth();
@@ -48,28 +44,13 @@ export function Profile() {
       {profile.error && <LoadError message={profile.error} onRetry={profile.reload} />}
       {profile.data && (
         <>
-          <section className="card stack">
-            <div className="row">
-              <h2 className="grow">Rating</h2>
-              <span className="small muted">Glicko-2</span>
-            </div>
-            <div className="figures">
-              {MODALITIES.map(({ id, label }) => {
-                const r = profile.data!.ratings[id];
-                return (
-                  <div key={id}>
-                    <strong>{r.games_played > 0 ? r.rating : "–"}</strong>
-                    <span>{label}</span>
-                    {r.games_played > 0 && r.provisional && <span>em calibração</span>}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          <RatingCard ratings={profile.data.ratings} />
           <Stats title="Com rating" stats={profile.data.stats_ranked} />
           <Stats title="Contra a IA e sem relógio" stats={profile.data.stats_casual} />
         </>
       )}
+
+      <PhasesCard />
 
       <Link className="card row card-link" to="/perfil/partidas">
         <span className="icon-box">

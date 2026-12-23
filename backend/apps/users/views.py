@@ -336,6 +336,33 @@ class ProfileView(APIView):
         return Response(serializer.data)
 
 
+class RatingHistoryView(APIView):
+    """
+    GET /api/v1/auth/rating-history/ → o rating depois de cada uma das últimas
+    partidas, da mais antiga para a mais nova, por modalidade.
+    """
+
+    GAMES = 50
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        games = request.user.game_history.filter(rated=True)
+        return Response(
+            {
+                modality: [
+                    {"rating": rating, "played_at": played_at}
+                    for rating, played_at in reversed(
+                        games.filter(modality=modality)
+                        .order_by("-played_at", "-id")
+                        .values_list("rating_after", "played_at")[: self.GAMES]
+                    )
+                ]
+                for modality, _ in ModalityRating.MODALITY_CHOICES
+            }
+        )
+
+
 class GoogleLoginView(APIView):
     """Autentica ou cria um usuário a partir do id_token do Google."""
 
