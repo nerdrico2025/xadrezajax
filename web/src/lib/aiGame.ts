@@ -41,11 +41,15 @@ export const opposite = (color: PlayerColor): PlayerColor => (color === "w" ? "b
 
 /** Reconstrói a partida pelos lances. Só a FEN perderia o histórico, e com ele
  *  a tripla repetição. */
-export function replay(moves: string[]): Chess {
-  const chess = new Chess();
+export function replay(moves: string[], fen?: string): Chess {
+  const chess = new Chess(fen);
   for (const san of moves) chess.move(san);
   return chess;
 }
+
+/** O tabuleiro da partida depois de `moves`. */
+export const boardOf = (game: SavedAiGame, moves = game.moves): Chess =>
+  replay(moves, game.practice?.fen);
 
 export function boardResult(chess: Chess, player: PlayerColor): GameResult | null {
   if (chess.isCheckmate()) {
@@ -86,7 +90,7 @@ function settledClock(state: AiGameState, now: number): SavedAiGame["clock"] {
 
 export function initAiGame(game: SavedAiGame, now: number): AiGameState {
   // O relógio só anda a partir do primeiro lance.
-  const color = replay(game.moves).turn();
+  const color = boardOf(game).turn();
   return {
     game,
     running: game.clock && game.moves.length > 0 ? { color, since: now } : null,
@@ -98,7 +102,7 @@ export function initAiGame(game: SavedAiGame, now: number): AiGameState {
 /** Quantos lances voltar para o jogador refazer o último dele (0 = não dá). */
 export function undoCount(state: AiGameState): number {
   const { moves, playerColor } = state.game;
-  const playersTurn = replay(moves).turn() === playerColor;
+  const playersTurn = boardOf(state.game).turn() === playerColor;
   const firstPlayerMove = playerColor === "w" ? 0 : 1;
   return playersTurn && moves.length - 2 >= firstPlayerMove ? 2 : 0;
 }
@@ -110,7 +114,7 @@ export function aiGameReducer(state: AiGameState, action: AiGameAction): AiGameS
   switch (action.type) {
     case "move": {
       const moves = [...state.game.moves, action.san];
-      const chess = replay(moves);
+      const chess = boardOf(state.game, moves);
       const result = boardResult(chess, state.game.playerColor);
       const clock = settledClock(state, action.now);
       return {
@@ -134,7 +138,7 @@ export function aiGameReducer(state: AiGameState, action: AiGameAction): AiGameS
     case "timeout": {
       if (!state.running) return state;
       const loser = state.running.color;
-      const chess = replay(state.game.moves);
+      const chess = boardOf(state.game);
       return {
         ...state,
         game: { ...state.game, clock: state.game.clock && { ...state.game.clock, [loser]: 0 } },

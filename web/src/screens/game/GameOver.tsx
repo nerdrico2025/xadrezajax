@@ -12,6 +12,7 @@ import type { SavedAiGame } from "@/lib/savedGame";
 import { legendPath } from "@/lib/trail";
 import { errorText } from "@/services/api";
 import { getCampaignProgress, markAchievementsSeen, reportAiResult } from "@/services/player";
+import { finishLesson } from "@/services/trail";
 import type { CampaignLevelProgress, NewAchievement } from "@/services/player";
 import "./GameOver.css";
 
@@ -36,7 +37,10 @@ interface GameOverProps {
 }
 
 export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
-  const [saving, setSaving] = useState(!game.practice);
+  // Dos treinos, só o final vencido é registrado: conclui a lição.
+  const endgame = game.practice?.endgame;
+  const wonEndgame = endgame !== undefined && result.outcome === "win";
+  const [saving, setSaving] = useState(!game.practice || wonEndgame);
   const [error, setError] = useState<string | null>(null);
   const [xp, setXp] = useState(0);
   const [achievements, setAchievements] = useState<NewAchievement[]>([]);
@@ -47,6 +51,11 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
 
   const report = useCallback(async () => {
     try {
+      if (wonEndgame) {
+        setXp((await finishLesson(endgame, 1, game.moves)).xp);
+        setError(null);
+        return;
+      }
       const response = await reportAiResult({
         result: result.outcome,
         difficulty: game.difficulty,
@@ -76,17 +85,17 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
       const progress = await getCampaignProgress().catch(() => null);
       setCampaign(progress?.find((p) => p.nivel === game.difficulty) ?? null);
     }
-  }, [game, result, fen]);
+  }, [game, result, fen, endgame, wonEndgame]);
 
   useEffect(() => {
     // O registro não é idempotente no servidor: uma vez por partida.
-    if (reported.current || game.practice) return;
+    if (reported.current || (game.practice && !wonEndgame)) return;
     reported.current = true;
     report();
-  }, [report, game.practice]);
+  }, [report, game.practice, wonEndgame]);
 
   const exit = game.practice
-    ? { to: `/partidas/${game.practice.gameId}`, label: "Voltar à análise" }
+    ? { to: game.practice.back, label: endgame ? "Ver os finais" : "Voltar à análise" }
     : legend
       ? { to: legendPath(legend.id), label: "Ver a lenda" }
       : { to: "/jogar/ia", label: "Outro nível" };
@@ -156,13 +165,25 @@ export function GameOver({ game, result, fen, onRematch }: GameOverProps) {
         )
       ) : (
         <>
-          <button type="button" className="btn btn--accent" onClick={onRematch}>
-            {game.practice ? "Tentar de novo" : "Revanche"}
-          </button>
-          <div className="game-over-links">
-            <Link className="btn btn--ghost" to={exit.to}>
+          {wonEndgame ? (
+            <Link className="btn btn--accent" to={exit.to}>
               {exit.label}
             </Link>
+          ) : (
+            <button type="button" className="btn btn--accent" onClick={onRematch}>
+              {game.practice ? "Tentar de novo" : "Revanche"}
+            </button>
+          )}
+          <div className="game-over-links">
+            {wonEndgame ? (
+              <button type="button" className="btn btn--ghost" onClick={onRematch}>
+                Jogar de novo
+              </button>
+            ) : (
+              <Link className="btn btn--ghost" to={exit.to}>
+                {exit.label}
+              </Link>
+            )}
             <Link className="btn btn--ghost" to="/">
               Início
             </Link>

@@ -94,7 +94,7 @@ describe("GameReview", () => {
       difficulty: "easy",
       playerColor: "b",
       moves: MOVES.slice(0, 5),
-      practice: { gameId: "abc", moves: MOVES.slice(0, 5) },
+      practice: { back: "/partidas/abc", moves: MOVES.slice(0, 5) },
     });
   });
 

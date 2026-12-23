@@ -16,7 +16,7 @@ from apps.payments.access import (
 from apps.users import xp
 from apps.users.models import get_or_create_profile
 
-from . import trail
+from . import phases, trail
 from .models import (
     DAILY_PUZZLE_MAX_ATTEMPTS,
     Puzzle,
@@ -481,12 +481,33 @@ class LegendsView(APIView):
         return Response(trail.overview(request.user, paid, trail.LEGENDS))
 
 
+class PhasesView(APIView):
+    """GET /api/v1/puzzles/phases/ → os treinos de cada fase e o avanço neles."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        paid = has_paid_access(get_or_create_profile(request.user))
+        states = {
+            state["id"]: state
+            for state in trail.overview(request.user, paid, trail.PHASE_UNITS)
+        }
+        return Response(
+            {
+                phase: [states[unit.slug] for unit in units]
+                for phase, units in trail.PHASES.items()
+            }
+        )
+
+
 class TrailLessonView(APIView):
     """
     GET  /api/v1/puzzles/trail/<unit>/<lesson>/ → os problemas da lição, de um
-    tema da trilha ou de uma lenda.
+    tema da trilha, de uma lenda ou de uma fase. Nos finais, `endgame` é a
+    posição a ganhar da IA.
     POST /api/v1/puzzles/trail/<unit>/<lesson>/ → conclui e credita o XP, só na
-    primeira vez. Como no `progress/`, quem diz que resolveu é o cliente.
+    primeira vez. Como no `progress/`, quem diz que resolveu é o cliente. Nos
+    finais, o corpo leva `moves` (SAN) e o servidor confere o mate.
     """
 
     permission_classes = [IsAuthenticated]
@@ -517,14 +538,20 @@ class TrailLessonView(APIView):
         unit, error = self._unit_or_error(request, unit, lesson)
         if error:
             return error
+        if unit.kind == "opening":
+            puzzles = phases.opening_exercises(unit.slug)
+        else:
+            puzzles = [
+                {**_puzzle_payload(puzzle), "already_solved": False}
+                for puzzle in trail.lesson_puzzles(unit, lesson)
+            ]
         return Response(
             {
                 "unit": unit.name,
                 "tip": unit.tip,
-                "puzzles": [
-                    {**_puzzle_payload(puzzle), "already_solved": False}
-                    for puzzle in trail.lesson_puzzles(unit, lesson)
-                ],
+                "lessons": unit.lessons,
+                "puzzles": puzzles,
+                "endgame": phases.ENDGAMES.get(unit.slug),
             }
         )
 
@@ -532,6 +559,13 @@ class TrailLessonView(APIView):
         unit, error = self._unit_or_error(request, unit, lesson)
         if error:
             return error
+        if unit.kind == "endgame" and not phases.won_endgame(
+            unit.slug, request.data.get("moves")
+        ):
+            return Response(
+                {"detail": "O final só conta com o xeque-mate."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         with transaction.atomic():
             TrailLesson.objects.get_or_create(
                 user=request.user, unit=unit.slug, lesson=lesson

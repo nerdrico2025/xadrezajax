@@ -6,8 +6,11 @@ export interface Puzzle {
   id: number;
   fen: string;
   category: string;
+  title?: string;
+  description?: string;
   /** Lances em UCI, alternando jogador e adversário. Só vem com o problema
-   *  resolvido ou esgotado: enquanto dá para jogar, quem confere é o servidor. */
+   *  resolvido ou esgotado: enquanto dá para jogar, quem confere é o servidor.
+   *  As linhas de abertura são a exceção. */
   solution?: string[];
   already_solved: boolean;
 }

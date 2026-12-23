@@ -4,6 +4,7 @@ from .views import (
     DailyPuzzleView,
     LegendsView,
     NextPuzzleView,
+    PhasesView,
     PuzzleCheckMoveView,
     PuzzleDetailView,
     PuzzleHintView,
@@ -22,6 +23,7 @@ urlpatterns = [
     path("map/", PuzzleMapView.as_view(), name="map"),
     path("stats/", PuzzleStatsView.as_view(), name="stats"),
     path("trail/", TrailView.as_view(), name="trail"),
+    path("phases/", PhasesView.as_view(), name="phases"),
     path("legends/", LegendsView.as_view(), name="legends"),
     path(
         "trail/<slug:unit>/<int:lesson>/",
