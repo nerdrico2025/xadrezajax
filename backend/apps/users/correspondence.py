@@ -86,9 +86,9 @@ def create_challenge(challenger, target_username, time_control_days):
 
     send_push(
         target,
-        "Desafio do Modo Turno",
-        f"{_display_name(challenger)} te desafiou para uma partida "
-        f"de {time_control_days} dia(s) por lance.",
+        "Desafio de Correspondência",
+        f"{_display_name(challenger)} desafiou você para uma partida de "
+        f"{time_control_days} {'dia' if time_control_days == 1 else 'dias'} por lance.",
         {"type": "correspondence_challenge", "game_id": game.id},
     )
     return game
@@ -292,6 +292,7 @@ def submit_move(game, user, uci_move):
     if outcome is not None:
         _finish_game(game, outcome)
         game.save()
+        _notify_end(game, user, san, outcome.winner is not None)
         return game
 
     now = timezone.now()
@@ -306,11 +307,25 @@ def submit_move(game, user, uci_move):
     )
     send_push(
         oponente,
-        "Sua vez no Modo Turno",
+        "Sua vez na Correspondência",
         f"{_display_name(user)} jogou {san}.",
         {"type": "correspondence_move", "game_id": game.id},
     )
     return game
+
+
+def _notify_end(game, player, san, won):
+    """Avisa o adversário de quem fez o último lance."""
+    opponent = (
+        game.black_player if player.id == game.white_player_id else game.white_player
+    )
+    ending = "deu xeque-mate" if won else "empatou a partida"
+    send_push(
+        opponent,
+        "Partida encerrada",
+        f"{_display_name(player)} jogou {san} e {ending}.",
+        {"type": "correspondence_end", "game_id": game.id},
+    )
 
 
 def _finish_game(game, outcome):

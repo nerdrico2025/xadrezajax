@@ -1,11 +1,9 @@
 """
-Envio de push via Expo — ponto ÚNICO de saída.
+Envio de push — ponto ÚNICO de saída: web app (`webpush.py`) e app antigo (Expo).
 
-Fase de FUNDAÇÃO: nada no produto chama `send_push` ainda. Existe para as
-fases seguintes (a partir do Modo Turno) terem um lugar só para mandar
-notificação, em vez de cada feature reimplementar a chamada à API da Expo —
-é o mesmo motivo de `check_achievements` ser um módulo próprio em vez de
-espalhado pelas views.
+Um lugar só para mandar notificação, em vez de cada feature reimplementar a
+chamada — é o mesmo motivo de `check_achievements` ser um módulo próprio em
+vez de espalhado pelas views.
 
 DISCIPLINA: `send_push` NUNCA levanta para o chamador. Falha de push não pode
 derrubar o fluxo que a originou (registrar um lance, por exemplo) — mesmo
@@ -17,6 +15,7 @@ import logging
 import requests
 from django.conf import settings
 
+from . import webpush
 from .models import DeviceToken
 
 logger = logging.getLogger(__name__)
@@ -40,6 +39,11 @@ def send_push(user, title, body, data=None):
     `data` vai no payload como está — cabe ao chamador mandar algo
     serializável em JSON.
     """
+    try:
+        webpush.send(user, title, body, data or {})
+    except Exception:
+        logger.warning("[push] falha ao agendar o Web Push", exc_info=True)
+
     tokens = list(DeviceToken.objects.filter(user=user).values_list("token", flat=True))
     if not tokens:
         return []

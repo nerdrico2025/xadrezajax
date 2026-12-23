@@ -50,6 +50,7 @@ from .views import (
     TeamView,
     TeamsView,
     TrainingTournamentView,
+    WebPushView,
     XpView,
 )
 
@@ -158,6 +159,7 @@ urlpatterns = [
     path("friends/requests/", PendingRequestsView.as_view(), name="friends-pending"),
     path("friends/<int:pk>/", FriendRequestActionView.as_view(), name="friends-action"),
     # Fundação de push (pré-requisito do Modo Turno) — ver DeviceTokenView.
+    path("web-push/", WebPushView.as_view(), name="web-push"),
     path("device-token/", DeviceTokenView.as_view(), name="device-token"),
     # Modo Turno (correspondência) — desafio/matchmaking/lance, REST puro,
     # sem depender do node-api/Redis (ver docstring de CorrespondenceGame).

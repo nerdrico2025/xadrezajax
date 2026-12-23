@@ -31,7 +31,7 @@ from .glicko2 import (
     Rating as GlickoRating,
     rate as glicko2_rate,
 )
-from . import arena, league, mistakes, swiss, teams
+from . import arena, league, mistakes, swiss, teams, webpush
 from . import tournament as training
 from . import xp
 from .achievements import check_achievements, serialize_new
@@ -49,6 +49,7 @@ from .models import (
     Team,
     TeamMembership,
     TrainingTournament,
+    WebPushSubscription,
     claim_llm_feedback,
     enqueue_analysis,
     get_or_create_profile,
@@ -57,6 +58,7 @@ from .models import (
     normalize_moves,
     normalize_termination,
 )
+from .push import send_push
 from .serializers import (
     ChessTokenObtainPairSerializer,
     ProfileSerializer,
@@ -2798,6 +2800,12 @@ class SendFriendRequestView(APIView):
         friendship = Friendship.objects.create(
             requester=request.user, receiver=target_user
         )
+        send_push(
+            target_user,
+            "Pedido de amizade",
+            f"{_display_name(get_or_create_profile(request.user))} quer ser seu amigo.",
+            {"type": "friends"},
+        )
         return Response(
             {"detail": "Pedido enviado.", "id": friendship.id},
             status=status.HTTP_201_CREATED,
@@ -2876,6 +2884,55 @@ class FriendRequestActionView(APIView):
             )
 
         friendship.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class WebPushView(APIView):
+    """
+    GET    /api/v1/auth/web-push/ → a chave para o navegador se inscrever.
+    POST   /api/v1/auth/web-push/ → liga os avisos neste aparelho. O corpo é a
+           inscrição do navegador: {endpoint, keys: {p256dh, auth}}.
+    DELETE /api/v1/auth/web-push/ {endpoint} → desliga.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({"public_key": webpush.public_key()})
+
+    def post(self, request):
+        endpoint = request.data.get("endpoint")
+        keys = request.data.get("keys")
+        if not isinstance(keys, dict):
+            keys = {}
+        fields = {
+            "endpoint": endpoint,
+            "p256dh": keys.get("p256dh"),
+            "auth": keys.get("auth"),
+        }
+        valid = all(
+            isinstance(value, str)
+            and 0 < len(value) <= WebPushSubscription._meta.get_field(name).max_length
+            for name, value in fields.items()
+        )
+        if not valid or not webpush.is_push_service(endpoint):
+            return Response(
+                {"detail": "Inscrição inválida."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        WebPushSubscription.objects.update_or_create(
+            endpoint=endpoint,
+            defaults={
+                "user": request.user,
+                "p256dh": fields["p256dh"],
+                "auth": fields["auth"],
+            },
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def delete(self, request):
+        request.user.web_push_subscriptions.filter(
+            endpoint=str(request.data.get("endpoint", ""))
+        ).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

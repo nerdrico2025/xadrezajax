@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Route, Routes } from "react-router";
 import { AppShell } from "@/components/AppShell";
 import { GameInvite } from "@/components/GameInvite";
+import { NotificationsBridge } from "@/components/NotificationsBridge";
 import { useAuth } from "@/context/AuthContext";
 import { OnlineGameProvider } from "@/context/OnlineGameContext";
 import { Club } from "@/screens/Club";
@@ -59,6 +60,7 @@ function OnboardedOnly() {
     <OnlineGameProvider key={user.id}>
       <Outlet />
       <GameInvite />
+      <NotificationsBridge />
     </OnlineGameProvider>
   );
 }
