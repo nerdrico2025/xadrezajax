@@ -1,12 +1,14 @@
 import { ArrowLeftIcon, GlobeHemisphereWestIcon } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { Sheet } from "@/components/Sheet";
 import { useAuth } from "@/context/AuthContext";
 import { useOnlineGame } from "@/context/OnlineGameContext";
 import { useRemote } from "@/hooks/useRemote";
+import { arenaPath } from "@/lib/arena";
 import { ONLINE_TIMES } from "@/lib/onlineGame";
 import { getJson, setJson } from "@/lib/storage";
+import { getArena } from "@/services/arena";
 import { getProfile, playerCard } from "@/services/player";
 import { OnlineMatch } from "./OnlineMatch";
 import { OnlineOver } from "./OnlineOver";
@@ -19,7 +21,16 @@ export function Online() {
   const { state, connect, leave, search, cancelSearch } = useOnlineGame();
   const { phase, game, stopped, online } = state;
   const profile = useRemote(getProfile);
-  const [seconds, setSeconds] = useState(() => getJson<number>(TIME_KEY) ?? 600);
+  const [preferred, setPreferred] = useState(() => getJson<number>(TIME_KEY) ?? 600);
+  // Numa arena, o tempo é o dela.
+  const [params] = useSearchParams();
+  const arenaId = game?.arenaId ?? (Number(params.get("arena")) || null);
+  const loadArena = useCallback(
+    () => (arenaId ? getArena(arenaId) : Promise.resolve(null)),
+    [arenaId]
+  );
+  const arena = useRemote(loadArena).data;
+  const seconds = arena?.time_control ?? preferred;
   const [limitSeen, setLimitSeen] = useState(false);
 
   useEffect(() => {
@@ -31,9 +42,13 @@ export function Online() {
 
   const start = () => {
     setLimitSeen(false);
-    setJson(TIME_KEY, seconds);
+    if (!arenaId) setJson(TIME_KEY, seconds);
     connect();
-    search({ ...playerCard(user!, profile.data, seconds), time_control: seconds });
+    search({
+      ...playerCard(user!, profile.data, seconds),
+      time_control: seconds,
+      ...(arenaId && { arena_id: arenaId }),
+    });
   };
 
   if (phase === "playing" && game) return <OnlineMatch game={game} />;
@@ -59,16 +74,17 @@ export function Online() {
   }
 
   const connecting = phase === "connecting";
+  const back = arenaId ? arenaPath(arenaId) : "/jogar";
   return (
     <main className="page page--full">
       <div className="page-head">
-        <Link className="icon-btn" to="/jogar" aria-label="Voltar">
+        <Link className="icon-btn" to={back} aria-label="Voltar">
           <ArrowLeftIcon size={22} />
         </Link>
-        <h1>Partida rápida</h1>
+        <h1>{arenaId ? (arena?.name ?? "Arena") : "Partida rápida"}</h1>
       </div>
 
-      {stopped?.code === "nobody" ? (
+      {stopped?.code === "nobody" && !arenaId ? (
         <section className="card stack" role="status">
           <h2>Ninguém apareceu agora</h2>
           <p className="muted">Tente de novo daqui a pouco ou jogue contra a IA.</p>
@@ -80,35 +96,42 @@ export function Online() {
         stopped &&
         stopped.code !== "daily_limit_reached" && (
           <p className="error" role="alert">
-            {stopped.message}
+            {stopped.message || "A arena terminou."}
           </p>
         )
       )}
 
-      <section className="stack">
-        <h2>Tempo por jogador</h2>
-        <div className="choices">
-          {ONLINE_TIMES.map((time) => (
-            <button
-              key={time}
-              type="button"
-              className="choice"
-              aria-pressed={seconds === time}
-              onClick={() => setSeconds(time)}
-            >
-              {time / 60} min
-            </button>
-          ))}
-        </div>
-        <p className="small muted">
-          Se já houver alguém esperando, vale o tempo que essa pessoa escolheu.
+      {arenaId && (
+        <p className="muted">
+          Você joga com quem estiver na arena, com {seconds / 60} min por jogador. Vale rating.
         </p>
-      </section>
+      )}
+      {!arenaId && (
+        <section className="stack">
+          <h2>Tempo por jogador</h2>
+          <div className="choices">
+            {ONLINE_TIMES.map((time) => (
+              <button
+                key={time}
+                type="button"
+                className="choice"
+                aria-pressed={seconds === time}
+                onClick={() => setPreferred(time)}
+              >
+                {time / 60} min
+              </button>
+            ))}
+          </div>
+          <p className="small muted">
+            Se já houver alguém esperando, vale o tempo que essa pessoa escolheu.
+          </p>
+        </section>
+      )}
 
       <button
         type="button"
         className="btn btn--accent online-start"
-        disabled={connecting}
+        disabled={connecting || (arenaId !== null && !arena)}
         onClick={start}
       >
         {connecting ? "Conectando…" : "Procurar adversário"}

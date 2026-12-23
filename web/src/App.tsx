@@ -26,6 +26,8 @@ import { NewCorrespondence } from "@/screens/correspondence/NewCorrespondence";
 import { DailyPuzzle } from "@/screens/puzzles/DailyPuzzle";
 import { Mistakes } from "@/screens/puzzles/Mistakes";
 import { PuzzleTraining } from "@/screens/puzzles/PuzzleTraining";
+import { ArenaPage } from "@/screens/arena/ArenaPage";
+import { Arenas } from "@/screens/arena/Arenas";
 import { GameReview } from "@/screens/review/GameReview";
 import { History } from "@/screens/review/History";
 import { LegendPage } from "@/screens/legends/LegendPage";
@@ -78,6 +80,8 @@ export function App() {
             <Route path="/perfil" element={<Profile />} />
           </Route>
           <Route path="/meta" element={<Goal />} />
+          <Route path="/clube/arenas" element={<Arenas />} />
+          <Route path="/clube/arenas/:id" element={<ArenaPage />} />
           <Route path="/clube/torneio" element={<TournamentPage />} />
           <Route path="/clube/amigos" element={<Friends />} />
           <Route path="/perfil/partidas" element={<History />} />

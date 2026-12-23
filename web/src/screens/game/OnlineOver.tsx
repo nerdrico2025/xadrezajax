@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import king from "@/assets/characters/rei_festa.webp";
 import { XpGain } from "@/components/XpGain";
 import { Avatar } from "@/components/Avatar";
+import { arenaPath } from "@/lib/arena";
 import { END_REASONS, END_TITLES, playerName } from "@/lib/onlineGame";
 import type { OnlineGame, OnlineResult } from "@/lib/onlineGame";
 import { ownAvatar } from "@/services/player";
@@ -57,8 +58,13 @@ export function OnlineOver({ game, result, onPlayAgain }: OnlineOverProps) {
 
       <div className="spacer" />
       <button type="button" className="btn btn--accent" onClick={onPlayAgain}>
-        Jogar de novo
+        {game.arenaId ? "Próxima partida" : "Jogar de novo"}
       </button>
+      {game.arenaId && (
+        <Link className="btn btn--ghost" to={arenaPath(game.arenaId)}>
+          Classificação
+        </Link>
+      )}
       {rating?.publicId && game.moves.length > 0 && (
         <Link className="btn btn--ghost" to={`/partidas/${rating.publicId}`}>
           Ver análise

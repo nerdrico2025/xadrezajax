@@ -1,4 +1,4 @@
-import { HandshakeIcon, TrophyIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { HandshakeIcon, LightningIcon, TrophyIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { Link } from "react-router";
 import { ComingSoon } from "@/components/ComingSoon";
 import { Avatar } from "@/components/Avatar";
@@ -17,6 +17,15 @@ export function Club() {
     <div className="page rise">
       <h1>Clube</h1>
       <FriendsCard />
+      <Link className="card row card-link" to="/clube/arenas">
+        <span className="icon-box icon-box--accent">
+          <LightningIcon size={28} weight="duotone" />
+        </span>
+        <span className="grow">
+          <strong>Arenas</strong>
+          <span className="small muted">Toda quarta e todo sábado, ao vivo entre os membros</span>
+        </span>
+      </Link>
       <Link className="card row card-link" to="/clube/torneio">
         <span className="icon-box icon-box--accent">
           <TrophyIcon size={28} weight="duotone" />
@@ -51,12 +60,7 @@ export function Club() {
           </ol>
         )}
       </section>
-      <ComingSoon
-        items={[
-          { label: "Torneios do clube", Icon: TrophyIcon },
-          { label: "Equipes", Icon: UsersThreeIcon },
-        ]}
-      />
+      <ComingSoon items={[{ label: "Equipes", Icon: UsersThreeIcon }]} />
     </div>
   );
 }

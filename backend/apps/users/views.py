@@ -10,6 +10,7 @@ from django.core.cache import cache
 from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_datetime
 from django_redis import get_redis_connection
 from google.auth.transport import requests as google_requests
@@ -30,12 +31,14 @@ from .glicko2 import (
     Rating as GlickoRating,
     rate as glicko2_rate,
 )
-from . import mistakes
+from . import arena, mistakes
 from . import tournament as training
 from . import xp
 from .achievements import check_achievements, serialize_new
 from .models import (
     AchievementDefinition,
+    Arena,
+    ArenaEntry,
     CorrespondenceGame,
     CorrespondenceQueueEntry,
     Game,
@@ -669,6 +672,11 @@ class GameResultView(APIView):
                 "time_control": _time_control_seconds(request.data),
                 **_game_payload_fields(request.data),
             }
+            arena_id = request.data.get("arena_id")
+            if arena_id:
+                game_defaults["arena"] = arena.of_game(
+                    arena_id, white_profile.user, black_profile.user
+                )
             if external_id:
                 game, created = Game.objects.get_or_create(
                     external_id=external_id, defaults=game_defaults
@@ -2186,6 +2194,152 @@ class GameHistoryView(APIView):
             for g in qs[offset : offset + limit]
         ]
         return Response(data)
+
+
+def _arena_payload(item):
+    return {
+        "id": item.id,
+        "name": item.name,
+        "starts_at": item.starts_at,
+        "ends_at": item.ends_at,
+        "time_control": item.time_control,
+    }
+
+
+class ArenasView(APIView):
+    """GET /api/v1/auth/arenas/ → as próximas arenas e as últimas encerradas."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        arena.ensure_upcoming()
+        upcoming, past = arena.visible()
+        joined = set(request.user.arena_entries.values_list("arena_id", flat=True))
+        return Response(
+            {
+                "upcoming": [
+                    {
+                        **_arena_payload(item),
+                        "players": item.players,
+                        "joined": item.id in joined,
+                    }
+                    for item in upcoming
+                ],
+                "past": [
+                    {
+                        **_arena_payload(item),
+                        "champions": [
+                            _arena_player(request, row["user"])
+                            for row in arena.standings(item)
+                            if row["rank"] == 1
+                        ],
+                    }
+                    for item in past
+                ],
+            }
+        )
+
+
+def _arena_player(request, user):
+    profile = get_or_create_profile(user)
+    return {
+        "user_id": user.id,
+        "name": _display_name(profile),
+        "avatar": _friend_avatar_url(request, profile),
+    }
+
+
+class ArenaView(APIView):
+    """
+    GET  /api/v1/auth/arenas/<id>/ → a arena e a classificação.
+    POST /api/v1/auth/arenas/<id>/ → inscrição, até o fim da arena. Só Premium.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _respond(self, request, item):
+        table = arena.standings(item)
+        return Response(
+            {
+                **_arena_payload(item),
+                "requires_premium": not _has_paid_access(request.user),
+                "joined": any(row["user"] == request.user for row in table),
+                "standings": [
+                    {
+                        **_arena_player(request, row["user"]),
+                        "rank": row["rank"],
+                        "points": row["points"],
+                        "games": row["games"],
+                    }
+                    for row in table
+                ],
+            }
+        )
+
+    def get(self, request, pk):
+        return self._respond(request, get_object_or_404(Arena, pk=pk))
+
+    def post(self, request, pk):
+        item = get_object_or_404(Arena, pk=pk)
+        if not _has_paid_access(request.user):
+            return Response(
+                {
+                    "detail": "As arenas são do plano Premium.",
+                    "code": "arena_requires_premium",
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if item.ends_at <= timezone.now():
+            return Response(
+                {"detail": "Esta arena já terminou."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        ArenaEntry.objects.get_or_create(arena=item, user=request.user)
+        return self._respond(request, item)
+
+
+class InternalArenaAccessView(APIView):
+    """
+    GET /api/v1/auth/internal/arena-access/?arena_id=N&user_id=M
+    O node-api confere, antes da fila, se o jogador pode jogar na arena agora.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = []
+
+    def get(self, request):
+        if not _internal_secret_ok(request):
+            return Response(
+                {"detail": "Não autorizado."}, status=status.HTTP_403_FORBIDDEN
+            )
+        try:
+            entry = (
+                ArenaEntry.objects.filter(
+                    arena_id=int(request.query_params.get("arena_id", "")),
+                    user_id=int(request.query_params.get("user_id", "")),
+                )
+                .select_related("arena")
+                .first()
+            )
+        except ValueError:
+            entry = None
+        detail = None
+        if entry is None:
+            detail = "Inscreva-se na arena primeiro."
+        elif entry.arena.starts_at > timezone.now():
+            detail = "A arena ainda não começou."
+        elif entry.arena.ends_at <= timezone.now():
+            detail = "A arena já terminou."
+        if detail:
+            return Response({"can_play": False, "detail": detail})
+        return Response(
+            {
+                "can_play": True,
+                "time_control": entry.arena.time_control,
+                "ends_at_ms": int(entry.arena.ends_at.timestamp() * 1000),
+            }
+        )
 
 
 class LeaderboardView(APIView):
