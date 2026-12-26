@@ -8,8 +8,8 @@ category: primeiros-passos
 date: 2026-12-26
 pillar: true
 fromClub: false
-coverFen: "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
-coverSquares: ["e4", "e5"]
+coverFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+coverSquares: ["d1", "d8"]
 tags: ["regras do xadrez", "iniciantes", "como jogar xadrez", "movimento das peças", "xeque-mate"]
 faq:
   - q: "Como jogar xadrez para iniciantes?"
@@ -63,7 +63,7 @@ Repare que as damas ficam frente a frente na coluna d e os reis frente a frente 
 
 ## Como cada peça se move?
 
-Todas as peças, menos o cavalo, andam em linha e não podem pular por cima de outras peças. Uma peça pode ir para uma casa vazia ou para uma casa ocupada por uma peça do adversário, capturando essa peça. Nunca pode parar numa casa ocupada por uma peça da mesma cor. Cada peça ganha um guia só para ela aqui no blog. Abaixo está o essencial de cada uma.
+Todas as peças, menos o cavalo, andam em linha e não podem pular por cima de outras peças. Uma peça pode ir para uma casa vazia ou para uma casa ocupada por uma peça do adversário, capturando essa peça. Nunca pode parar numa casa ocupada por uma peça da mesma cor. O guia [Como cada peça se move](/blog/como-as-pecas-se-movem) mostra cada uma com mais detalhes. Abaixo está o essencial de cada uma.
 
 ### Torre
 
@@ -172,7 +172,7 @@ Esse mate de dama e rei contra o rei sozinho é um dos primeiros que todo jogado
 
 ## Quais são as regras especiais do xadrez?
 
-São 3 regras que confundem quem está começando: o roque, a captura en passant e a promoção. Todas aparecem em partidas reais, então vale conhecer cada detalhe. Elas também terão um guia próprio no blog.
+São 3 regras que confundem quem está começando: o roque, a captura en passant e a promoção. Todas aparecem em partidas reais, então vale conhecer cada detalhe. Elas têm um guia próprio: [Roque, en passant e promoção](/blog/roque-en-passant-promocao).
 
 ### Roque
 

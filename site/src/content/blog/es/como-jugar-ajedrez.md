@@ -8,8 +8,8 @@ category: primeiros-passos
 date: 2026-12-26
 pillar: true
 fromClub: false
-coverFen: "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
-coverSquares: ["e4", "e5"]
+coverFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+coverSquares: ["d1", "d8"]
 tags: ["reglas del ajedrez", "principiantes", "cómo jugar ajedrez", "movimiento de las piezas", "jaque mate"]
 faq:
   - q: "¿Cómo se juega al ajedrez para principiantes?"
@@ -63,7 +63,7 @@ Fíjate en que las damas quedan frente a frente en la columna d y los reyes fren
 
 ## ¿Cómo se mueve cada pieza de ajedrez?
 
-Todas las piezas, menos el caballo, se mueven en línea y no pueden saltar sobre otras piezas. Una pieza puede ir a una casilla vacía o a una casilla ocupada por una pieza rival, y en ese caso la captura. Nunca puede terminar en una casilla ocupada por una pieza de su mismo color. Cada pieza tendrá una guía propia en este blog. Aquí va lo esencial de cada una.
+Todas las piezas, menos el caballo, se mueven en línea y no pueden saltar sobre otras piezas. Una pieza puede ir a una casilla vacía o a una casilla ocupada por una pieza rival, y en ese caso la captura. Nunca puede terminar en una casilla ocupada por una pieza de su mismo color. La guía [Cómo se mueve cada pieza](/es/blog/como-se-mueven-las-piezas) muestra cada una con más detalle. Aquí va lo esencial de cada una.
 
 ### Torre
 
@@ -172,7 +172,7 @@ Este mate de rey y dama contra rey solo es uno de los primeros que todo jugador 
 
 ## ¿Cuáles son las reglas especiales del ajedrez?
 
-Son 3 reglas que confunden a casi todos los que empiezan: el enroque, la captura al paso y la coronación. Todas aparecen en partidas reales, así que conviene conocer cada detalle. Cada una tendrá también su propia guía en el blog.
+Son 3 reglas que confunden a casi todos los que empiezan: el enroque, la captura al paso y la coronación. Todas aparecen en partidas reales, así que conviene conocer cada detalle. Tienen su propia guía: [Enroque, captura al paso y coronación](/es/blog/enroque-al-paso-coronacion).
 
 ### Enroque
 

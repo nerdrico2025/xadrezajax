@@ -198,7 +198,7 @@ Una buena apertura para empezar sigue los principios, lleva a planes fáciles de
 
 La Siciliana es una de las respuestas más jugadas contra 1.e4, pero tiene mucha teoría y posiciones muy agudas. Para un principiante suele dar más trabajo que resultados. La Francesa es sólida, pero el alfil de c8 queda encerrado detrás del peón de e6, y liberarlo exige un plan claro.
 
-La Apertura Italiana, la Siciliana, el Gambito de Dama y la Caro-Kann van a tener sus propias guías en este blog, con las líneas principales y los planes de cada una.
+La [Apertura Italiana](/es/blog/apertura-italiana) ya tiene su propia guía, y la Siciliana, el Gambito de Dama y la Caro-Kann van a tener las suyas en este blog, con las líneas principales y los planes de cada una.
 
 ## ¿Qué apertura jugar con blancas?
 

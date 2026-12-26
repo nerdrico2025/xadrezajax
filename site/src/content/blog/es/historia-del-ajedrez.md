@@ -258,6 +258,6 @@ Un buen plan es este:
 3. **Después estudia un campeón a la vez.** Elige 5 partidas de cada uno y anota lo que se repite en su estilo.
 4. **Juega las posiciones.** Arma en el tablero un momento clave y juégalo contra un amigo o una computadora.
 
-La Inmortal, la partida de la Ópera, los campeones mundiales uno por uno y la carrera de Mecking tendrán cada uno su propia guía en este blog, con las partidas comentadas jugada por jugada.
+La [Partida Inmortal](/es/blog/partida-inmortal) ya tiene una guía comentada jugada por jugada, y la partida de la Ópera, los campeones mundiales uno por uno y la carrera de Mecking tendrán la suya en este blog.
 
 Si quieres practicar con los grandes nombres, la app del Clube de Xadrez AJAX, en [app.ajaxclube.com.br](https://app.ajaxclube.com.br), tiene lecciones con las leyendas Morphy, Capablanca, Alekhine, Tal, Botvinnik, Fischer, Menchik y Petrosian, además del problema del día y el análisis de tus partidas.

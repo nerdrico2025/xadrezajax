@@ -198,7 +198,7 @@ A good beginner opening follows the principles, leads to plans that are easy to 
 
 The Sicilian is one of the most popular answers to 1.e4, but it carries a lot of theory and very sharp positions. For a beginner it usually brings more work than results. The French is solid, but the c8 bishop is shut in behind the e6 pawn, and freeing it takes a clear plan.
 
-The Italian Game, the Sicilian, the Queen's Gambit and the Caro-Kann will each get their own guide on this blog, with the main lines and plans for each.
+The [Italian Game](/en/blog/italian-game) already has its own guide, and the Sicilian, the Queen's Gambit and the Caro-Kann will each get one on this blog, with the main lines and plans for each.
 
 ## Which opening should you play with White?
 

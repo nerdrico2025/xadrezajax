@@ -62,7 +62,7 @@ squares: c6
 caption: O bispo em b5 crava o cavalo em c6 contra o rei em e8. O cavalo não tem nenhum lance legal.
 ```
 
-Quando atrás da peça cravada está a dama ou uma torre, a cravada é relativa. A peça pode até sair, mas aí você captura a peça maior. A cravada vai ganhar um guia próprio aqui no blog, junto com o espeto, porque os 2 temas têm muitos detalhes.
+Quando atrás da peça cravada está a dama ou uma torre, a cravada é relativa. A peça pode até sair, mas aí você captura a peça maior. A cravada tem um guia próprio, junto com o espeto: [Cravada e espeto](/blog/cravada-e-espeto).
 
 ### Problema: as brancas jogam e ganham
 

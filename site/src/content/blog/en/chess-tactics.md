@@ -62,7 +62,7 @@ squares: c6
 caption: The bishop on b5 pins the knight on c6 to the king on e8. The knight has no legal move.
 ```
 
-When the piece behind is the queen or a rook, it is a relative pin. The pinned piece may move, but then you take the bigger piece behind it. Pins will get their own guide on this blog, together with skewers, because both themes have a lot of detail.
+When the piece behind is the queen or a rook, it is a relative pin. The pinned piece may move, but then you take the bigger piece behind it. Pins have their own guide, together with skewers: [Pin and skewer](/en/blog/pin-and-skewer).
 
 ### Puzzle: White to play and win
 

@@ -62,7 +62,7 @@ squares: c6
 caption: El alfil en b5 clava el caballo de c6 contra el rey en e8. El caballo no tiene ninguna jugada legal.
 ```
 
-Cuando detrás de la pieza clavada está la dama o una torre, la clavada es relativa. La pieza puede moverse, pero entonces capturas la pieza mayor. La clavada tendrá su propia guía en este blog, junto con el pincho, porque los 2 temas tienen muchos detalles.
+Cuando detrás de la pieza clavada está la dama o una torre, la clavada es relativa. La pieza puede moverse, pero entonces capturas la pieza mayor. La clavada tiene su propia guía, junto con el pincho: [Clavada y pincho](/es/blog/clavada-y-pincho).
 
 ### Problema: juegan las blancas y ganan
 
