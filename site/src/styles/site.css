@@ -173,3 +173,6 @@ p { margin: 0 0 1em; }
 .author-box img { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; }
 .author-box p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
 .page-prose { max-width: var(--read); margin: 40px auto 0; }
+
+/* Retratos das lendas dentro dos posts */
+.prose p > img:only-child { display: block; width: 160px; height: 160px; border-radius: 50%; object-fit: cover; margin: 8px auto 4px; border: 3px solid #C9A84C; }

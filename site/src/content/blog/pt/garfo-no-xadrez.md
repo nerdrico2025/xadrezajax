@@ -116,4 +116,4 @@ Repare na receita: o rei preto e a dama estavam no alcance da mesma casa, f7, e 
 
 O garfo é um padrão de reconhecimento: quanto mais posições você vê, mais rápido enxerga. Resolver alguns problemas de garfo por dia rende mais do que uma sessão longa por semana. No app AJAX, o problema do dia e a trilha de táticas trazem posições como essas, e a análise das suas partidas mostra os garfos que você deu, os que levou e os que deixou passar.
 
-O garfo é um dos 10 padrões do guia Táticas de xadrez: os 10 padrões que mais decidem partidas, que mostra cada um com exemplo e problema.
+O garfo é um dos 10 padrões do guia [Táticas de xadrez: os 10 padrões que mais decidem partidas](/blog/taticas-de-xadrez), que mostra cada um com exemplo e problema.

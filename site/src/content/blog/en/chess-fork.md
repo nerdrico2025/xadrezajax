@@ -116,4 +116,4 @@ Notice the recipe: Black's king and queen were both in reach of the same square,
 
 The fork is a pattern you learn to recognize: the more positions you see, the faster you spot it. Solving a few fork puzzles every day pays off more than one long session a week. In the AJAX app, the daily puzzle and the tactics path bring positions like these, and the review of your own games shows the forks you played, the ones you walked into and the ones you missed.
 
-The fork is one of the 10 patterns in the guide Chess tactics: the 10 patterns that decide most games, which shows each one with an example and a puzzle.
+The fork is one of the 10 patterns in the guide [Chess tactics: the 10 patterns that decide most games](/en/blog/chess-tactics), which shows each one with an example and a puzzle.
