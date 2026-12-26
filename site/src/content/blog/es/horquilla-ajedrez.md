@@ -116,4 +116,4 @@ Fíjate en la receta: el rey y la dama negros estaban al alcance de la misma cas
 
 La horquilla es un patrón de reconocimiento: cuantas más posiciones ves, más rápido la encuentras. Resolver unos pocos problemas de horquilla cada día rinde más que una sesión larga por semana. En la app AJAX, el problema del día y el camino de táctica traen posiciones como estas, y el análisis de tus partidas muestra las horquillas que hiciste, las que recibiste y las que dejaste pasar.
 
-La horquilla es uno de los 10 patrones de la guía Táctica de ajedrez: los 10 patrones que más deciden partidas, que muestra cada uno con un ejemplo y un problema.
+La horquilla es uno de los 10 patrones de la guía [Tácticas de ajedrez: los 10 patrones que más deciden partidas](/es/blog/tacticas-de-ajedrez), que muestra cada uno con un ejemplo y un problema.
