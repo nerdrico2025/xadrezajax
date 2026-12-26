@@ -1,0 +1,218 @@
+---
+import { diagramaSVG } from '../lib/diagrama.mjs';
+import { T, APP_URL, YOUTUBE_URL, PAGES, CATEGORIES, categoryPath, type Lang } from '../lib/i18n';
+import PostCard from './PostCard.astro';
+
+interface Props { lang: Lang; featured: any[] }
+const { lang, featured } = Astro.props;
+const t = T[lang];
+
+const C = {
+  pt: {
+    eyebrow: 'Clube de xadrez online',
+    h1: 'O seu clube de xadrez, no bolso.',
+    lead: 'Jogue partidas ao vivo, resolva o problema do dia e receba a análise das suas partidas em português, com a experiência de um clube que ensina xadrez desde 2000.',
+    cta2: 'Ler o blog',
+    badge: '<b>Problema do dia:</b> as brancas jogam e ganham material. Você vê o lance?',
+    boardCaption: 'Problema do dia no app AJAX',
+    appTitle: 'Tudo o que você precisa para evoluir',
+    appIntro: 'O app junta jogo, treino e comunidade num lugar só, do primeiro lance ao primeiro torneio.',
+    features: [
+      ['Jogue ao vivo ou contra a IA', 'Partidas online com outros jogadores, por correspondência ou contra a IA no nível que você escolher.'],
+      ['Análise em português', 'Depois de cada partida, o app mostra onde a partida virou e explica o erro como um professor faria.'],
+      ['Problema do dia e treino', 'Um problema novo por dia, a trilha guiada por temas e os seus próprios erros transformados em exercícios.'],
+      ['Aprenda com as lendas', 'Lições e partidas contra os estilos de Morphy, Capablanca, Tal e Petrosian.'],
+      ['Liga, equipes e torneios', 'Dispute a liga do clube, entre numa equipe e jogue arenas e torneios com rating.'],
+      ['Amigos e clube', 'Desafie amigos, acompanhe a sua evolução no gráfico de rating e ganhe conquistas.'],
+    ],
+    histEyebrow: 'Desde 2000',
+    histTitle: 'Mais de 2 décadas ensinando xadrez',
+    histText: 'O Clube de Xadrez AJAX foi fundado em 2000 por Rafael Cruz. Foram mais de 20 anos ensinando crianças, jovens e adultos e organizando competições. Hoje o clube é 100% online, e o app leva esse jeito de ensinar para qualquer pessoa, em qualquer lugar.',
+    histLink: 'Conheça a história do clube',
+    videoTitle: 'No canal do clube',
+    videoText: 'Problemas, dicas e partidas comentadas no YouTube do Clube de Xadrez AJAX.',
+    videoBtn: 'Ver o canal',
+    blogTitle: 'Do blog',
+    blogIntro: 'Guias escritos para quem está começando, para quem treina e para pais e professores.',
+    faqTitle: 'Perguntas frequentes',
+    faq: [
+      ['O app é grátis?', 'Sim, dá para jogar, resolver o problema do dia e começar a trilha de graça. O Premium libera mais lições, mais temas da trilha e recursos extras de treino.'],
+      ['Preciso saber jogar para começar?', 'Não. O app e o blog têm um caminho para quem nunca jogou, das regras à primeira partida.'],
+      ['Funciona no celular?', 'Sim. O app abre no navegador do celular e do computador e pode ser adicionado à tela inicial do celular.'],
+      ['Crianças podem usar?', 'Sim, com o acompanhamento de um adulto. O blog tem uma seção inteira para pais e professores.'],
+    ],
+    finalTitle: 'Pronto para a próxima partida?',
+    finalText: 'Entre no clube e jogue a primeira partida em menos de 1 minuto.',
+  },
+  en: {
+    eyebrow: 'Online chess club',
+    h1: 'Your chess club, in your pocket.',
+    lead: 'Play live games, solve the daily puzzle and get a review of every game you play, backed by a club that has been teaching chess since 2000.',
+    cta2: 'Read the blog',
+    badge: '<b>Daily puzzle:</b> White to play and win material. Can you find the move?',
+    boardCaption: 'Daily puzzle in the AJAX app',
+    appTitle: 'Everything you need to improve',
+    appIntro: 'The app brings playing, training and community together, from your first move to your first tournament.',
+    features: [
+      ['Play live or against the AI', 'Online games against other players, correspondence games, or the AI at the level you choose.'],
+      ['Game review', 'After every game, the app shows where the game turned and explains the mistake the way a coach would.'],
+      ['Daily puzzle and training', 'A new puzzle every day, a guided path by theme, and your own mistakes turned into exercises.'],
+      ['Learn from the legends', 'Lessons and games against the styles of Morphy, Capablanca, Tal and Petrosian.'],
+      ['League, teams and tournaments', 'Compete in the club league, join a team and play rated arenas and tournaments.'],
+      ['Friends and club', 'Challenge friends, follow your progress on the rating chart and earn achievements.'],
+    ],
+    histEyebrow: 'Since 2000',
+    histTitle: 'More than 2 decades teaching chess',
+    histText: 'Clube de Xadrez AJAX was founded in 2000 by Rafael Cruz. That meant more than 20 years of teaching children, teenagers and adults and running competitions. Today the club is 100% online, and the app brings that way of teaching to anyone, anywhere.',
+    histLink: 'Read the club’s story',
+    videoTitle: 'On the club’s channel',
+    videoText: 'Puzzles, tips and annotated games on the Clube de Xadrez AJAX YouTube channel.',
+    videoBtn: 'Visit the channel',
+    blogTitle: 'From the blog',
+    blogIntro: 'Guides for beginners, for players who train, and for parents and teachers.',
+    faqTitle: 'Frequently asked questions',
+    faq: [
+      ['Is the app free?', 'Yes, you can play, solve the daily puzzle and start the guided path for free. Premium unlocks more lessons, more themes in the guided path and extra training features.'],
+      ['Do I need to know how to play?', 'No. The app and the blog have a path for complete beginners, from the rules to the first game.'],
+      ['Does it work on my phone?', 'Yes. The app runs in the browser on phones and computers and can be added to your phone’s home screen.'],
+      ['Can children use it?', 'Yes, with an adult nearby. The blog has a whole section for parents and teachers.'],
+    ],
+    finalTitle: 'Ready for your next game?',
+    finalText: 'Join the club and play your first game in under 1 minute.',
+  },
+  es: {
+    eyebrow: 'Club de ajedrez online',
+    h1: 'Tu club de ajedrez, en el bolsillo.',
+    lead: 'Juega partidas en vivo, resuelve el problema del día y recibe el análisis de tus partidas, con la experiencia de un club que enseña ajedrez desde el año 2000.',
+    cta2: 'Leer el blog',
+    badge: '<b>Problema del día:</b> juegan las blancas y ganan material. ¿Ves la jugada?',
+    boardCaption: 'Problema del día en la app AJAX',
+    appTitle: 'Todo lo que necesitas para mejorar',
+    appIntro: 'La app reúne juego, entrenamiento y comunidad, desde tu primera jugada hasta tu primer torneo.',
+    features: [
+      ['Juega en vivo o contra la IA', 'Partidas online contra otros jugadores, por correspondencia o contra la IA en el nivel que elijas.'],
+      ['Análisis de tus partidas', 'Después de cada partida, la app muestra dónde cambió el juego y explica el error como lo haría un profesor.'],
+      ['Problema del día y entrenamiento', 'Un problema nuevo cada día, un camino guiado por temas y tus propios errores convertidos en ejercicios.'],
+      ['Aprende de las leyendas', 'Lecciones y partidas contra los estilos de Morphy, Capablanca, Tal y Petrosian.'],
+      ['Liga, equipos y torneos', 'Compite en la liga del club, únete a un equipo y juega arenas y torneos con rating.'],
+      ['Amigos y club', 'Desafía a tus amigos, sigue tu progreso en el gráfico de rating y gana logros.'],
+    ],
+    histEyebrow: 'Desde el año 2000',
+    histTitle: 'Más de 2 décadas enseñando ajedrez',
+    histText: 'El Clube de Xadrez AJAX fue fundado en el año 2000 por Rafael Cruz. Fueron más de 20 años enseñando a niños, jóvenes y adultos y organizando competiciones. Hoy el club es 100% online, y la app lleva esa forma de enseñar a cualquier persona, en cualquier lugar.',
+    histLink: 'Conoce la historia del club',
+    videoTitle: 'En el canal del club',
+    videoText: 'Problemas, consejos y partidas comentadas en el canal de YouTube del Clube de Xadrez AJAX.',
+    videoBtn: 'Ver el canal',
+    blogTitle: 'Del blog',
+    blogIntro: 'Guías para principiantes, para quien entrena y para padres y docentes.',
+    faqTitle: 'Preguntas frecuentes',
+    faq: [
+      ['¿La app es gratis?', 'Sí, puedes jugar, resolver el problema del día y empezar el camino guiado gratis. Premium desbloquea más lecciones, más temas del camino guiado y funciones extra de entrenamiento.'],
+      ['¿Tengo que saber jugar?', 'No. La app y el blog tienen un camino para quien nunca jugó, desde las reglas hasta la primera partida.'],
+      ['¿Funciona en el móvil?', 'Sí. La app abre en el navegador del móvil y del ordenador y se puede añadir a la pantalla de inicio del móvil.'],
+      ['¿La pueden usar los niños?', 'Sí, con la compañía de un adulto. El blog tiene una sección entera para padres y docentes.'],
+    ],
+    finalTitle: '¿Listo para la próxima partida?',
+    finalText: 'Entra en el club y juega tu primera partida en menos de 1 minuto.',
+  },
+}[lang];
+
+const icons = [
+  '<path d="M6 20h12M8 16h8l1-9-3 2-2-4-2 4-3-2z"/>',
+  '<path d="M4 19h16M7 15l3-4 3 2 4-6"/>',
+  '<path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2"/>',
+  '<circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/>',
+  '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 3m10-3h3a3 3 0 0 1-3 3"/>',
+  '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5m1-4.6c2.3.2 4 1.7 4.6 4.6"/>',
+];
+const board = diagramaSVG({ fen: '3q3k/6pp/8/4N3/8/8/5PPP/6K1 w - - 0 1', squares: ['e5'], caption: C.boardCaption });
+const faqLd = {
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: C.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+};
+---
+<script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">{C.eyebrow}</span>
+      <h1>{C.h1}</h1>
+      <p class="lead">{C.lead}</p>
+      <div class="ctas">
+        <a class="btn btn-gold" href={APP_URL}>{t.nav.play}</a>
+        <a class="btn btn-line" href={PAGES.blog[lang]}>{C.cta2}</a>
+      </div>
+    </div>
+    <div class="hero-board">
+      <Fragment set:html={board} />
+      <div class="badge" set:html={C.badge} />
+    </div>
+  </div>
+</section>
+
+<section class="section" id="app">
+  <div class="wrap">
+    <div class="intro"><h2>{C.appTitle}</h2><p>{C.appIntro}</p></div>
+    <div class="grid g3">
+      {C.features.map(([h, p], i) => (
+        <div class="card">
+          <div class={`icon ${i % 3 === 1 ? 'gold' : ''}`}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icons[i]} />
+          </div>
+          <h3>{h}</h3>
+          <p>{p}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<section class="section history">
+  <div class="wrap">
+    <div>
+      <div class="num">2000</div>
+      <p style="color:var(--gold);font:700 13px/1 var(--font-head);letter-spacing:.16em;text-transform:uppercase;margin-top:10px">{C.histEyebrow}</p>
+    </div>
+    <div>
+      <h2>{C.histTitle}</h2>
+      <p>{C.histText}</p>
+      <a class="btn btn-light" href={PAGES.about[lang]}>{C.histLink}</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="intro"><h2>{C.blogTitle}</h2><p>{C.blogIntro}</p></div>
+    <div class="posts">
+      {featured.map((p) => <PostCard post={p} lang={lang} />)}
+    </div>
+    <ul class="chips" style="margin-top:28px">
+      {Object.keys(CATEGORIES).map((k) => <li><a href={categoryPath(k as any, lang)}>{(CATEGORIES as any)[k].name[lang]}</a></li>)}
+    </ul>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="wrap grid g2" style="align-items:center">
+    <div>
+      <h2>{C.videoTitle}</h2>
+      <p style="color:var(--muted)">{C.videoText}</p>
+      <a class="btn btn-line" href={YOUTUBE_URL}>{C.videoBtn}</a>
+    </div>
+    <div class="faq">
+      <h2>{C.faqTitle}</h2>
+      {C.faq.map(([q, a]) => (<details><summary>{q}</summary><p>{a}</p></details>))}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="final-cta">
+      <div><h2>{C.finalTitle}</h2><p>{C.finalText}</p></div>
+      <a class="btn btn-gold" href={APP_URL}>{t.nav.play}</a>
+    </div>
+  </div>
+</section>

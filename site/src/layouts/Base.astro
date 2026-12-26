@@ -1,0 +1,127 @@
+---
+import '../styles/site.css';
+import { T, PAGES, HREFLANG, OG_LOCALE, LANGS, LANG_NAME, SITE_URL, APP_URL, YOUTUBE_URL, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  path: string;
+  alternates?: Partial<Record<Lang, string>>;
+  image?: string;
+  type?: 'website' | 'article';
+  jsonLd?: object[];
+}
+const { lang, title, description, path, alternates = {}, image = '/img/og-padrao.png', type = 'website', jsonLd = [] } = Astro.props;
+const t = T[lang];
+const preview = import.meta.env.SITE_PREVIEW === '1' || process.env.SITE_PREVIEW === '1';
+const canonical = SITE_URL + path;
+const imageUrl = image.startsWith('http') ? image : SITE_URL + image;
+const fullTitle = path === PAGES.home[lang] ? `${t.siteName}: ${t.tagline}` : `${title} | ${t.siteName}`;
+const org = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': `${SITE_URL}/#org`,
+  name: 'Clube de Xadrez AJAX',
+  url: SITE_URL,
+  logo: `${SITE_URL}/img/logo-ajax.png`,
+  foundingDate: '2000',
+  founder: { '@type': 'Person', name: 'Rafael Cruz', url: `${SITE_URL}${PAGES.author.pt}` },
+  sameAs: [YOUTUBE_URL],
+};
+const ld = [org, ...jsonLd];
+---
+<!doctype html>
+<html lang={HREFLANG[lang]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {preview && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={canonical} />
+    {LANGS.filter((l) => alternates[l]).map((l) => <link rel="alternate" hreflang={HREFLANG[l]} href={SITE_URL + alternates[l]} />)}
+    {alternates.pt && <link rel="alternate" hreflang="x-default" href={SITE_URL + alternates.pt} />}
+    <meta name="theme-color" content="#1B5F7A" />
+    <link rel="icon" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:site_name" content="Clube de Xadrez AJAX" />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:locale" content={OG_LOCALE[lang]} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {ld.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href={PAGES.home[lang]}>
+          <img src="/img/logo-icone.png" alt="" width="46" height="37" />
+          <span><small>Clube de Xadrez</small><b>AJAX</b></span>
+        </a>
+        <nav class="nav" aria-label="Menu">
+          <a href={PAGES.blog[lang]}>{t.nav.blog}</a>
+          <a class="hide-sm" href={`${PAGES.home[lang]}#app`}>{t.nav.app}</a>
+          <a class="hide-sm" href={PAGES.about[lang]}>{t.nav.about}</a>
+          <div class="langs" role="group" aria-label={t.langLabel}>
+            {LANGS.map((l) => (
+              <a href={alternates[l] ?? PAGES.home[l]} hreflang={HREFLANG[l]} lang={HREFLANG[l]} title={LANG_NAME[l]} aria-current={l === lang ? 'true' : undefined}>{l.toUpperCase()}</a>
+            ))}
+          </div>
+          <a class="btn btn-gold hide-sm" href={APP_URL}>{t.nav.play}</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="foot">
+      <div class="wrap">
+        <div class="cols">
+          <div>
+            <a class="brand" href={PAGES.home[lang]} style="color:#fff">
+              <img src="/img/logo-icone.png" alt="" width="46" height="37" style="filter:invert(1) brightness(2)" />
+              <span><small style="color:var(--gold)">Clube de Xadrez</small><b>AJAX</b></span>
+            </a>
+            <p style="margin-top:14px">{t.tagline}.</p>
+          </div>
+          <div>
+            <h4>{t.nav.blog}</h4>
+            <ul>
+              <li><a href={PAGES.blog[lang]}>{t.blog.allPosts}</a></li>
+              <li><a href={PAGES.about[lang]}>{t.footer.about}</a></li>
+              <li><a href={PAGES.author[lang]}>{t.footer.author}</a></li>
+              <li><a href={PAGES.method[lang]}>{t.footer.method}</a></li>
+              <li><a href={PAGES.contact[lang]}>{t.footer.contact}</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>{t.footer.channels}</h4>
+            <ul>
+              <li><a href={YOUTUBE_URL} rel="me">YouTube</a></li>
+              <li><a href={APP_URL}>{t.nav.app}</a></li>
+              <li><a href={PAGES.privacy[lang]}>{t.footer.privacy}</a></li>
+              <li><a href={PAGES.terms[lang]}>{t.footer.terms}</a></li>
+            </ul>
+          </div>
+        </div>
+        <p class="copy">© {new Date().getFullYear()} Clube de Xadrez AJAX. {t.footer.rights}</p>
+      </div>
+    </footer>
+    <script is:inline>
+      document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('button.yt');
+        if (!b || b.querySelector('iframe')) return;
+        var f = document.createElement('iframe');
+        f.src = 'https://www.youtube-nocookie.com/embed/' + b.dataset.yt + '?autoplay=1&rel=0';
+        f.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture';
+        f.allowFullscreen = true;
+        f.title = b.getAttribute('aria-label') || 'YouTube';
+        b.replaceChildren(f);
+      });
+    </script>
+  </body>
+</html>

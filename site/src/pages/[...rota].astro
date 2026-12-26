@@ -1,0 +1,143 @@
+---
+// Todas as páginas do site, nos 3 idiomas, saem desta rota.
+import { getCollection, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Landing from '../components/Landing.astro';
+import PostCard from '../components/PostCard.astro';
+import { T, PAGES, LANGS, CATEGORIES, categoryPath, formatDate, SITE_URL, APP_URL, type Lang, type CategoryKey } from '../lib/i18n';
+import { getPosts, postPath, coverPath, readingMinutes, translations, type Post } from '../lib/posts';
+
+export async function getStaticPaths() {
+  const strip = (p: string) => (p === '/' ? undefined : p.replace(/^\//, ''));
+  const routes: any[] = [];
+  const paginas = await getCollection('paginas');
+  for (const lang of LANGS) {
+    const posts = await getPosts(lang);
+    routes.push({ params: { rota: strip(PAGES.home[lang]) }, props: { kind: 'home', lang } });
+    routes.push({ params: { rota: strip(PAGES.blog[lang]) }, props: { kind: 'blog', lang } });
+    for (const cat of Object.keys(CATEGORIES) as CategoryKey[]) {
+      routes.push({ params: { rota: strip(categoryPath(cat, lang)) }, props: { kind: 'category', lang, cat } });
+    }
+    for (const post of posts) routes.push({ params: { rota: strip(postPath(post)) }, props: { kind: 'post', lang, post } });
+    for (const page of paginas.filter((p) => p.data.lang === lang)) {
+      routes.push({ params: { rota: strip((PAGES as any)[page.data.key][lang]) }, props: { kind: 'page', lang, page } });
+    }
+  }
+  return routes;
+}
+
+const { kind, lang, cat, post, page } = Astro.props as { kind: string; lang: Lang; cat?: CategoryKey; post?: Post; page?: any };
+const t = T[lang];
+const posts = await getPosts(lang);
+const allAlt = (key: keyof typeof PAGES) => Object.fromEntries(LANGS.map((l) => [l, PAGES[key][l]]));
+
+let title = '', description = '', path = '', alternates: any = {}, image: string | undefined, jsonLd: object[] = [];
+let Content: any = null;
+let headingsList: any[] = [];
+
+if (kind === 'home') {
+  title = t.siteName; description = { pt: 'Clube de xadrez 100% online desde 2000: jogue ao vivo, resolva o problema do dia e receba a análise das suas partidas. Blog com guias para todos os níveis.', en: 'A 100% online chess club since 2000: play live, solve the daily puzzle and get your games reviewed. Blog with guides for every level.', es: 'Club de ajedrez 100% online desde el año 2000: juega en vivo, resuelve el problema del día y recibe el análisis de tus partidas. Blog con guías para todos los niveles.' }[lang];
+  path = PAGES.home[lang]; alternates = allAlt('home');
+  jsonLd = [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'AJAX', applicationCategory: 'GameApplication', operatingSystem: 'Web', url: APP_URL, offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' }, publisher: { '@id': `${SITE_URL}/#org` } }];
+} else if (kind === 'blog') {
+  title = t.blog.title; description = t.blog.desc; path = PAGES.blog[lang]; alternates = allAlt('blog');
+} else if (kind === 'category' && cat) {
+  title = CATEGORIES[cat].name[lang]; description = CATEGORIES[cat].desc[lang]; path = categoryPath(cat, lang);
+  alternates = Object.fromEntries(LANGS.map((l) => [l, categoryPath(cat, l)]));
+} else if (kind === 'post' && post) {
+  const d = post.data;
+  title = d.title; description = d.description; path = postPath(post); image = coverPath(post);
+  alternates = await translations(post);
+  const r = await render(post); Content = r.Content; headingsList = r.headings.filter((h: any) => h.depth === 2);
+  const url = SITE_URL + path;
+  jsonLd = [
+    { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: d.title, description: d.description, image: SITE_URL + image, inLanguage: lang === 'pt' ? 'pt-BR' : lang, datePublished: d.date.toISOString(), dateModified: (d.updated ?? d.date).toISOString(), mainEntityOfPage: url, author: { '@type': 'Person', name: 'Rafael Cruz', url: SITE_URL + PAGES.author[lang] }, publisher: { '@id': `${SITE_URL}/#org` } },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: t.blog.breadcrumbHome, item: SITE_URL + PAGES.home[lang] },
+      { '@type': 'ListItem', position: 2, name: CATEGORIES[d.category].name[lang], item: SITE_URL + categoryPath(d.category, lang) },
+      { '@type': 'ListItem', position: 3, name: d.title, item: url },
+    ] },
+  ];
+  if (d.faq.length) jsonLd.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: d.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) });
+} else if (kind === 'page' && page) {
+  title = page.data.title; description = page.data.description; path = (PAGES as any)[page.data.key][lang]; alternates = allAlt(page.data.key);
+  const r = await render(page); Content = r.Content;
+  if (page.data.key === 'author') jsonLd = [{ '@context': 'https://schema.org', '@type': 'Person', name: 'Rafael Cruz', image: `${SITE_URL}/img/rafael-cruz.webp`, jobTitle: { pt: 'Fundador do Clube de Xadrez AJAX', en: 'Founder of Clube de Xadrez AJAX', es: 'Fundador del Clube de Xadrez AJAX' }[lang], worksFor: { '@id': `${SITE_URL}/#org` }, url: SITE_URL + path }];
+}
+
+const listed = kind === 'category' && cat ? posts.filter((p) => p.data.category === cat) : posts;
+const related = post ? posts.filter((p) => p.data.key !== post.data.key && p.data.category === post.data.category).slice(0, 3) : [];
+const featured = [...posts.filter((p) => p.data.pillar), ...posts.filter((p) => !p.data.pillar)].slice(0, 3);
+---
+<Base lang={lang} title={title} description={description} path={path} alternates={alternates} image={image} type={kind === 'post' ? 'article' : 'website'} jsonLd={jsonLd}>
+  {kind === 'home' && <Landing lang={lang} featured={featured} />}
+
+  {(kind === 'blog' || kind === 'category') && (
+    <div class="wrap">
+      <nav class="crumbs" aria-label="breadcrumb"><a href={PAGES.home[lang]}>{t.blog.breadcrumbHome}</a> / {kind === 'category' ? <a href={PAGES.blog[lang]}>{t.nav.blog}</a> : t.nav.blog}{kind === 'category' && <> / {title}</>}</nav>
+      <h1>{title}</h1>
+      <p style="color:var(--muted);font-size:1.1rem;max-width:60ch">{description}</p>
+      <ul class="chips">
+        <li><a href={PAGES.blog[lang]} aria-current={kind === 'blog' ? 'page' : undefined}>{t.blog.allPosts}</a></li>
+        {(Object.keys(CATEGORIES) as CategoryKey[]).map((k) => <li><a href={categoryPath(k, lang)} aria-current={k === cat ? 'page' : undefined}>{CATEGORIES[k].name[lang]}</a></li>)}
+      </ul>
+      <div class="posts">{listed.map((p) => <PostCard post={p} lang={lang} />)}</div>
+    </div>
+  )}
+
+  {kind === 'post' && post && (
+    <article class="wrap">
+      <nav class="crumbs post-head" aria-label="breadcrumb"><a href={PAGES.home[lang]}>{t.blog.breadcrumbHome}</a> / <a href={categoryPath(post.data.category, lang)}>{CATEGORIES[post.data.category].name[lang]}</a></nav>
+      <header class="post-head">
+        <span class={`tag ${post.data.pillar ? 'gold' : ''}`}>{post.data.pillar ? t.blog.pillar : CATEGORIES[post.data.category].name[lang]}{post.data.fromClub && ` · ${t.blog.fromClub}`}</span>
+        <h1 style="margin-top:12px">{post.data.title}</h1>
+        <div class="meta">
+          <img src="/img/rafael-cruz.webp" alt="" width="40" height="40" />
+          <span>{t.blog.by} <a href={PAGES.author[lang]}>Rafael Cruz</a></span>
+          <span>·</span>
+          <time datetime={post.data.date.toISOString()}>{t.blog.published} {formatDate(post.data.date, lang)}</time>
+          {post.data.updated && <><span>·</span><time datetime={post.data.updated.toISOString()}>{t.blog.updated} {formatDate(post.data.updated, lang)}</time></>}
+          <span>·</span>
+          <span>{readingMinutes(post.body)} {t.blog.minutes}</span>
+        </div>
+      </header>
+      <figure class="post-cover"><img src={coverPath(post)} alt="" width="1200" height="630" /></figure>
+      <div class="prose">
+        <Content />
+        {post.data.faq.length > 0 && (
+          <section class="faq">
+            <h2>{t.blog.faq}</h2>
+            {post.data.faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+          </section>
+        )}
+      </div>
+      <aside class="cta-box">
+        <div><h3>{t.blog.ctaTitle}</h3><p>{t.blog.ctaText}</p></div>
+        <a class="btn btn-gold" href={APP_URL}>{t.blog.ctaButton}</a>
+      </aside>
+      <aside class="author-box">
+        <img src="/img/rafael-cruz.webp" alt="Rafael Cruz" width="76" height="76" />
+        <div>
+          <strong><a href={PAGES.author[lang]} style="color:var(--ink);text-decoration:none">Rafael Cruz</a></strong>
+          <p>{ { pt: 'Fundador do Clube de Xadrez AJAX, ensina xadrez desde 2000.', en: 'Founder of Clube de Xadrez AJAX, teaching chess since 2000.', es: 'Fundador del Clube de Xadrez AJAX, enseña ajedrez desde el año 2000.' }[lang] }</p>
+        </div>
+      </aside>
+      {related.length > 0 && (
+        <section style="margin-top:56px">
+          <h2>{t.blog.related}</h2>
+          <div class="posts">{related.map((p) => <PostCard post={p} lang={lang} />)}</div>
+        </section>
+      )}
+    </article>
+  )}
+
+  {kind === 'page' && page && (
+    <div class="wrap">
+      <article class="page-prose prose">
+        {page.data.key === 'author' && <img src="/img/rafael-cruz.webp" alt="Rafael Cruz" width="180" height="180" style="border-radius:50%;margin-bottom:20px" />}
+        <h1>{page.data.title}</h1>
+        <Content />
+      </article>
+    </div>
+  )}
+</Base>
