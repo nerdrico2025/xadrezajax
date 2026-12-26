@@ -59,6 +59,9 @@ class ArenaTests(APITestCase):
         ).data
 
     def test_weekly_dates_are_created_once(self):
+        # A arena do setUp começa no relógio real e entraria na lista quando o
+        # dia de hoje cai dentro da semana simulada abaixo.
+        self.arena.delete()
         # Quarta, 23/12/2026, 20h30: a arena de quarta está em andamento.
         now = timezone.make_aware(datetime(2026, 12, 23, 20, 30))
         with patch.object(timezone, "now", return_value=now):

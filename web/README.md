@@ -18,6 +18,7 @@ npm run dev                  # http://localhost:5173
 
 - `VITE_API_URL` e `VITE_NODE_URL` são argumentos de build, não variáveis de execução.
 - O endereço do web app precisa estar em `CORS_ALLOWED_ORIGINS` do backend.
+- No Vercel, a raiz do projeto é `web/` e `VITE_API_URL` e `VITE_NODE_URL` ficam nas variáveis do projeto. `vercel.json` faz as rotas do app abrirem o `index.html`, como o `nginx.conf`.
 
 ## Onde mexer
 
