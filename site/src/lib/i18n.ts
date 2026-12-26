@@ -60,15 +60,6 @@ export const CATEGORIES = {
       es: 'Las partidas y los jugadores que cambiaron el ajedrez, explicados con palabras simples.',
     },
   },
-  'escola-e-familia': {
-    slug: { pt: 'escola-e-familia', en: 'school-and-family', es: 'escuela-y-familia' },
-    name: { pt: 'Xadrez na escola e em família', en: 'Chess at school and at home', es: 'Ajedrez en la escuela y en familia' },
-    desc: {
-      pt: 'Para pais e professores que querem levar o xadrez para as crianças.',
-      en: 'For parents and teachers who want to bring chess to children.',
-      es: 'Para padres y docentes que quieren acercar el ajedrez a los niños.',
-    },
-  },
 } as const;
 export type CategoryKey = keyof typeof CATEGORIES;
 
@@ -87,7 +78,7 @@ export const T = {
     },
     blog: {
       title: 'Blog do Clube de Xadrez AJAX',
-      desc: 'Guias, táticas, aberturas, partidas comentadas e xadrez para pais e professores.',
+      desc: 'Guias, táticas, aberturas, partidas comentadas e história do xadrez.',
       readMore: 'Ler o post', pillar: 'Guia completo', minutes: 'min de leitura', by: 'Por',
       published: 'Publicado em', updated: 'Atualizado em', faq: 'Perguntas frequentes',
       related: 'Leia também', categories: 'Categorias', allPosts: 'Todos os posts',
@@ -106,7 +97,7 @@ export const T = {
     },
     blog: {
       title: 'Clube de Xadrez AJAX blog',
-      desc: 'Guides, tactics, openings, annotated games and chess for parents and teachers.',
+      desc: 'Guides, tactics, openings, annotated games and chess history.',
       readMore: 'Read the post', pillar: 'Complete guide', minutes: 'min read', by: 'By',
       published: 'Published on', updated: 'Updated on', faq: 'Frequently asked questions',
       related: 'Read next', categories: 'Categories', allPosts: 'All posts',
@@ -125,7 +116,7 @@ export const T = {
     },
     blog: {
       title: 'Blog del Clube de Xadrez AJAX',
-      desc: 'Guías, táctica, aperturas, partidas comentadas y ajedrez para padres y docentes.',
+      desc: 'Guías, táctica, aperturas, partidas comentadas e historia del ajedrez.',
       readMore: 'Leer el post', pillar: 'Guía completa', minutes: 'min de lectura', by: 'Por',
       published: 'Publicado el', updated: 'Actualizado el', faq: 'Preguntas frecuentes',
       related: 'Sigue leyendo', categories: 'Categorías', allPosts: 'Todos los posts',

@@ -26,4 +26,4 @@ YouTube videos only load when you click them. From that click on, Google's priva
 
 ## Your rights
 
-You can ask to access, correct or delete your data by writing to contato@ajaxclube.com.br.
+You can ask to access, correct or delete your data by writing to rafael@ajaxclube.com.br.
