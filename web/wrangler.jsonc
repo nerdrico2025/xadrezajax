@@ -1,0 +1,10 @@
+// Publicação do web app no Cloudflare (Workers com arquivos estáticos).
+// O build gera `dist`; rotas desconhecidas abrem o index.html.
+{
+  "name": "xadrez-ajax-web",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
