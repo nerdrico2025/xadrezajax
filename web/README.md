@@ -18,7 +18,10 @@ npm run dev                  # http://localhost:5173
 
 - `VITE_API_URL` e `VITE_NODE_URL` são argumentos de build, não variáveis de execução.
 - O endereço do web app precisa estar em `CORS_ALLOWED_ORIGINS` do backend.
-- No Vercel, a raiz do projeto é `web/` e `VITE_API_URL` e `VITE_NODE_URL` ficam nas variáveis do projeto. `vercel.json` faz as rotas do app abrirem o `index.html`, como o `nginx.conf`.
+- Endereço oficial: `https://app.ajaxclube.com.br`, no Cloudflare Pages, publicado a cada merge na `main`, com prévia por PR. É o valor padrão de `WEB_APP_URL` no backend.
+- No Cloudflare Pages: raiz `web`, build `npm run build`, saída `dist`, variáveis `VITE_API_URL`, `VITE_NODE_URL` e `NODE_VERSION=22`. Sem `404.html`, o Pages abre o `index.html` em qualquer rota do app. `public/_headers` tem o mesmo cache do `nginx.conf`.
+- As prévias por PR (`*.pages.dev`) não estão no CORS do backend, então login e dados só funcionam no endereço oficial.
+- `vercel.json` é do teste no Vercel e sai quando o Cloudflare estiver no ar.
 
 ## Onde mexer
 
