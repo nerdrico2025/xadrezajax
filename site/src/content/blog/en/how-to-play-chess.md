@@ -8,8 +8,8 @@ category: primeiros-passos
 date: 2026-12-26
 pillar: true
 fromClub: false
-coverFen: "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
-coverSquares: ["e4", "e5"]
+coverFen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+coverSquares: ["d1", "d8"]
 tags: ["chess rules", "beginners", "how to play chess", "chess pieces", "checkmate"]
 faq:
   - q: "How do you play chess for beginners?"
@@ -63,7 +63,7 @@ Notice that the queens face each other on the d-file and the kings face each oth
 
 ## How does each chess piece move?
 
-Every piece except the knight moves in straight lines and cannot jump over other pieces. A piece can move to an empty square or to a square held by an enemy piece, capturing it. It can never land on a square held by a piece of its own colour. Each piece gets a full guide of its own on this blog. Here is what you need to start.
+Every piece except the knight moves in straight lines and cannot jump over other pieces. A piece can move to an empty square or to a square held by an enemy piece, capturing it. It can never land on a square held by a piece of its own colour. The guide [How each chess piece moves](/en/blog/how-chess-pieces-move) covers each one in more detail. Here is what you need to start.
 
 ### Rook
 
@@ -172,7 +172,7 @@ This king and queen mate against a lone king is one of the first checkmates ever
 
 ## What are the special rules in chess?
 
-There are 3 rules that confuse almost every newcomer: castling, en passant and promotion. All of them show up in real games, so it pays to know every detail. Each will also get its own guide on the blog.
+There are 3 rules that confuse almost every newcomer: castling, en passant and promotion. All of them show up in real games, so it pays to know every detail. They have their own guide: [Castling, en passant and promotion](/en/blog/castling-en-passant-promotion).
 
 ### Castling
 

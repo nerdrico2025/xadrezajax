@@ -258,6 +258,6 @@ Um bom roteiro é este:
 3. **Depois estude um campeão por vez.** Escolha 5 partidas de cada um e anote o que se repete no estilo dele.
 4. **Jogue as posições.** Monte o diagrama de um momento-chave e jogue a partir dele contra um amigo ou um computador.
 
-A Imortal, a Partida da Ópera, os campeões mundiais um a um e a carreira do Mequinho vão ganhar guias próprios aqui no blog, com as partidas comentadas lance por lance.
+A [Partida Imortal](/blog/partida-imortal) já tem um guia comentado lance por lance, e a Partida da Ópera, os campeões mundiais um a um e a carreira do Mequinho vão ganhar os seus aqui no blog.
 
 Se quiser praticar com os grandes nomes, o app do Clube de Xadrez AJAX, em [app.ajaxclube.com.br](https://app.ajaxclube.com.br), tem aulas com as lendas Morphy, Capablanca, Alekhine, Tal, Botvinnik, Fischer, Menchik e Petrosian, além do problema do dia e da análise das suas partidas em português.

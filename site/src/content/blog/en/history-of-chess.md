@@ -258,6 +258,6 @@ A good plan looks like this:
 3. **Then study one champion at a time.** Pick 5 games from each and write down what repeats in their style.
 4. **Play the positions.** Set up a key moment from a game and play it out against a friend or a computer.
 
-The Immortal Game, the Opera Game, the world champions one by one and Mecking's career will each get their own guide on this blog, with the games annotated move by move.
+The [Immortal Game](/en/blog/immortal-game) already has a move-by-move guide, and the Opera Game, the world champions one by one and Mecking's career will each get one on this blog.
 
 If you want to practise with the great names, the Clube de Xadrez AJAX app at [app.ajaxclube.com.br](https://app.ajaxclube.com.br) has lessons with the legends Morphy, Capablanca, Alekhine, Tal, Botvinnik, Fischer, Menchik and Petrosian, plus a daily puzzle and analysis of your own games.
