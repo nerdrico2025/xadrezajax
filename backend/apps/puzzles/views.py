@@ -1,5 +1,7 @@
+import logging
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 from rest_framework import status
@@ -12,14 +14,19 @@ from apps.payments.access import (
     can_train_puzzles,
     has_paid_access,
 )
+from apps.users import xp
 from apps.users.models import get_or_create_profile
 
+from . import phases, trail
 from .models import (
     DAILY_PUZZLE_MAX_ATTEMPTS,
     Puzzle,
+    TrailLesson,
     UserPuzzleProgress,
     get_daily_puzzle,
 )
+
+logger = logging.getLogger(__name__)
 
 # Modelo de produto (redesenho de 2026-07-21):
 #   - Problema do dia (`daily/`): 1 por dia, o MESMO para todos, grátis;
@@ -328,9 +335,15 @@ class PuzzleCheckMoveView(APIView):
     resposta lia o corpo da requisição. Movendo a comparação para cá, a solução
     deixa de sair do servidor enquanto o problema está jogável.
 
-    NÃO conta tentativa e NÃO grava progresso: quem faz isso continua sendo o
-    `progress/`, que é onde o esgotamento é carimbado. Este endpoint é uma
-    função pura sobre (problema, índice, lance).
+    CONTA A TENTATIVA E GRAVA O PROGRESSO. Era função pura, e o `progress/`
+    contava a partir do que o CLIENTE dizia — o que abria dois buracos: dava
+    para varrer lances aqui sem custo nenhum (nada era registrado) e dava para
+    mandar `solved: true` ao `progress/` sem nunca ter acertado.
+
+    Agora o servidor é a única autoridade: quem sabe se o lance está certo é
+    este endpoint, então é ele que incrementa tentativa, carimba o
+    esgotamento e marca o problema como resolvido. O `progress/` virou leitura
+    de estado (ver a docstring de lá).
 
     Formato UCI ("e2e4", "e7e8q"), que é como a solução está gravada. SAN
     exigiria um motor de xadrez no backend (não há python-chess nas
@@ -338,6 +351,10 @@ class PuzzleCheckMoveView(APIView):
     """
 
     permission_classes = [IsAuthenticated]
+    # Teto por VELOCIDADE, independente da contagem de tentativas. A contagem
+    # sozinha não impede um script de varrer lances na velocidade da rede no
+    # Treino, que é ilimitado por regra de produto.
+    throttle_scope = "puzzle_check_move"
 
     def post(self, request, pk):
         try:
@@ -350,12 +367,37 @@ class PuzzleCheckMoveView(APIView):
 
         # Mesmo gating do progress/, pelo MESMO critério (o pk é o problema do
         # dia?). Sem isto o check-move viraria a porta dos fundos do Treino:
-        # um usuário grátis resolveria problema pago lance a lance.
+        # um usuário grátis resolveria problema pago lance a lance. A trilha
+        # básica é grátis, e os problemas dela passam.
         profile = get_or_create_profile(request.user)
         daily = get_daily_puzzle()
         is_daily = bool(daily and daily.id == puzzle.id)
-        if not is_daily and not can_train_puzzles(profile):
+        if (
+            not is_daily
+            and not can_train_puzzles(profile)
+            and not trail.includes(puzzle, paid=False)
+        ):
             return _premium_required_response()
+
+        today = timezone.localdate()
+        progress, _created = UserPuzzleProgress.objects.get_or_create(
+            user=request.user, puzzle=puzzle
+        )
+
+        # Esgotou hoje: recusa explícita, em vez de seguir aceitando lance.
+        # 200 e não 429 de propósito — esgotar as tentativas é ESTADO DE JOGO,
+        # previsto pela regra de produto, e a tela sabe desenhá-lo. Um 429
+        # aqui se confundiria com o throttle, que é outra coisa (velocidade).
+        if is_daily and progress.is_exhausted_today(today):
+            return Response(
+                {
+                    "correct": False,
+                    "exhausted": True,
+                    "next_index": None,
+                    "solved": False,
+                    "reply": None,
+                }
+            )
 
         solution = puzzle.solution or []
 
@@ -387,12 +429,26 @@ class PuzzleCheckMoveView(APIView):
             )
 
         if played != _normalize_uci(solution[index]):
+            # A tentativa é CONTADA AQUI, que é onde o servidor sabe que errou.
+            # `attempts` é o acumulado de sempre (alimenta o stats/);
+            # `daily_attempts` é o contador com data, que é quem tem o teto.
+            progress.attempts += 1
+            if is_daily:
+                if progress.daily_attempts_date != today:
+                    progress.daily_attempts = 0
+                    progress.daily_attempts_date = today
+                progress.daily_attempts += 1
+                if progress.daily_attempts >= DAILY_PUZZLE_MAX_ATTEMPTS:
+                    progress.exhausted_at = timezone.now()
+            progress.save()
+
             # Resposta mínima: só o booleano. Nada aqui pode deixar escapar
             # qual era o lance certo, nem por omissão (tamanho da sequência,
             # lance seguinte, etc.).
             return Response(
                 {
                     "correct": False,
+                    "exhausted": is_daily and progress.is_exhausted_today(today),
                     "next_index": index,
                     "solved": False,
                     "reply": None,
@@ -403,23 +459,235 @@ class PuzzleCheckMoveView(APIView):
         # (se houver) é a resposta do oponente — que o cliente precisa receber
         # para animar no tabuleiro. Não é vazamento: é a consequência de um
         # lance que o usuário já encontrou.
-        after_player = index + 1
-        if after_player >= len(solution):
-            return Response(
-                {"correct": True, "next_index": None, "solved": True, "reply": None}
-            )
+        progress.attempts += 1
 
-        reply = solution[after_player]
-        next_index = after_player + 1
-        finished = next_index >= len(solution)
+        after_player = index + 1
+        finished = after_player >= len(solution)
+        reply = None
+        next_index = None
+        if not finished:
+            reply = solution[after_player]
+            next_index = after_player + 1
+            finished = next_index >= len(solution)
+            if finished:
+                next_index = None
+
+        if finished:
+            self._mark_solved(progress, is_daily, today)
+        progress.save()
+
+        if finished:
+            # Conquistas de problema: o gatilho passa a ser a resolução
+            # CONFIRMADA pelo servidor, não o `solved` que o cliente mandava.
+            from apps.users.achievements import check_achievements
+            from apps.users.models import AchievementDefinition
+
+            check_achievements(request.user, AchievementDefinition.TRIGGER_PUZZLE)
+
         return Response(
             {
                 "correct": True,
-                "next_index": None if finished else next_index,
+                "next_index": next_index,
                 "solved": finished,
                 "reply": reply,
             }
         )
+
+    @staticmethod
+    def _mark_solved(progress, is_daily, today):
+        """Carimba a resolução — o ÚNICO lugar que faz isso agora.
+
+        Mantém a distinção que já existia: `solved`/`solved_at` são a PRIMEIRA
+        resolução por qualquer fluxo (progressão do Treino e fonte do streak),
+        e `daily_solved_date` é do diário, por DATA, para um problema reciclado
+        poder ser marcado de novo num ciclo futuro.
+        """
+        if is_daily:
+            progress.daily_solved_date = today
+        if not progress.solved:
+            progress.solved = True
+            progress.solved_at = timezone.now()
+
+
+def _log_client_divergence(request, progress, is_daily, today):
+    """Compara o que o cliente ALEGOU com o que o servidor REGISTROU.
+
+    Só observabilidade: nada aqui altera resposta nem estado. Existe para o
+    caso de um cliente e o servidor discordarem — o que hoje significa cliente
+    antigo (que não chama `check-move/`) ou tentativa de fraude, e nos dois
+    casos é bom saber que aconteceu.
+    """
+    try:
+        alegou_resolvido = bool(request.data.get("solved", False))
+        servidor_resolvido = (
+            progress.is_solved_today(today) if is_daily else progress.solved
+        )
+        if alegou_resolvido and not servidor_resolvido:
+            logger.warning(
+                "[puzzles] cliente alegou resolvido sem confirmação do servidor "
+                "(user=%s puzzle=%s)",
+                request.user.id,
+                progress.puzzle_id,
+            )
+    except Exception:  # noqa: BLE001 - log nunca derruba a requisição
+        logger.warning(
+            "[puzzles] falha ao comparar progresso do cliente", exc_info=True
+        )
+
+
+class PuzzleHintView(APIView):
+    """
+    GET /api/v1/puzzles/<pk>/hint/?index=0
+    O lance certo, para a dica das lições da trilha. Nunca o do Problema do
+    dia, que tem tentativas contadas.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        puzzle = Puzzle.objects.filter(pk=pk, is_active=True).first()
+        paid = has_paid_access(get_or_create_profile(request.user))
+        if puzzle is None or not trail.includes(puzzle, paid):
+            return Response(
+                {"detail": "Problema não encontrado."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if get_daily_puzzle() == puzzle:
+            return Response(
+                {"detail": "Este é o Problema do dia de hoje: sem dica."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        index = request.query_params.get("index", "0")
+        if not index.isdecimal() or int(index) >= len(puzzle.solution):
+            return Response(
+                {"detail": "Índice inválido."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        return Response({"move": puzzle.solution[int(index)]})
+
+
+class TrailView(APIView):
+    """GET /api/v1/puzzles/trail/ → os temas da trilha e o avanço em cada um."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        paid = has_paid_access(get_or_create_profile(request.user))
+        return Response(trail.overview(request.user, paid))
+
+
+class LegendsView(APIView):
+    """GET /api/v1/puzzles/legends/ → as lendas e o avanço nas lições delas."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        paid = has_paid_access(get_or_create_profile(request.user))
+        return Response(trail.overview(request.user, paid, trail.LEGENDS))
+
+
+class PhasesView(APIView):
+    """GET /api/v1/puzzles/phases/ → os treinos de cada fase e o avanço neles."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        paid = has_paid_access(get_or_create_profile(request.user))
+        states = {
+            state["id"]: state
+            for state in trail.overview(request.user, paid, trail.PHASE_UNITS)
+        }
+        return Response(
+            {
+                phase: [states[unit.slug] for unit in units]
+                for phase, units in trail.PHASES.items()
+            }
+        )
+
+
+class TrailLessonView(APIView):
+    """
+    GET  /api/v1/puzzles/trail/<unit>/<lesson>/ → os problemas da lição, de um
+    tema da trilha, de uma lenda ou de uma fase. Nos finais, `endgame` é a
+    posição a ganhar da IA.
+    POST /api/v1/puzzles/trail/<unit>/<lesson>/ → conclui e credita o XP, só na
+    primeira vez. Aqui, quem diz que resolveu a lição é o cliente. Nos
+    finais, o corpo leva `moves` (SAN) e o servidor confere o mate.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _unit_or_error(self, request, slug, lesson):
+        unit = trail.find_unit(slug)
+        if unit is None:
+            return None, Response(
+                {"detail": "Lição não encontrada."}, status=status.HTTP_404_NOT_FOUND
+            )
+        paid = has_paid_access(get_or_create_profile(request.user))
+        if not paid and not unit.lesson_is_free(lesson):
+            return None, Response(
+                {
+                    "detail": "Esta lição é do plano Premium.",
+                    "code": "training_requires_premium",
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if not trail.lesson_open(request.user, paid, unit, lesson):
+            return None, Response(
+                {"detail": "Conclua as lições anteriores primeiro."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return unit, None
+
+    def get(self, request, unit, lesson):
+        unit, error = self._unit_or_error(request, unit, lesson)
+        if error:
+            return error
+        if unit.kind == "opening":
+            puzzles = phases.opening_exercises(unit.slug)
+        else:
+            puzzles = [
+                {**_puzzle_payload(puzzle), "already_solved": False}
+                for puzzle in trail.lesson_puzzles(unit, lesson)
+            ]
+        return Response(
+            {
+                "unit": unit.name,
+                "tip": unit.tip,
+                "lessons": unit.lessons,
+                "puzzles": puzzles,
+                "endgame": phases.ENDGAMES.get(unit.slug),
+            }
+        )
+
+    def post(self, request, unit, lesson):
+        unit, error = self._unit_or_error(request, unit, lesson)
+        if error:
+            return error
+        if unit.kind == "endgame" and not phases.won_endgame(
+            unit.slug, request.data.get("moves")
+        ):
+            return Response(
+                {"detail": "O final só conta com o xeque-mate."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        with transaction.atomic():
+            TrailLesson.objects.get_or_create(
+                user=request.user, unit=unit.slug, lesson=lesson
+            )
+            # O Treino não repete o que já foi resolvido na trilha.
+            now = timezone.now()
+            for puzzle in trail.lesson_puzzles(unit, lesson):
+                progress, _ = UserPuzzleProgress.objects.get_or_create(
+                    user=request.user, puzzle=puzzle
+                )
+                if not progress.solved:
+                    progress.solved = True
+                    progress.solved_at = now
+                    progress.save(update_fields=["solved", "solved_at"])
+            earned_xp = xp.award(
+                request.user, f"trail:{unit.slug}:{lesson}", trail.LESSON_XP
+            )
+        return Response({"xp": earned_xp})
 
 
 class PuzzleProgressView(APIView):
@@ -436,8 +704,9 @@ class PuzzleProgressView(APIView):
         registrar (tranca o produto grátis);
       - liberar demais → registra progresso de problema pago.
 
-    O carimbo de esgotamento também é do servidor: o cliente reporta a falha,
-    quem conta e decide que acabou é aqui.
+    O carimbo de esgotamento também é do servidor: quem conta a tentativa e
+    decide que acabou é o `check-move/`. Aqui só se lê o estado e se credita o
+    XP do que o servidor já registrou.
     """
 
     permission_classes = [IsAuthenticated]
@@ -457,61 +726,42 @@ class PuzzleProgressView(APIView):
         if not is_daily and not can_train_puzzles(profile):
             return _premium_required_response()
 
-        solved = bool(request.data.get("solved", False))
-        attempts = max(1, int(request.data.get("attempts", 1)))
         today = timezone.localdate()
-
         progress, _created = UserPuzzleProgress.objects.get_or_create(
             user=request.user, puzzle=puzzle
         )
 
-        if is_daily and progress.is_exhausted_today():
-            # Já esgotou hoje: nada muda, nem solve tardio conta. A solução vai
-            # na resposta (estado terminal) — reabrir esgotado revela o lance.
-            return Response(self._state(progress, puzzle, is_daily, today))
+        # O CORPO DA REQUISIÇÃO NÃO É MAIS FONTE DE VERDADE.
+        #
+        # `solved` e `attempts` vinham do cliente e eram gravados como vieram —
+        # dava para mandar `solved: true` sem ter acertado nada, e inflar a
+        # estatística de tentativas à vontade. Quem sabe o que de fato
+        # aconteceu é o `check-move/`, que compara o lance contra a solução; é
+        # ele que conta e carimba agora.
+        #
+        # O contrato HTTP não muda: cliente antigo continua podendo mandar os
+        # dois campos e recebendo 200 com o estado. Eles só são IGNORADOS —
+        # e a divergência vira log, para dar visibilidade sem criar
+        # dependência de comportamento em cima do valor do cliente.
+        _log_client_divergence(request, progress, is_daily, today)
 
-        progress.attempts += attempts
-
+        # XP do problema, pelo estado que o SERVIDOR registrou, nunca pelo
+        # `solved` do corpo. Fica aqui, e não no `check-move/`, porque as
+        # lições da trilha também passam pelo `check-move/` e têm XP próprio
+        # (por lição). `award` credita uma vez por chave, então chamar de novo
+        # devolve 0: um diário por dia, um Treino por problema.
+        earned_xp = 0
         if is_daily:
-            # Reinicia a contagem quando o carimbo é de outro dia (o mesmo
-            # problema pode voltar a ser o do dia num ciclo futuro).
-            if progress.daily_attempts_date != today:
-                progress.daily_attempts = 0
-                progress.daily_attempts_date = today
-            if solved:
-                # ÚNICO lugar que carimba o diário como resolvido. O Treino
-                # nunca passa por aqui, mesmo resolvendo o mesmo puzzle_id no
-                # mesmo dia — diário e treino são estados independentes.
-                #
-                # Incondicional (não é `if not progress.daily_solved_date`):
-                # um problema que volta pelo ciclo de 7 dias precisa poder ser
-                # marcado de novo, com a data de hoje.
-                progress.daily_solved_date = today
-            else:
-                progress.daily_attempts += 1
-                if progress.daily_attempts >= DAILY_PUZZLE_MAX_ATTEMPTS:
-                    progress.exhausted_at = timezone.now()
+            if progress.is_solved_today(today):
+                earned_xp = xp.award(request.user, f"daily:{today}", xp.DAILY_PUZZLE_XP)
+        elif progress.solved:
+            earned_xp = xp.award(
+                request.user, f"puzzle:{puzzle.id}", xp.TRAINING_PUZZLE_XP
+            )
 
-        # `solved`/`solved_at` seguem sendo a PRIMEIRA resolução, por qualquer
-        # fluxo: é progressão de Treino e fonte do streak. Não são reescritos
-        # numa re-resolução — e é por isso que o diário precisa do carimbo
-        # próprio acima.
-        if solved and not progress.solved:
-            progress.solved = True
-            progress.solved_at = timezone.now()
-
-        progress.save()
-
-        # Conquistas de problema. Só quando resolveu — o streak conta dias com
-        # resolução, e tentativa errada não muda nada nele. Import local para
-        # não criar ciclo entre os apps `puzzles` e `users` no carregamento.
-        if solved:
-            from apps.users.achievements import check_achievements
-            from apps.users.models import AchievementDefinition
-
-            check_achievements(request.user, AchievementDefinition.TRIGGER_PUZZLE)
-
-        return Response(self._state(progress, puzzle, is_daily, today))
+        return Response(
+            {**self._state(progress, puzzle, is_daily, today), "xp": earned_xp}
+        )
 
     def _state(self, progress, puzzle, is_daily, today):
         data = {

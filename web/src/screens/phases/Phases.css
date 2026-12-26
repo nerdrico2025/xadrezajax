@@ -1,0 +1,9 @@
+.phase-done {
+  flex-shrink: 0;
+  color: var(--success);
+}
+
+.phase-premium {
+  flex-shrink: 0;
+  color: var(--accent);
+}

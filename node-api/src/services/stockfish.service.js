@@ -1,4 +1,5 @@
 const { EnginePool } = require("./enginePool");
+const { pickStyledMove, STYLE_MULTIPV } = require("./style.service");
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Calibragem de força da IA — reescrita na rodada de UX pós-Campanha (item 2).
@@ -190,9 +191,14 @@ const pool = new EnginePool();
 /**
  * Melhor lance da engine para `fen`, já com a janela de erro do nível aplicada.
  * Devolve null quando não há lance legal na posição ("bestmove (none)").
+ * Com `style`, o lance sai do estilo da lenda sempre que o nível não erra.
  */
-async function getBestMove(fen, level = DEFAULT_LEVEL) {
-  const { skill, depth, movetime, multipv = 1, errorWindow } = resolveLevel(level);
+async function getBestMove(fen, level = DEFAULT_LEVEL, style = null) {
+  const resolved = resolveLevel(level);
+  const { skill, depth, movetime, errorWindow } = resolved;
+  const multipv = style
+    ? Math.max(resolved.multipv ?? 1, STYLE_MULTIPV)
+    : (resolved.multipv ?? 1);
   // Janela de timeout: tempo de análise + folga. A folga pôde encolher de 5s
   // para 2s porque o engine já vem quente do pool — não há mais spawn nem
   // carga de rede NNUE dentro desta janela.
@@ -213,7 +219,13 @@ async function getBestMove(fen, level = DEFAULT_LEVEL) {
       parseLine: parseMultipvLine,
     });
     if (!bestMove) return null;
-    return pickMove(bestMove, pvLines, errorWindow);
+    const picked = pickMove(bestMove, pvLines, errorWindow);
+    if (!style || picked !== bestMove) return picked;
+    const lines = Object.keys(pvLines)
+      .map(Number)
+      .sort((a, b) => a - b)
+      .map((index) => pvLines[index]);
+    return pickStyledMove(fen, bestMove, lines, style);
   } catch (err) {
     // Timeout/erro no meio de uma busca deixa o engine em estado indefinido
     // (pode haver um `bestmove` atrasado a caminho). Não devolve ao pool.

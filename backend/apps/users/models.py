@@ -2,6 +2,7 @@ import uuid
 from datetime import timedelta
 
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -9,8 +10,9 @@ from .managers import UserManager
 
 
 def avatar_upload_path(instance, filename):
+    # Nome novo a cada envio: com o mesmo nome, o navegador mostraria a antiga.
     ext = filename.rsplit(".", 1)[-1]
-    return f"avatars/{instance.user_id}.{ext}"
+    return f"avatars/{instance.user_id}-{uuid.uuid4().hex[:8]}.{ext}"
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -59,6 +61,10 @@ class Profile(models.Model):
     # com a data do deploy) — só contas novas caem no fluxo.
     onboarding_completed_at = models.DateTimeField(
         null=True, blank=True, verbose_name="Onboarding concluído em"
+    )
+    DAILY_XP_GOALS = (20, 50, 100, 150)
+    daily_xp_goal = models.PositiveSmallIntegerField(
+        default=50, verbose_name="Meta diária de XP"
     )
     # Customer do Stripe fica no perfil (não na Subscription) para não
     # duplicar customer em compras futuras — o customer existe antes de
@@ -344,6 +350,9 @@ class Game(models.Model):
     time_control = models.IntegerField(null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
     ended_at = models.DateTimeField(default=timezone.now)
+    arena = models.ForeignKey(
+        "Arena", on_delete=models.SET_NULL, null=True, blank=True, related_name="games"
+    )
 
     class Meta:
         verbose_name = "Partida"
@@ -571,6 +580,8 @@ class GameAnalysis(models.Model):
 # Partida online não precisa de teto: os lances passaram pelo chess.js do
 # servidor e o adversário é outra pessoa — não dá para fabricar em volume.
 ANALYSIS_DAILY_LIMIT_AI = 10
+# No plano grátis a análise só alimenta Meus erros (3 revisões por dia).
+ANALYSIS_DAILY_LIMIT_AI_FREE = 3
 
 
 def analysis_enabled():
@@ -589,18 +600,13 @@ def enqueue_analysis(game, profiles):
     """Coloca a partida na fila de análise, se ela for elegível.
 
     `profiles` são os perfis HUMANOS da partida (dois no online, um no vs IA).
-    Elegível quando a flag está ligada, a partida tem lances e PELO MENOS UM
-    dos jogadores tem plano pago.
+    Elegível quando a flag está ligada e a partida tem lances, em qualquer
+    plano: os erros dela viram exercícios em Meus erros, que tem uma parte
+    grátis (decisão D10, 2026-12-08). A partida é um tabuleiro só, então a
+    análise roda UMA vez.
 
-    O "pelo menos um" é decisão de produto (2026-08-08): a partida é um
-    tabuleiro só, então a análise roda UMA vez. Se o das brancas é pagante e o
-    das pretas não, quem paga vê e o outro recebe "indisponível" na leitura —
-    analisar duas vezes seria desperdício, e não analisar puniria o pagante
-    pelo plano do adversário.
-
-    Gating aqui, no ENFILEIRAMENTO, é o que protege CPU: partida que ninguém
-    vai poder ver não entra na fila. O gating de LEITURA é outro, mora na view
-    e protege acesso.
+    O que protege a CPU é o teto diário contra a IA, menor no plano grátis. O
+    gating de LEITURA da análise é outro, mora na view e continua Premium.
 
     Nunca levanta: a análise é um bônus em cima da partida. Falhar aqui não
     pode derrubar o registro do resultado, que é o que de fato importa.
@@ -613,13 +619,17 @@ def enqueue_analysis(game, profiles):
         return None
 
     profiles = [p for p in profiles if p is not None]
-    if not any(has_paid_access(profile) for profile in profiles):
+    if not profiles:
         return None
 
-    if game.mode == Game.MODE_AI and _ai_analyses_today(profiles[0]) >= (
-        ANALYSIS_DAILY_LIMIT_AI
-    ):
-        return None
+    if game.mode == Game.MODE_AI:
+        limit = (
+            ANALYSIS_DAILY_LIMIT_AI
+            if has_paid_access(profiles[0])
+            else ANALYSIS_DAILY_LIMIT_AI_FREE
+        )
+        if _ai_analyses_today(profiles[0]) >= limit:
+            return None
 
     analysis, _created = GameAnalysis.objects.get_or_create(game=game)
     return analysis
@@ -1485,6 +1495,257 @@ class CorrespondenceGame(models.Model):
         return (
             f"{self.white_player.email} × {self.black_player.email} " f"[{self.status}]"
         )
+
+
+class XpEvent(models.Model):
+    """Cada crédito de XP. `key` diz de onde veio ("game:12", "daily:2026-12-22")
+    e impede que a mesma partida ou problema credite duas vezes."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="xp_events")
+    key = models.CharField(max_length=40)
+    amount = models.PositiveSmallIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "key")
+        verbose_name = "Crédito de XP"
+        verbose_name_plural = "Créditos de XP"
+
+    def __str__(self):
+        return f"{self.user.email} +{self.amount} [{self.key}]"
+
+
+class XpDay(models.Model):
+    """XP de um dia. `goal_met` fica gravado porque a meta pode mudar depois."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="xp_days")
+    date = models.DateField()
+    xp = models.PositiveIntegerField(default=0)
+    goal_met = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = ("user", "date")
+        verbose_name = "XP do dia"
+        verbose_name_plural = "XP por dia"
+
+    def __str__(self):
+        return f"{self.user.email} {self.date}: {self.xp}"
+
+
+class Mistake(models.Model):
+    """Erro de uma partida do jogador, para revisar. Regras em `mistakes.py`."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="mistakes")
+    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="mistakes")
+    ply = models.PositiveSmallIntegerField()
+    fen = models.CharField(max_length=100)
+    best_move = models.CharField(max_length=5)
+    played_san = models.CharField(max_length=12)
+    opponent = models.CharField(max_length=150, blank=True, default="")
+    cp_loss = models.PositiveIntegerField()
+    # Acertos seguidos. Depois do último intervalo, `due_on` fica null.
+    stage = models.PositiveSmallIntegerField(default=0)
+    due_on = models.DateField(null=True, blank=True)
+    reviewed_on = models.DateField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ("user", "game", "ply")
+        indexes = [models.Index(fields=["user", "due_on"])]
+        verbose_name = "Erro para revisar"
+        verbose_name_plural = "Erros para revisar"
+
+    def __str__(self):
+        return f"{self.user.email} — partida {self.game_id}, lance {self.ply}"
+
+
+class TrainingTournament(models.Model):
+    """Torneio de treino contra bots. As regras ficam em `tournament.py`."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="training_tournaments"
+    )
+    difficulty = models.CharField(max_length=10)
+    # Segundos; null = sem relógio.
+    time_control = models.PositiveIntegerField(null=True, blank=True)
+    rounds = models.JSONField()
+    won = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Torneio de treino"
+        verbose_name_plural = "Torneios de treino"
+
+    def __str__(self):
+        return f"{self.user.email} — torneio {self.id}"
+
+
+class Team(models.Model):
+    """Equipe do clube. As regras ficam em `teams.py`."""
+
+    PIECES = [
+        ("p", "Peão"),
+        ("n", "Cavalo"),
+        ("b", "Bispo"),
+        ("r", "Torre"),
+        ("q", "Dama"),
+        ("k", "Rei"),
+    ]
+
+    name = models.CharField("Nome", max_length=40, unique=True)
+    piece = models.CharField("Símbolo", max_length=1, choices=PIECES)
+
+    class Meta:
+        verbose_name = "Equipe"
+        verbose_name_plural = "Equipes"
+
+    def __str__(self):
+        return self.name
+
+
+class TeamMembership(models.Model):
+    """A equipe de um jogador: uma só por vez."""
+
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="team_membership"
+    )
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="memberships")
+    joined_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "Membro de equipe"
+        verbose_name_plural = "Membros de equipes"
+
+    def __str__(self):
+        return f"{self.user.email} — {self.team}"
+
+
+class Arena(models.Model):
+    """
+    Torneio do clube, entre pessoas: arena (regras em `arena.py`) ou Suíço
+    (regras em `swiss.py`).
+    """
+
+    ARENA = "arena"
+    SWISS = "swiss"
+    FORMATS = [(ARENA, "Arena"), (SWISS, "Suíço")]
+
+    DEFAULT_MINUTES = 60
+    # Os tempos que o node-api aceita entre pessoas.
+    TIME_CONTROLS = [
+        (60, "1 min"),
+        (180, "3 min"),
+        (300, "5 min"),
+        (600, "10 min"),
+        (900, "15 min"),
+    ]
+
+    name = models.CharField("Nome", max_length=60)
+    starts_at = models.DateTimeField("Começa em", db_index=True)
+    minutes = models.PositiveSmallIntegerField(
+        "Duração (min)",
+        default=DEFAULT_MINUTES,
+        validators=[MinValueValidator(5), MaxValueValidator(720)],
+    )
+    time_control = models.PositiveIntegerField(
+        "Tempo por jogador", choices=TIME_CONTROLS
+    )
+    format = models.CharField("Formato", max_length=5, choices=FORMATS, default=ARENA)
+    rounds = models.PositiveSmallIntegerField(
+        "Rodadas",
+        default=4,
+        validators=[MinValueValidator(1), MaxValueValidator(9)],
+        help_text="Só no Suíço. A duração é o limite para todas elas.",
+    )
+    finished_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "Torneio"
+        verbose_name_plural = "Torneios"
+        ordering = ["-starts_at"]
+        unique_together = ("name", "starts_at")
+
+    def __str__(self):
+        return f"{self.name} ({timezone.localtime(self.starts_at):%d/%m/%Y %H:%M})"
+
+    @property
+    def ends_at(self):
+        """O Suíço acaba com a última rodada, antes do limite."""
+        return self.finished_at or self.starts_at + timedelta(minutes=self.minutes)
+
+
+class ArenaEntry(models.Model):
+    """Inscrição de um jogador numa arena."""
+
+    arena = models.ForeignKey(Arena, on_delete=models.CASCADE, related_name="entries")
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="arena_entries"
+    )
+    joined_at = models.DateTimeField(auto_now_add=True)
+    # No Suíço, quem sai ou falta não é emparceirado nas próximas rodadas.
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "Inscrição em torneio"
+        verbose_name_plural = "Inscrições em torneios"
+        unique_together = ("arena", "user")
+
+    def __str__(self):
+        return f"{self.user.email} — {self.arena}"
+
+
+class WebPushSubscription(models.Model):
+    """Um navegador em que o jogador ligou os avisos (ver `webpush.py`)."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="web_push_subscriptions"
+    )
+    # Um aparelho avisa um jogador só: quem entra depois fica com ele.
+    endpoint = models.CharField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=120)
+    auth = models.CharField(max_length=40)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Aparelho com avisos"
+        verbose_name_plural = "Aparelhos com avisos"
+
+    def __str__(self):
+        return self.user.email
+
+
+class SwissPairing(models.Model):
+    """Uma partida do Suíço. Sem pretas é a folga, que vale 1 ponto."""
+
+    WHITE, BLACK, DRAW, NOBODY = "white", "black", "draw", "nobody"
+    RESULTS = [
+        (WHITE, "Brancas"),
+        (BLACK, "Pretas"),
+        (DRAW, "Empate"),
+        (NOBODY, "Ninguém"),
+    ]
+
+    arena = models.ForeignKey(Arena, on_delete=models.CASCADE, related_name="pairings")
+    round = models.PositiveSmallIntegerField()
+    white = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    black = models.ForeignKey(
+        User, on_delete=models.CASCADE, null=True, related_name="+"
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    # Quando cada um chegou para a partida.
+    white_at = models.DateTimeField(null=True)
+    black_at = models.DateTimeField(null=True)
+    started = models.BooleanField(default=False)
+    result = models.CharField(max_length=6, choices=RESULTS, null=True)
+    forfeit = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "Partida do Suíço"
+        verbose_name_plural = "Partidas do Suíço"
+        ordering = ["round", "id"]
+
+    def __str__(self):
+        return f"{self.arena} — rodada {self.round}"
 
 
 class CorrespondenceQueueEntry(models.Model):

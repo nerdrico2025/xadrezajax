@@ -42,6 +42,9 @@ const {
   joinRoom,
   createRoom,
   abandonGraceMs,
+  remainingTimes,
+  msUntilFlag,
+  flagGame,
   DEFAULT_TIME_CONTROL_SECS,
   ABANDON_GRACE_MS,
 } = require("../socket/gameRoom");
@@ -204,5 +207,36 @@ describe("abandonGraceMs", () => {
   test("partida legada sem relógio cai na carência fixa", () => {
     const game = gameWith({ time_control: "", white_time_ms: "" });
     expect(abandonGraceMs(game, "1")).toBe(ABANDON_GRACE_MS);
+  });
+});
+
+describe("fim por tempo decidido pelo servidor", () => {
+  const T0 = new Date("2026-01-01T12:00:00Z");
+  const after = (ms) => jest.setSystemTime(new Date(T0.getTime() + ms));
+
+  beforeEach(() => jest.useFakeTimers({ now: T0 }));
+
+  it("o relógio só corre depois do primeiro lance", async () => {
+    const id = await createGame(WHITE, BLACK, 60);
+    after(90_000);
+    expect(msUntilFlag(await getGame(id))).toBeNull();
+    expect(await flagGame(id)).toBeNull();
+  });
+
+  it("desconta o tempo corrido só de quem está na vez", async () => {
+    const id = await createGame(WHITE, BLACK, 60);
+    await applyMove(id, "1", "e2", "e4");
+    after(15_000);
+    expect(remainingTimes(await getGame(id))).toEqual({ white: 60_000, black: 45_000 });
+    expect(await flagGame(id)).toBeNull();
+  });
+
+  it("encerra com derrota de quem deixou o tempo acabar, uma vez só", async () => {
+    const id = await createGame(WHITE, BLACK, 60);
+    await applyMove(id, "1", "e2", "e4");
+    after(60_000);
+    expect(await flagGame(id)).toMatchObject({ winner: "white", time_control: 60 });
+    expect(await getUserGame("2")).toBeNull();
+    expect(await flagGame(id)).toBeNull();
   });
 });

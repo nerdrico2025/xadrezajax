@@ -86,7 +86,8 @@ class CheckoutSessionView(APIView):
     Cria a Checkout Session do Stripe (cartão) para o plano pedido
     (monthly/annual), com trial de 7 dias via subscription_data —
     decisão de escopo: trial é parâmetro do checkout, não do Price.
-    Retorna a URL da sessão para o app abrir no navegador.
+    Retorna a URL da sessão para o app abrir no navegador. Com
+    {"client": "web"}, o Stripe devolve o usuário ao web app.
     """
 
     permission_classes = [IsAuthenticated]
@@ -138,7 +139,12 @@ class CheckoutSessionView(APIView):
             # success/cancel apontam para uma página mínima do backend que
             # redireciona ao deep link do app (o Stripe exige URLs http/https
             # — scheme customizado direto não é aceito no Checkout).
-            return_url = request.build_absolute_uri(reverse("payments:stripe-return"))
+            if request.data.get("client") == "web":
+                return_url = f"{settings.WEB_APP_URL}/assinatura"
+            else:
+                return_url = request.build_absolute_uri(
+                    reverse("payments:stripe-return")
+                )
             session = stripe.checkout.Session.create(
                 customer=customer_id,
                 mode="subscription",
@@ -161,6 +167,38 @@ class CheckoutSessionView(APIView):
             )
 
         return Response({"checkout_url": session["url"]}, status=status.HTTP_200_OK)
+
+
+class BillingPortalView(APIView):
+    """
+    POST /api/v1/payments/stripe/portal/
+    Portal do Stripe, onde o assinante troca o cartão, vê as faturas e
+    cancela. O cancelamento volta para cá pelo webhook.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        profile = get_or_create_profile(request.user)
+        if not settings.STRIPE_SECRET_KEY or not profile.stripe_customer_id:
+            return Response(
+                {"detail": "Não há assinatura paga por cartão nesta conta."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        try:
+            session = stripe.billing_portal.Session.create(
+                customer=profile.stripe_customer_id,
+                return_url=f"{settings.WEB_APP_URL}/assinatura",
+            )
+        except stripe.StripeError as exc:
+            logger.error("Portal do Stripe falhou: %s", exc)
+            return Response(
+                {"detail": "Não foi possível abrir a assinatura. Tente novamente."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        return Response({"portal_url": session["url"]})
 
 
 class StripeReturnView(APIView):
@@ -435,6 +473,12 @@ class MySubscriptionView(APIView):
             {
                 "plan": subscription.plan if paid else "free",
                 "status": subscription.status if subscription else None,
+                # Acesso concedido à mão não tem o que gerenciar no Stripe.
+                "can_manage": bool(
+                    subscription
+                    and subscription.stripe_subscription_id
+                    and profile.stripe_customer_id
+                ),
                 "current_period_end": (
                     subscription.current_period_end.isoformat()
                     if subscription and subscription.current_period_end

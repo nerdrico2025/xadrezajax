@@ -48,6 +48,9 @@ STRIPE_PRICE_IDS = {
     "annual": os.getenv("STRIPE_PRICE_ID_ANUAL", ""),
 }
 
+# Endereço do web app, para onde o Stripe devolve quem assinou por ele.
+WEB_APP_URL = os.getenv("WEB_APP_URL", "https://app.ajaxclube.com.br").rstrip("/")
+
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID") or os.getenv(
     "EXPO_PUBLIC_GOOGLE_CLIENT_ID", ""
 )
@@ -189,6 +192,12 @@ REST_FRAMEWORK = {
         # O teto por PARTIDA é o MAX_ATTEMPTS do model; este aqui é o outro
         # eixo — um usuário disparando geração em muitas partidas seguidas.
         "llm_feedback": "10/hour",
+        # Validação de lance de problema. É teto por VELOCIDADE, não por
+        # tentativa: o Treino é ilimitado por regra de produto, então a
+        # contagem de tentativas sozinha não impede um script de varrer lances
+        # na velocidade da rede. 30/min é folgado para quem joga com a mão
+        # (um lance por ~2s) e fecha a porta para automação.
+        "puzzle_check_move": "30/minute",
     },
 }
 

@@ -18,6 +18,7 @@ import chess
 from django.db import transaction
 from django.utils import timezone
 
+from . import xp
 from .models import (
     CorrespondenceGame,
     CorrespondenceQueueEntry,
@@ -70,7 +71,7 @@ def create_challenge(challenger, target_username, time_control_days):
     if not permitido:
         raise ChallengeError(
             "limit",
-            "Você já tem 2 partidas do Modo Turno em andamento. "
+            "Você já tem 2 partidas de Correspondência em andamento. "
             "Termine uma para desafiar de novo, ou assine o Premium "
             "para partidas ilimitadas.",
         )
@@ -85,9 +86,9 @@ def create_challenge(challenger, target_username, time_control_days):
 
     send_push(
         target,
-        "Desafio do Modo Turno",
-        f"{_display_name(challenger)} te desafiou para uma partida "
-        f"de {time_control_days} dia(s) por lance.",
+        "Desafio de Correspondência",
+        f"{_display_name(challenger)} desafiou você para uma partida de "
+        f"{time_control_days} {'dia' if time_control_days == 1 else 'dias'} por lance.",
         {"type": "correspondence_challenge", "game_id": game.id},
     )
     return game
@@ -119,7 +120,7 @@ def respond_to_challenge(game, user, accept):
                 raise ChallengeError(
                     "limit",
                     "Um dos jogadores já atingiu o limite de partidas "
-                    "simultâneas do Modo Turno.",
+                    "simultâneas de Correspondência.",
                 )
         # Sorteio de cor de verdade, agora que a partida vai acontecer.
         if random.random() < 0.5:
@@ -145,6 +146,15 @@ def respond_to_challenge(game, user, accept):
     return game
 
 
+def cancel_challenge(game, user):
+    """O desafiante desiste do convite antes da resposta."""
+    if game.status != CorrespondenceGame.STATUS_PENDING:
+        raise ChallengeError("not_pending", "Este desafio já foi respondido.")
+    if user.id != game.challenger_id:
+        raise ChallengeError("not_target", "Só quem desafiou pode cancelar.")
+    game.delete()
+
+
 # ────────────────────────────── matchmaking ──────────────────────────────────
 
 
@@ -167,7 +177,7 @@ def join_matchmaking(user, time_control_days):
     if not permitido:
         raise ChallengeError(
             "limit",
-            "Você já tem 2 partidas do Modo Turno em andamento. "
+            "Você já tem 2 partidas de Correspondência em andamento. "
             "Termine uma para entrar na fila, ou assine o Premium "
             "para partidas ilimitadas.",
         )
@@ -282,6 +292,7 @@ def submit_move(game, user, uci_move):
     if outcome is not None:
         _finish_game(game, outcome)
         game.save()
+        _notify_end(game, user, san, outcome.winner is not None)
         return game
 
     now = timezone.now()
@@ -296,11 +307,25 @@ def submit_move(game, user, uci_move):
     )
     send_push(
         oponente,
-        "Sua vez no Modo Turno",
+        "Sua vez na Correspondência",
         f"{_display_name(user)} jogou {san}.",
         {"type": "correspondence_move", "game_id": game.id},
     )
     return game
+
+
+def _notify_end(game, player, san, won):
+    """Avisa o adversário de quem fez o último lance."""
+    opponent = (
+        game.black_player if player.id == game.white_player_id else game.white_player
+    )
+    ending = "deu xeque-mate" if won else "empatou a partida"
+    send_push(
+        opponent,
+        "Partida encerrada",
+        f"{_display_name(player)} jogou {san} e {ending}.",
+        {"type": "correspondence_end", "game_id": game.id},
+    )
 
 
 def _finish_game(game, outcome):
@@ -317,14 +342,48 @@ def _finish_game(game, outcome):
     _apply_result_and_rating(game, result)
 
 
+def resign(game, user):
+    """Desistência, permitida também na vez do adversário. `game` é salvo pelo
+    chamador, que já tem o lock da linha."""
+    if game.status != CorrespondenceGame.STATUS_ACTIVE:
+        raise MoveError("not_active", "Esta partida não está em andamento.")
+    game.termination = "resign"
+    loser_is_white = game.player_color(user.id) == CorrespondenceGame.COLOR_WHITE
+    _apply_result_and_rating(game, "black" if loser_is_white else "white")
+
+
+def finalize_expired(games):
+    """Encerra por tempo as partidas de `games` com prazo vencido e devolve as
+    encerradas. Idempotente: cada uma é relida sob lock, na sua transação."""
+    expired = {
+        "status": CorrespondenceGame.STATUS_ACTIVE,
+        "current_deadline__lt": timezone.now(),
+    }
+    finished = []
+    for game_id in list(games.filter(**expired).values_list("id", flat=True)):
+        with transaction.atomic():
+            game = (
+                CorrespondenceGame.objects.select_for_update(skip_locked=True)
+                .filter(id=game_id, **expired)
+                .first()
+            )
+            # Outra execução pegou, ou um lance chegou antes do lock.
+            if game is None:
+                continue
+            finalize_by_timeout(game)
+            game.save()
+            finished.append(game)
+    return finished
+
+
 def finalize_by_timeout(game):
     """Perda por tempo: quem está com o turno no momento do prazo perde —
     `game.turn` já diz de quem é a vez, e o prazo (`current_deadline`) é
     sempre o prazo PARA ESSE turno (ver docstring de CorrespondenceGame).
 
-    Chamada só pelo comando `finalize_expired_correspondence_games`, nunca
-    por request de usuário — não existe (nem deve existir) um endpoint HTTP
-    "declarar perda de tempo do oponente": o servidor detecta sozinho.
+    Chamada só por `finalize_expired` (cron e leitura das partidas). Não
+    existe (nem deve existir) um endpoint HTTP "declarar perda de tempo do
+    oponente": o servidor detecta sozinho.
 
     Não salva `game` nem `status`/`current_deadline` já checados — quem
     chama decide quando persistir, sob o MESMO lock de linha que já leu o
@@ -411,6 +470,14 @@ def _apply_result_and_rating(game, result):
         # lembrar de acrescentar a chamada num lugar novo.
         _sync_rating_mirror(white_profile, white_rating)
         _sync_rating_mirror(black_profile, black_rating)
+
+        for user, color in ((game.white_player, "white"), (game.black_player, "black")):
+            outcome = (
+                result if result == "draw" else "win" if result == color else "loss"
+            )
+            xp.award_game(
+                user, f"turno:{game.id}", outcome, game.moves, game.termination
+            )
 
 
 def _display_name(user):

@@ -68,7 +68,12 @@ function generateId(len = 8) {
 // gente); ninguém digita este id.
 const GAME_ID_LEN = 12;
 
-async function createGame(whitePlayer, blackPlayer, timeControlSecs = null) {
+async function createGame(
+  whitePlayer,
+  blackPlayer,
+  timeControlSecs = null,
+  arenaId = null
+) {
   const redis = getRedis();
   const gameId = generateId(GAME_ID_LEN);
   const chess = new Chess();
@@ -88,6 +93,7 @@ async function createGame(whitePlayer, blackPlayer, timeControlSecs = null) {
     white_time_ms: timeMs !== null ? String(timeMs) : "",
     black_time_ms: timeMs !== null ? String(timeMs) : "",
     last_move_at: "",
+    arena_id: arenaId ? String(arenaId) : "",
   };
 
   await redis.hset(`${GAME_PREFIX}${gameId}`, gameData);
@@ -127,7 +133,7 @@ async function applyMove(gameId, userId, from, to, promotion) {
   if (!game) return { error: "Partida não encontrada" };
   if (game.status !== "active") return { error: "Partida encerrada" };
 
-  const chess = new Chess(game.fen);
+  const chess = replay(await getMoves(gameId), game.fen);
   const turn = chess.turn(); // 'w' or 'b'
   const isWhite = String(game.white_id) === String(userId);
   const isBlack = String(game.black_id) === String(userId);
@@ -240,6 +246,60 @@ async function applyMove(gameId, userId, from, to, promotion) {
     gameOver,
     white_time_ms: whiteTimeMs,
     black_time_ms: blackTimeMs,
+  };
+}
+
+/** O tabuleiro com todos os lances: só pela FEN não se vê a posição repetida.
+ *  Se a lista não chega à FEN gravada, vale a FEN. */
+function replay(moves, fen) {
+  const chess = new Chess();
+  try {
+    for (const move of moves) chess.move(move);
+  } catch {
+    return new Chess(fen);
+  }
+  return chess.fen() === fen ? chess : new Chess(fen);
+}
+
+/** Tempo que resta a cada lado agora: desconta de quem está na vez o que já
+ *  correu desde o último lance. null em partida sem relógio. */
+function remainingTimes(game) {
+  if (!game.time_control) return null;
+  const times = {
+    white: parseInt(game.white_time_ms),
+    black: parseInt(game.black_time_ms),
+  };
+  if (game.last_move_at) {
+    const side = new Chess(game.fen).turn() === "w" ? "white" : "black";
+    const elapsed = Date.now() - parseInt(game.last_move_at);
+    times[side] = Math.max(0, times[side] - elapsed);
+  }
+  return times;
+}
+
+/** Ms até a bandeira de quem está na vez cair. null se o relógio não corre. */
+function msUntilFlag(game) {
+  if (game.status !== "active" || !game.last_move_at) return null;
+  const times = remainingTimes(game);
+  if (!times) return null;
+  return new Chess(game.fen).turn() === "w" ? times.white : times.black;
+}
+
+/** Encerra a partida se o tempo de quem está na vez acabou. Devolve null se
+ *  ainda há tempo ou se a partida já terminou. */
+async function flagGame(gameId) {
+  const game = await getGame(gameId);
+  if (!game || msUntilFlag(game) !== 0) return null;
+
+  await updateGame(gameId, { status: "finished" });
+  await setUserGame(game.white_id, null);
+  await setUserGame(game.black_id, null);
+
+  return {
+    winner: new Chess(game.fen).turn() === "w" ? "black" : "white",
+    white_id: game.white_id,
+    black_id: game.black_id,
+    time_control: parseInt(game.time_control),
   };
 }
 
@@ -504,6 +564,9 @@ module.exports = {
   getGame,
   getMoves,
   applyMove,
+  remainingTimes,
+  msUntilFlag,
+  flagGame,
   resignGame,
   offerDraw,
   acceptDraw,

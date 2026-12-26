@@ -1,0 +1,32 @@
+import { getCollection, type CollectionEntry } from 'astro:content';
+import { prefix, type Lang } from './i18n';
+
+export type Post = CollectionEntry<'blog'>;
+
+const preview = () => process.env.SITE_PREVIEW === '1';
+
+/** Posts publicados: data já chegou (horário de Brasília) e não é rascunho. Na prévia, todos. */
+export async function getPosts(lang?: Lang): Promise<Post[]> {
+  const now = Date.now();
+  const all = await getCollection('blog', (p) => {
+    if (lang && p.data.lang !== lang) return false;
+    if (preview()) return true;
+    return !p.data.draft && p.data.date.getTime() <= now;
+  });
+  return all.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+}
+
+export const postPath = (p: Post) => `${prefix(p.data.lang)}/blog/${p.data.slug}`;
+export const coverPath = (p: Post) => `/capas/${p.data.key}-${p.data.lang}.png`;
+
+export function readingMinutes(body: string | undefined) {
+  const words = (body ?? '').replace(/```[\s\S]*?```/g, ' ').split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 220));
+}
+
+export async function translations(p: Post) {
+  const all = await getPosts();
+  const out: Partial<Record<Lang, string>> = {};
+  for (const x of all) if (x.data.key === p.data.key) out[x.data.lang] = postPath(x);
+  return out;
+}
