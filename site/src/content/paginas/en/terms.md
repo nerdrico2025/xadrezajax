@@ -12,4 +12,4 @@ By using the ajaxclube.com.br website, you agree to these terms.
 - **Links:** the site may link to other websites, which have their own rules.
 - **App:** use of the AJAX app follows the terms shown inside the app.
 
-Questions: contato@ajaxclube.com.br.
+Questions: rafael@ajaxclube.com.br.

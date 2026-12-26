@@ -11,7 +11,7 @@ const blog = defineCollection({
     /** Mesma chave nas 3 versões de um post (liga as traduções). */
     key: z.string(),
     slug: z.string(),
-    category: z.enum(['primeiros-passos', 'aberturas', 'taticas-e-treino', 'partidas-e-historia', 'escola-e-familia']),
+    category: z.enum(['primeiros-passos', 'aberturas', 'taticas-e-treino', 'partidas-e-historia']),
     date: z.coerce.date(),
     updated: z.coerce.date().optional(),
     pillar: z.boolean().default(false),

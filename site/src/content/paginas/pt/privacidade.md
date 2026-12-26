@@ -26,4 +26,4 @@ Os vídeos do YouTube só carregam quando você clica neles. A partir desse cliq
 
 ## Seus direitos
 
-Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir acesso, correção ou exclusão dos seus dados escrevendo para contato@ajaxclube.com.br.
+Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir acesso, correção ou exclusão dos seus dados escrevendo para rafael@ajaxclube.com.br.

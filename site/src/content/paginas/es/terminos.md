@@ -12,4 +12,4 @@ Al usar el sitio ajaxclube.com.br, aceptas estos términos.
 - **Enlaces:** el sitio puede tener enlaces a otros sitios, que tienen sus propias reglas.
 - **App:** el uso de la app AJAX sigue los términos que se muestran dentro de la app.
 
-Dudas: contato@ajaxclube.com.br.
+Dudas: rafael@ajaxclube.com.br.

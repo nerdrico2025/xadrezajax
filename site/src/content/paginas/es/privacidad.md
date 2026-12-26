@@ -26,4 +26,4 @@ Los vídeos de YouTube solo se cargan cuando haces clic en ellos. Desde ese clic
 
 ## Tus derechos
 
-Puedes pedir acceso, corrección o eliminación de tus datos escribiendo a contato@ajaxclube.com.br.
+Puedes pedir acceso, corrección o eliminación de tus datos escribiendo a rafael@ajaxclube.com.br.
