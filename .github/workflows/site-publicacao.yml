@@ -1,0 +1,43 @@
+# Publicação diária do blog do site (ajaxclube.com.br).
+# Os posts ficam prontos com data marcada. Todo dia às 6h de Brasília, se
+# algum post tem a data de hoje, este workflow grava a data em
+# site/.publicacao e faz um commit na main. O commit dispara o build do
+# site no Cloudflare, que passa a incluir o post do dia.
+# Se o workflow falhar, o GitHub manda um e-mail de aviso.
+name: Publicação diária do site
+
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Ver se há post com a data de hoje
+        id: hoje
+        run: |
+          hoje=$(TZ=America/Sao_Paulo date +%F)
+          echo "data=$hoje" >> "$GITHUB_OUTPUT"
+          if grep -rlqE "^date: ${hoje}\s*$" site/src/content/blog; then
+            echo "publicar=sim" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nenhum post com a data ${hoje}."
+            echo "publicar=nao" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Registrar a publicação
+        if: steps.hoje.outputs.publicar == 'sim'
+        run: |
+          echo "${{ steps.hoje.outputs.data }}" > site/.publicacao
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/.publicacao
+          git commit -m "site: publicação do dia ${{ steps.hoje.outputs.data }}"
+          git push origin HEAD:main

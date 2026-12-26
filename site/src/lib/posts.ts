@@ -7,11 +7,13 @@ const preview = () => process.env.SITE_PREVIEW === '1';
 
 /** Posts publicados: data já chegou (horário de Brasília) e não é rascunho. Na prévia, todos. */
 export async function getPosts(lang?: Lang): Promise<Post[]> {
-  const now = Date.now();
+  // A data do post é só o dia (AAAA-MM-DD). Ele entra no ar quando esse dia
+  // chega no horário de Brasília.
+  const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   const all = await getCollection('blog', (p) => {
     if (lang && p.data.lang !== lang) return false;
     if (preview()) return true;
-    return !p.data.draft && p.data.date.getTime() <= now;
+    return !p.data.draft && p.data.date.toISOString().slice(0, 10) <= hoje;
   });
   return all.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 }

@@ -128,5 +128,5 @@ export const T = {
 } as const;
 
 export function formatDate(d: Date, lang: Lang) {
-  return d.toLocaleDateString(HREFLANG[lang], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' });
+  return d.toLocaleDateString(HREFLANG[lang], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }

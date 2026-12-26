@@ -11,8 +11,9 @@ interface Props {
   image?: string;
   type?: 'website' | 'article';
   jsonLd?: object[];
+  noindex?: boolean;
 }
-const { lang, title, description, path, alternates = {}, image = '/img/og-padrao.png', type = 'website', jsonLd = [] } = Astro.props;
+const { lang, title, description, path, alternates = {}, image = '/img/og-padrao.png', type = 'website', jsonLd = [], noindex = false } = Astro.props;
 const t = T[lang];
 const preview = import.meta.env.SITE_PREVIEW === '1' || process.env.SITE_PREVIEW === '1';
 const canonical = SITE_URL + path;
@@ -38,7 +39,7 @@ const ld = [org, ...jsonLd];
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    {preview && <meta name="robots" content="noindex, nofollow" />}
+    {(preview || noindex) && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
     {LANGS.filter((l) => alternates[l]).map((l) => <link rel="alternate" hreflang={HREFLANG[l]} href={SITE_URL + alternates[l]} />)}
     {alternates.pt && <link rel="alternate" hreflang="x-default" href={SITE_URL + alternates.pt} />}
