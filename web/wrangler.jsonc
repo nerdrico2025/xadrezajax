@@ -6,6 +6,9 @@
   // Endereço oficial. No deploy, o Cloudflare cria o registro no DNS e o
   // certificado; se já existir um registro com esse nome, o deploy para.
   "routes": [{ "pattern": "app.ajaxclube.com.br", "custom_domain": true }],
+  // Necessário para o preview deploy das branches (`wrangler preview`).
+  // Vazio: os previews usam as mesmas configurações do Worker.
+  "previews": {},
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
