@@ -3,6 +3,9 @@
 {
   "name": "xadrez-ajax-web",
   "compatibility_date": "2026-11-01",
+  // Endereço oficial. No deploy, o Cloudflare cria o registro no DNS e o
+  // certificado; se já existir um registro com esse nome, o deploy para.
+  "routes": [{ "pattern": "app.ajaxclube.com.br", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
