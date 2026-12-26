@@ -298,7 +298,10 @@ class ProgressGatingTests(CleanPuzzleBankMixin, APITestCase):
         self.assertEqual(response.data["attempts_used"], 1)
 
     # ── sentido 2: não vazar o treino ────────────────────────────────────
-    def test_gratis_e_bloqueado_no_progresso_de_problema_de_treino(self):
+    # Fora da trilha grátis: um problema de lição grátis da trilha passa pelo
+    # `check-move/` de propósito, e aí o progresso existe.
+    @patch("apps.puzzles.views.trail.includes", return_value=False)
+    def test_gratis_e_bloqueado_no_progresso_de_problema_de_treino(self, _includes):
         response = acertar(self.client, self.training)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(response.data["code"], "training_requires_premium")
