@@ -1,0 +1,38 @@
+.level {
+  flex-direction: row;
+  gap: 14px;
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.level strong {
+  display: block;
+  font: 700 16px var(--font-head);
+}
+
+.level .piece-tile {
+  border-radius: 14px;
+}
+
+.level-done {
+  color: var(--success);
+}
+
+.color-pieces {
+  display: flex;
+}
+
+.color-pieces img + img {
+  margin-left: -14px;
+}
+
+/* O botão fica à mão mesmo com a lista maior que a tela. */
+.setup-start {
+  position: sticky;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+.setup-start:disabled {
+  opacity: 1;
+  filter: grayscale(0.6) brightness(0.7);
+}

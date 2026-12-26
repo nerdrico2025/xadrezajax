@@ -77,6 +77,16 @@ describe("POST /api/v1/game/move", () => {
     expect(getBestMove).toHaveBeenCalledWith(VALID_FEN, "beginner");
   });
 
+  test("repassa o estilo de uma lenda e ignora o desconhecido", async () => {
+    getBestMove.mockResolvedValue("d7d5");
+
+    await postMove({ fen: VALID_FEN, difficulty: "easy", style: "tal" });
+    await postMove({ fen: VALID_FEN, difficulty: "easy", style: "ninguem" });
+
+    expect(getBestMove).toHaveBeenNthCalledWith(1, VALID_FEN, "easy", "tal");
+    expect(getBestMove).toHaveBeenNthCalledWith(2, VALID_FEN, "easy");
+  });
+
   test("compatibilidade: aceita depth numérico legado", async () => {
     getBestMove.mockResolvedValue("d7d5");
 

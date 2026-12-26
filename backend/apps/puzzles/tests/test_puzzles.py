@@ -32,6 +32,7 @@ from apps.puzzles.models import (
     get_daily_puzzle,
 )
 from apps.users.models import Profile
+from apps.users.xp import DAILY_PUZZLE_XP, TRAINING_PUZZLE_XP
 
 User = get_user_model()
 
@@ -865,7 +866,10 @@ class CheckMoveTests(CleanPuzzleBankMixin, APITestCase):
     def test_gratis_e_bloqueado_em_problema_de_treino(self):
         """Sem este gating o usuário grátis resolveria problema pago lance a
         lance, usando o check-move como oráculo."""
-        treino = make_puzzle("Do treino", rating=5000)
+        # Fora da trilha básica e das lendas, que têm lições grátis (trail.py).
+        treino = make_puzzle(
+            "Do treino", rating=5000, category="tactic", difficulty="hard"
+        )
         self.assertNotEqual(treino.id, self.daily.id)
         response = self.client.post(
             check_move_url(treino), {"move": "a1a8", "index": 0}, format="json"
@@ -1033,6 +1037,26 @@ class ServidorEhAutoridadeTests(CleanPuzzleBankMixin, APITestCase):
         progresso = UserPuzzleProgress.objects.get(user=self.user, puzzle=treino)
         self.assertEqual(progresso.daily_attempts, 0)
         self.assertIsNone(progresso.exhausted_at)
+
+    # ── XP vem do que o servidor registrou, não do `solved` do corpo ────
+    def test_xp_nao_e_creditado_pelo_solved_do_cliente(self):
+        resposta = self.client.post(
+            progress_url(self.daily), {"solved": True, "attempts": 1}, format="json"
+        )
+        self.assertEqual(resposta.data["xp"], 0)
+
+    def test_xp_do_diario_depois_de_resolver_pelo_check_move(self):
+        self.assertEqual(acertar(self.client, self.daily).data["xp"], DAILY_PUZZLE_XP)
+        # Uma vez por dia: chamar de novo não credita outra vez.
+        resposta = self.client.post(
+            progress_url(self.daily), {"solved": True, "attempts": 1}, format="json"
+        )
+        self.assertEqual(resposta.data["xp"], 0)
+
+    def test_xp_do_treino_depois_de_resolver_pelo_check_move(self):
+        make_paid(self.user)
+        treino = make_puzzle("Treino com XP")
+        self.assertEqual(acertar(self.client, treino).data["xp"], TRAINING_PUZZLE_XP)
 
 
 class _ThrottleDeTeste(ScopedRateThrottle):

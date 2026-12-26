@@ -1,0 +1,35 @@
+.game-over {
+  align-items: center;
+  text-align: center;
+  padding-top: 30px;
+}
+
+.game-over h1 {
+  font-size: 36px;
+}
+
+.game-over-win {
+  color: var(--accent);
+}
+
+.game-over-king {
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+}
+
+.game-over-item {
+  width: 100%;
+  text-align: left;
+}
+
+.game-over-item strong {
+  display: block;
+}
+
+.game-over-links {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}

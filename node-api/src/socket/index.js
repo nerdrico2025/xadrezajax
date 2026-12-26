@@ -1,17 +1,32 @@
 const { Server } = require("socket.io");
 const { getRedis } = require("../services/redis.service");
 const { verifySocketToken } = require("./auth");
-const { addToQueue, removeFromQueue, findOpponent, getUserGame, renewUserGame, QUEUE_KEY, QUEUE_MAX_AGE_MS } = require("./matchmaking");
+const {
+  addToQueue,
+  removeFromQueue,
+  findOpponent,
+  getLastOpponent,
+  setLastOpponents,
+  getUserGame,
+  renewUserGame,
+  QUEUE_KEY,
+  QUEUE_MAX_AGE_MS,
+} = require("./matchmaking");
 const {
   reportGameResult,
   canPlayGame,
   getColorBalance,
+  getArenaAccess,
+  reportSwissStart,
 } = require("../services/gameResult.service");
 const {
   createGame,
   getGame,
   getMoves,
   applyMove,
+  remainingTimes,
+  msUntilFlag,
+  flagGame,
   resignGame,
   offerDraw,
   acceptDraw,
@@ -38,6 +53,51 @@ function clearAbandonTimer(userId) {
     clearTimeout(timer);
     abandonTimers.delete(key);
   }
+}
+
+// Bandeira por partida. Sem isto, o tempo só acabava quando quem estourou
+// tentava jogar: parado, prendia o adversário na partida. Rearmada a cada lance
+// e na reconexão, que também cobre um restart do processo.
+const flagTimers = new Map();
+
+function clearFlagTimer(gameId) {
+  clearTimeout(flagTimers.get(gameId));
+  flagTimers.delete(gameId);
+}
+
+async function armFlagTimer(io, gameId) {
+  clearFlagTimer(gameId);
+  const game = await getGame(gameId);
+  const ms = game && msUntilFlag(game);
+  if (ms === null) return;
+
+  clearFlagTimer(gameId);
+  flagTimers.set(
+    gameId,
+    setTimeout(async () => {
+      flagTimers.delete(gameId);
+      try {
+        const result = await flagGame(gameId);
+        if (!result) return;
+        io.to(`game:${gameId}`).emit("game_over", {
+          game_id: gameId,
+          winner_id: result.winner === "white" ? result.white_id : result.black_id,
+          reason: "timeout",
+        });
+        reportAndBroadcastRating(
+          io,
+          gameId,
+          result.white_id,
+          result.black_id,
+          result.winner,
+          result.time_control,
+          "timeout"
+        );
+      } catch (err) {
+        console.error("[Socket] flag error:", err);
+      }
+    }, ms + 50)
+  );
 }
 
 /**
@@ -83,6 +143,7 @@ async function reportAndBroadcastRating(
     startedAt: game?.created_at
       ? new Date(parseInt(game.created_at)).toISOString()
       : null,
+    arenaId: game?.arena_id || null,
   });
   if (!data) return;
 
@@ -108,26 +169,31 @@ async function reportAndBroadcastRating(
         rating_before: data.white.rating_before,
         delta: data.white.delta,
         provisional: data.white.provisional,
+        xp: data.white.xp,
       },
       [String(blackId)]: {
         rating: data.black.rating,
         rating_before: data.black.rating_before,
         delta: data.black.delta,
         provisional: data.black.provisional,
+        xp: data.black.xp,
       },
     },
   });
 }
 
-function buildGameStartPayload(gameId, game) {
+function buildGameStartPayload(gameId, game, moves = []) {
+  const times = remainingTimes(game);
   return {
     game_id: gameId,
     fen: game.fen,
     white: { id: game.white_id, ...JSON.parse(game.white_meta || "{}") },
     black: { id: game.black_id, ...JSON.parse(game.black_meta || "{}") },
     time_control: game.time_control ? parseInt(game.time_control) : null,
-    white_time_ms: game.white_time_ms ? parseInt(game.white_time_ms) : null,
-    black_time_ms: game.black_time_ms ? parseInt(game.black_time_ms) : null,
+    white_time_ms: times ? times.white : null,
+    black_time_ms: times ? times.black : null,
+    arena_id: game.arena_id ? parseInt(game.arena_id) : null,
+    moves,
   };
 }
 
@@ -143,7 +209,9 @@ function startQueueCleaner(io) {
       let parsed;
       try { parsed = JSON.parse(item); } catch { continue; }
 
-      if (now - parsed.joinedAt >= QUEUE_MAX_AGE_MS) {
+      // Na arena espera-se até o fim dela; no Suíço, até o prazo da rodada.
+      const deadline = parsed.arenaEndsAt ?? parsed.joinedAt + QUEUE_MAX_AGE_MS;
+      if (now >= deadline) {
         await redis.lrem(QUEUE_KEY, 1, item);
         const sock = io.sockets.sockets.get(parsed.socketId);
         if (sock) {
@@ -154,6 +222,21 @@ function startQueueCleaner(io) {
     }
   }, INTERVAL_MS);
 }
+
+/** Conexões abertas do jogador: mais de uma quando há duas abas. */
+const socketsOf = (io, userId) =>
+  [...io.sockets.sockets.values()].filter((s) => String(s.userId) === String(userId));
+
+async function isPlaying(userId) {
+  const gameId = await getUserGame(userId);
+  const game = gameId ? await getGame(gameId) : null;
+  return game?.status === "active";
+}
+
+// A presença (`online:{id}`, lida pelo Django na lista de amigos) expira
+// sozinha se o processo cair; enquanto há conexão, é renovada antes disso.
+const PRESENCE_TTL_S = 600;
+const PRESENCE_RENEW_MS = 300_000;
 
 function setupSocket(httpServer) {
   const io = new Server(httpServer, {
@@ -168,24 +251,29 @@ function setupSocket(httpServer) {
     const { userId } = socket;
     console.log(`[Socket] user=${userId} connected socket=${socket.id}`);
 
-    // Mark user online in Redis (TTL 600s — cleared on disconnect)
-    getRedis().set(`online:${userId}`, socket.id, "EX", 600).catch(() => {});
+    const markOnline = () =>
+      getRedis().set(`online:${userId}`, socket.id, "EX", PRESENCE_TTL_S).catch(() => {});
+    markOnline();
+    const presenceTimer = setInterval(markOnline, PRESENCE_RENEW_MS);
 
     // Voltou dentro da carência: a partida não é encerrada por abandono.
     clearAbandonTimer(userId);
 
     // Rejoin active game room asynchronously — AFTER listeners are registered
     getUserGame(userId).then(async (activeGameId) => {
-      if (!activeGameId) return;
-      const game = await getGame(activeGameId);
+      const game = activeGameId ? await getGame(activeGameId) : null;
       if (game && game.status === "active") {
         socket.join(`game:${activeGameId}`);
         await updateSocket(activeGameId, userId, socket.id);
         // Reconectar renova o ponteiro de recuperação — quem passou por uma
         // queda é justamente quem mais precisa que ele sobreviva.
         await renewUserGame(userId);
-        socket.emit("game_rejoined", buildGameStartPayload(activeGameId, game));
+        socket.emit("game_rejoined", buildGameStartPayload(activeGameId, game, await getMoves(activeGameId)));
         socket.to(`game:${activeGameId}`).emit("opponent_reconnected");
+        if (!flagTimers.has(activeGameId)) await armFlagTimer(io, activeGameId);
+      } else {
+        // Quem caiu no meio de uma partida descobre aqui que ela já terminou.
+        socket.emit("no_active_game");
       }
     }).catch((err) => console.error("[Socket] rejoin error:", err));
 
@@ -196,7 +284,10 @@ function setupSocket(httpServer) {
       // estiver na lista de tempos humanos; qualquer outra coisa vira o
       // default. A busca rápida continua sendo UM TOQUE — nada é perguntado
       // aqui, e não há toggle de "valer rating" (partida humana sempre vale).
-      const requestedTimeControl = resolveHumanTimeControl(meta.time_control);
+      let requestedTimeControl = resolveHumanTimeControl(meta.time_control);
+      let arena = null;
+      let arenaEndsAt;
+      let swiss = null;
       try {
         const existing = await getUserGame(userId);
         if (existing) {
@@ -210,6 +301,19 @@ function setupSocket(httpServer) {
         // Gating do plano Grátis (RF-MON-05): bloqueia ANTES de entrar na
         // fila — nunca depois do pareamento. Salas privadas (não-rateadas)
         // não passam por aqui e seguem livres.
+        // Arena: o ritmo é o dela e só pareia com quem está nela.
+        if (meta.arena_id) {
+          const arenaAccess = await getArenaAccess(meta.arena_id, userId);
+          if (!arenaAccess.can_play) {
+            socket.emit("error", { message: arenaAccess.detail, code: "arena_closed" });
+            return;
+          }
+          arena = parseInt(meta.arena_id);
+          arenaEndsAt = arenaAccess.ends_at_ms;
+          if (arenaAccess.opponent_id) swiss = arenaAccess;
+          requestedTimeControl = resolveHumanTimeControl(arenaAccess.time_control);
+        }
+
         const access = await canPlayGame(userId);
         if (access.can_play === false) {
           socket.emit("error", {
@@ -221,14 +325,19 @@ function setupSocket(httpServer) {
           return;
         }
 
-        let opponent = await findOpponent(userId);
+        const search = {
+          arena,
+          avoid: arena && !swiss && (await getLastOpponent(arena, userId)),
+          only: swiss?.opponent_id,
+        };
+        let opponent = await findOpponent(userId, search);
 
         // Skip opponents whose socket disconnected while in the queue
         while (opponent) {
           const opponentSocket = io.sockets.sockets.get(opponent.socketId);
           if (opponentSocket) break;
           console.log(`[Matchmaking] descartando oponente desconectado userId=${opponent.userId}`);
-          opponent = await findOpponent(userId);
+          opponent = await findOpponent(userId, search);
         }
 
         if (opponent) {
@@ -244,9 +353,12 @@ function setupSocket(httpServer) {
             opponent.time_control ?? requestedTimeControl
           );
 
-          // Cor balanceada pelo histórico do PAR, não sorteada por partida.
-          const balance = await getColorBalance([userId, opponent.userId]);
-          const meIsWhite = decideFirstPlaysWhite(balance, userId, opponent.userId);
+          // Cor balanceada pelo histórico do PAR, não sorteada por partida. No
+          // Suíço ela já vem no emparceiramento.
+          const balance = swiss ? null : await getColorBalance([userId, opponent.userId]);
+          const meIsWhite = swiss
+            ? swiss.white
+            : decideFirstPlaysWhite(balance, userId, opponent.userId);
 
           const white = meIsWhite
             ? { userId, socketId: socket.id, meta }
@@ -255,7 +367,9 @@ function setupSocket(httpServer) {
             ? { userId: opponent.userId, socketId: opponent.socketId, meta: opponent }
             : { userId, socketId: socket.id, meta };
 
-          const gameId = await createGame(white, black, timeControl);
+          const gameId = await createGame(white, black, timeControl, arena);
+          if (swiss) await reportSwissStart(arena, white.userId, black.userId);
+          else if (arena) await setLastOpponents(arena, userId, opponent.userId);
           const game = await getGame(gameId);
           const payload = buildGameStartPayload(gameId, game);
 
@@ -266,7 +380,7 @@ function setupSocket(httpServer) {
           console.log(
             `[Socket] game_start id=${gameId} white=${white.userId} ` +
               `black=${black.userId} tc=${timeControl} ` +
-              `cor=${balance ? "balanceada" : "sorteada"}`
+              `cor=${swiss ? "do Suíço" : balance ? "balanceada" : "sorteada"}`
           );
         } else {
           // O tempo pedido viaja com a entrada na fila: é ele que vale quando
@@ -274,6 +388,8 @@ function setupSocket(httpServer) {
           await addToQueue(userId, socket.id, {
             ...meta,
             time_control: requestedTimeControl,
+            arena,
+            arenaEndsAt,
           });
           socket.emit("queued", { message: "Procurando oponente..." });
         }
@@ -336,12 +452,7 @@ function setupSocket(httpServer) {
         socket.emit("room_closed", payload);
 
         if (result.notifyUserId) {
-          const targetSocketId = await getRedis().get(
-            `online:${result.notifyUserId}`
-          );
-          const targetSocket =
-            targetSocketId && io.sockets.sockets.get(targetSocketId);
-          if (targetSocket) targetSocket.emit("room_closed", payload);
+          for (const s of socketsOf(io, result.notifyUserId)) s.emit("room_closed", payload);
         }
 
         console.log(
@@ -358,21 +469,44 @@ function setupSocket(httpServer) {
           socket.emit("error", { message: "Código de sala inválido" });
           return;
         }
-        const result = await joinRoom(code.toUpperCase(), userId, socket.id, meta);
+        const normalized = String(code).toUpperCase();
+        if (await isPlaying(userId)) {
+          socket.emit("error", { message: "Você já está em uma partida" });
+          return;
+        }
+        // O convite vale 10 min: quem convidou pode ter saído ou começado outra
+        // partida, e o relógio correria contra uma cadeira vazia.
+        const { creator_id: creatorId } = await getRedis().hgetall(`room:${normalized}`);
+        const creatorGone =
+          creatorId && (!socketsOf(io, creatorId).length || (await isPlaying(creatorId)));
+        if (creatorGone) {
+          await closeRoom(normalized, creatorId);
+          socket.emit("error", { message: "Quem convidou não está mais disponível" });
+          return;
+        }
+
+        const result = await joinRoom(normalized, userId, socket.id, meta);
         if (result.error) {
           socket.emit("error", { message: result.error });
           return;
         }
 
         const { gameId, white, black } = result;
+        await Promise.all([white, black].map((player) => removeFromQueue(player.userId)));
         const game = await getGame(gameId);
         const payload = buildGameStartPayload(gameId, game);
 
         socket.join(`game:${gameId}`);
 
-        const creatorSocketId =
-          String(white.userId) === String(userId) ? black.socketId : white.socketId;
-        const creatorSocket = io.sockets.sockets.get(creatorSocketId);
+        // O convite some das outras abas de quem aceitou.
+        for (const s of socketsOf(io, userId)) {
+          if (s !== socket) s.emit("room_closed", { code: normalized, reason: "accepted" });
+        }
+
+        const creator = String(white.userId) === String(userId) ? black : white;
+        // Reconectou desde o convite: a conexão gravada na sala não existe mais.
+        const creatorSocket =
+          io.sockets.sockets.get(creator.socketId) ?? socketsOf(io, creator.userId)[0];
         if (creatorSocket) creatorSocket.join(`game:${gameId}`);
 
         io.to(`game:${gameId}`).emit("game_start", payload);
@@ -423,6 +557,8 @@ function setupSocket(httpServer) {
           white_time_ms: result.white_time_ms,
           black_time_ms: result.black_time_ms,
         });
+
+        await armFlagTimer(io, game_id);
 
         if (result.gameOver) {
           const game = await getGame(game_id);
@@ -561,12 +697,12 @@ function setupSocket(httpServer) {
         // Resolve o destinatário ANTES de criar a sala: criar primeiro
         // deixava sala órfã no Redis (10 min) sempre que o amigo estava
         // offline, e a tela de quem convidou travava em "aguardando entrar".
-        const redis = getRedis();
-        const targetSocketId = await redis.get(`online:${to_user_id}`);
-        const targetSocket =
-          targetSocketId && io.sockets.sockets.get(targetSocketId);
-        if (!targetSocket) {
+        if (!socketsOf(io, to_user_id).length) {
           socket.emit("invite_error", { message: "Amigo não está online" });
+          return;
+        }
+        if (await isPlaying(to_user_id)) {
+          socket.emit("invite_error", { message: "Seu amigo está em uma partida" });
           return;
         }
 
@@ -584,7 +720,8 @@ function setupSocket(httpServer) {
 
         // Corrida estreita: o amigo pode cair entre a checagem e o envio.
         // Desfaz a sala pelo mesmo teardown da #85 em vez de deixá-la órfã.
-        if (!targetSocket.connected) {
+        const targets = socketsOf(io, to_user_id);
+        if (!targets.length) {
           await closeRoom(code, userId);
           socket.emit("invite_error", { message: "Amigo não está online" });
           return;
@@ -594,7 +731,7 @@ function setupSocket(httpServer) {
 
         const fromName = meta.username || meta.full_name || `Usuário ${userId}`;
         const room = await getRedis().hgetall(`room:${code}`);
-        targetSocket.emit("friend_invitation", {
+        const invitation = {
           from_id: userId,
           from_name: fromName,
           room_code: code,
@@ -603,7 +740,8 @@ function setupSocket(httpServer) {
           // da sala, já normalizado — não do que o convidante mandou.
           time_control: room.time_control ? parseInt(room.time_control) : null,
           your_color: room.host_color === "w" ? "b" : room.host_color === "b" ? "w" : null,
-        });
+        };
+        for (const s of targets) s.emit("friend_invitation", invitation);
         console.log(`[Socket] invite_friend from=${userId} to=${to_user_id} code=${code}`);
       } catch (err) {
         console.error("[Socket] invite_friend error:", err);
@@ -614,6 +752,10 @@ function setupSocket(httpServer) {
     // ── DISCONNECT ───────────────────────────────────────────────────────
     socket.on("disconnect", async () => {
       console.log(`[Socket] user=${userId} disconnected`);
+      clearInterval(presenceTimer);
+      // Outra conexão do mesmo jogador segue viva (segunda aba, ou a antiga
+      // caindo depois da nova): ele não saiu, então nada de abandono.
+      if (socketsOf(io, userId).length) return;
       try {
         getRedis().del(`online:${userId}`).catch(() => {});
         await removeFromQueue(userId);

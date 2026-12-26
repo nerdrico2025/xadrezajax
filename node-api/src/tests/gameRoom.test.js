@@ -283,3 +283,22 @@ describe("getMoves", () => {
     expect(await getMoves(gameId)).toContain("bxa8=Q");
   });
 });
+
+// ── posição repetida ─────────────────────────────────────────────────
+
+test("a mesma posição pela terceira vez empata a partida", async () => {
+  const gameId = await newGame();
+  const cycle = [
+    ["1", "g1", "f3"],
+    ["2", "g8", "f6"],
+    ["1", "f3", "g1"],
+    ["2", "f6", "g8"],
+  ];
+  const results = [];
+  for (const [player, from, to] of [...cycle, ...cycle]) {
+    results.push(await applyMove(gameId, player, from, to));
+  }
+  expect(results.slice(0, -1).every((r) => !r.gameOver)).toBe(true);
+  expect(results.at(-1).gameOver).toEqual({ winner: null, reason: "repetition" });
+  expect((await getGame(gameId)).status).toBe("finished");
+});

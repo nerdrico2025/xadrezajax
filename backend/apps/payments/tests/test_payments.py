@@ -96,6 +96,40 @@ class CheckoutSessionTests(APITestCase):
             "price_annual",
         )
 
+    @override_settings(WEB_APP_URL="https://web.test")
+    @patch("apps.payments.views.stripe.checkout.Session.create")
+    def test_web_client_returns_to_the_web_app(self, session_create):
+        Profile.objects.filter(user=self.user).update(stripe_customer_id="cus_1")
+        session_create.return_value = {"url": "https://checkout.stripe.com/x"}
+        self.client.post(
+            CHECKOUT_URL, {"plan": "monthly", "client": "web"}, format="json"
+        )
+        self.assertEqual(
+            session_create.call_args.kwargs["cancel_url"],
+            "https://web.test/assinatura?outcome=cancel",
+        )
+
+    @override_settings(WEB_APP_URL="https://web.test")
+    @patch("apps.payments.views.stripe.billing_portal.Session.create")
+    def test_portal_only_for_who_pays_by_card(self, portal_create):
+        portal_create.return_value = {"url": "https://billing.stripe.com/x"}
+        url = reverse("payments:stripe-portal")
+        profile = Profile.objects.get(user=self.user)
+        make_subscription(profile, stripe_subscription_id="")
+        self.assertEqual(self.client.post(url).status_code, 400)
+        self.assertFalse(self.client.get(SUBSCRIPTION_URL).data["can_manage"])
+
+        Profile.objects.filter(user=self.user).update(stripe_customer_id="cus_1")
+        Subscription.objects.update(stripe_subscription_id="sub_1")
+        self.user = User.objects.get(pk=self.user.pk)
+        self.client.force_authenticate(self.user)
+        self.assertTrue(self.client.get(SUBSCRIPTION_URL).data["can_manage"])
+        response = self.client.post(url)
+        self.assertEqual(response.data["portal_url"], "https://billing.stripe.com/x")
+        portal_create.assert_called_once_with(
+            customer="cus_1", return_url="https://web.test/assinatura"
+        )
+
     def test_invalid_plan_returns_400(self):
         response = self.client.post(CHECKOUT_URL, {"plan": "elite"}, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

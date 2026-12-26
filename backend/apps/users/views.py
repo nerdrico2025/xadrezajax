@@ -10,11 +10,13 @@ from django.core.cache import cache
 from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_datetime
 from django_redis import get_redis_connection
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 from rest_framework import status
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.response import Response
@@ -29,13 +31,25 @@ from .glicko2 import (
     Rating as GlickoRating,
     rate as glicko2_rate,
 )
+from . import arena, league, mistakes, swiss, teams, webpush
+from . import tournament as training
+from . import xp
 from .achievements import check_achievements, serialize_new
 from .models import (
     AchievementDefinition,
+    Arena,
+    ArenaEntry,
+    CorrespondenceGame,
+    CorrespondenceQueueEntry,
     Game,
     GameAnalysis,
     GameLLMFeedback,
     ModalityRating,
+    Profile,
+    Team,
+    TeamMembership,
+    TrainingTournament,
+    WebPushSubscription,
     claim_llm_feedback,
     enqueue_analysis,
     get_or_create_profile,
@@ -44,6 +58,7 @@ from .models import (
     normalize_moves,
     normalize_termination,
 )
+from .push import send_push
 from .serializers import (
     ChessTokenObtainPairSerializer,
     ProfileSerializer,
@@ -323,6 +338,33 @@ class ProfileView(APIView):
         return Response(serializer.data)
 
 
+class RatingHistoryView(APIView):
+    """
+    GET /api/v1/auth/rating-history/ → o rating depois de cada uma das últimas
+    partidas, da mais antiga para a mais nova, por modalidade.
+    """
+
+    GAMES = 50
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        games = request.user.game_history.filter(rated=True)
+        return Response(
+            {
+                modality: [
+                    {"rating": rating, "played_at": played_at}
+                    for rating, played_at in reversed(
+                        games.filter(modality=modality)
+                        .order_by("-played_at", "-id")
+                        .values_list("rating_after", "played_at")[: self.GAMES]
+                    )
+                ]
+                for modality, _ in ModalityRating.MODALITY_CHOICES
+            }
+        )
+
+
 class GoogleLoginView(APIView):
     """Autentica ou cria um usuário a partir do id_token do Google."""
 
@@ -373,6 +415,15 @@ AI_RATING = {
     "medium": 1400,
     "hard": 1700,
     "master": 2000,
+}
+
+# Lendas do Treinar que também jogam contra o usuário. O estilo de cada uma
+# fica no node-api (style.service.js).
+AI_LEGENDS = {
+    "tal": "Tal",
+    "capablanca": "Capablanca",
+    "petrosian": "Petrosian",
+    "morphy": "Morphy",
 }
 
 
@@ -652,6 +703,11 @@ class GameResultView(APIView):
                 "time_control": _time_control_seconds(request.data),
                 **_game_payload_fields(request.data),
             }
+            arena_id = request.data.get("arena_id")
+            if arena_id:
+                game_defaults["arena"] = arena.of_game(
+                    arena_id, white_profile.user, black_profile.user
+                )
             if external_id:
                 game, created = Game.objects.get_or_create(
                     external_id=external_id, defaults=game_defaults
@@ -677,6 +733,8 @@ class GameResultView(APIView):
                     )
             else:
                 game = Game.objects.create(**game_defaults)
+            if game.arena:
+                swiss.record(game)
 
             w_before = round(white_rating.rating)
             b_before = round(black_rating.rating)
@@ -785,6 +843,16 @@ class GameResultView(APIView):
                 AchievementDefinition.TRIGGER_GAME,
                 {"game": game, "history": black_history},
             )
+            white_xp, black_xp = (
+                xp.award_game(
+                    history.user,
+                    f"game:{history.id}",
+                    history.result,
+                    game.moves,
+                    game.termination,
+                )
+                for history in (white_history, black_history)
+            )
 
         # `rated`/`rating_before`/`delta` na resposta: o node-api repassa isto
         # aos dois jogadores para a tela de resultado mostrar o delta REAL do
@@ -809,6 +877,7 @@ class GameResultView(APIView):
                     # Conquistas de CADA jogador: o node-api repassa a cada um
                     # a sua, para o app celebrar na hora do fim de partida.
                     "conquistas_novas": serialize_new(white_novas),
+                    "xp": white_xp,
                 },
                 "black": {
                     "id": black_profile.user_id,
@@ -818,6 +887,7 @@ class GameResultView(APIView):
                     "deviation": round(black_rating.deviation),
                     "provisional": black_rating.is_provisional,
                     "conquistas_novas": serialize_new(black_novas),
+                    "xp": black_xp,
                 },
             },
             status=status.HTTP_200_OK,
@@ -859,6 +929,13 @@ class AiGameResultView(APIView):
         if result not in ("win", "loss", "draw"):
             return Response(
                 {"detail": "result deve ser 'win', 'loss' ou 'draw'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # Partida contra uma lenda: a mesma IA, jogando no estilo dela.
+        legend = request.data.get("legend")
+        if legend is not None and legend not in AI_LEGENDS:
+            return Response(
+                {"detail": "legend desconhecida."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if difficulty not in AI_RATING:
@@ -914,6 +991,29 @@ class AiGameResultView(APIView):
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
+            tournament = None
+            if request.data.get("tournament") is not None:
+                tournament = (
+                    TrainingTournament.objects.select_for_update()
+                    .filter(user=request.user, finished_at=None)
+                    .first()
+                )
+                if (
+                    tournament is None
+                    or tournament.id != request.data["tournament"]
+                    or not training.expects(
+                        tournament,
+                        opponent=legend,
+                        difficulty=difficulty,
+                        time_control=_time_control_seconds(request.data),
+                        color=player_color,
+                    )
+                ):
+                    return Response(
+                        {"detail": "Esta rodada do torneio já foi encerrada."},
+                        status=status.HTTP_409_CONFLICT,
+                    )
+
             # Rating SEMPRE congelado numa partida vs IA — leitura sem
             # lock/criação, só para preencher histórico e resposta. Nada de
             # Glicko-2 nem de espelho Profile.rating aqui.
@@ -938,6 +1038,8 @@ class AiGameResultView(APIView):
                 "master": "IA Mestre",
             }
             ai_label = difficulty_label[difficulty]
+            if legend:
+                ai_label = f"IA no estilo {AI_LEGENDS[legend]}"
 
             game = None
             if player_color is not None:
@@ -1000,7 +1102,11 @@ class AiGameResultView(APIView):
             # controle de tempo (não filtra por no_clock — regra diferente
             # da de rating). Atrelado ao id do EXTRATO (GameHistory) —
             # idempotente por construção (ver record_campaign_win).
-            if result == "win":
+            # Partida com ajuda (Dica, Ameaças ou Voltar, no web app) fica no
+            # histórico, mas a vitória não avança a campanha. Contra uma lenda,
+            # também não: lá o nível é livre, sem desbloqueio.
+            assisted = request.data.get("assisted") is True
+            if result == "win" and not assisted and not legend:
                 record_campaign_win(profile, difficulty, history.id)
 
             # Conquistas: FORA do `if` de vitória de propósito — "10 partidas
@@ -1011,6 +1117,23 @@ class AiGameResultView(APIView):
                 AchievementDefinition.TRIGGER_GAME,
                 {"game": game, "history": history},
             )
+
+            # Sem partida montada (app antigo) não há como medir o esforço.
+            earned_xp = (
+                xp.award_game(
+                    request.user,
+                    f"game:{history.id}",
+                    result,
+                    game.moves,
+                    game.termination,
+                    assisted=assisted,
+                )
+                if game is not None
+                else 0
+            )
+
+            if tournament:
+                earned_xp += training.record(tournament, result)
 
             # Fila de análise pós-jogo (Fase 2). `game` é None quando o app
             # não mandou `player_color` — sem partida montada não há o que
@@ -1036,6 +1159,7 @@ class AiGameResultView(APIView):
                 # Conquistas desbloqueadas por ESTA partida, para o app
                 # celebrar no fim de jogo sem ter de descobrir sozinho.
                 "conquistas_novas": serialize_new(novas_conquistas),
+                "xp": earned_xp,
             },
             status=status.HTTP_200_OK,
         )
@@ -1306,6 +1430,7 @@ class InternalAnalysisResultView(APIView):
         analysis.leased_until = None
         analysis.completed_at = now
         analysis.save()
+        mistakes.collect(analysis)
 
         return Response({"status": analysis.status}, status=status.HTTP_200_OK)
 
@@ -1736,6 +1861,132 @@ class AchievementListView(APIView):
         return Response(data)
 
 
+class XpView(APIView):
+    """
+    GET   /api/v1/auth/xp/ → meta, XP de hoje, Constância e últimos 7 dias.
+    PATCH /api/v1/auth/xp/ {"goal": 50} → troca a meta do dia.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(xp.summary(get_or_create_profile(request.user)))
+
+    def patch(self, request):
+        profile = get_or_create_profile(request.user)
+        goal = request.data.get("goal")
+        if goal not in Profile.DAILY_XP_GOALS:
+            return Response(
+                {"detail": f"goal deve ser um de: {Profile.DAILY_XP_GOALS}."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        xp.set_goal(profile, goal)
+        return Response(xp.summary(profile))
+
+
+def _has_paid_access(user):
+    from apps.payments.access import has_paid_access
+
+    return has_paid_access(get_or_create_profile(user))
+
+
+class MistakeQueueView(APIView):
+    """GET /api/v1/auth/mistakes/ → a fila de Meus erros e o próximo exercício."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(mistakes.queue(request.user, _has_paid_access(request.user)))
+
+
+class MistakeView(APIView):
+    """Base dos passos de um exercício. Só abre o que está na hora de revisar."""
+
+    permission_classes = [IsAuthenticated]
+
+    def open_or_404(self, request, pk):
+        mistake = mistakes.find_open(request.user, _has_paid_access(request.user), pk)
+        if mistake is None:
+            raise NotFound("Este exercício não está na sua fila de hoje.")
+        return mistake
+
+
+class MistakeCheckView(MistakeView):
+    """POST {"move": "e2e4"} → no formato do `check-move/` dos problemas."""
+
+    def post(self, request, pk):
+        mistake = self.open_or_404(request, pk)
+        correct = mistakes.is_correct(mistake, str(request.data.get("move", "")))
+        return Response(
+            {"correct": correct, "solved": correct, "next_index": None, "reply": None}
+        )
+
+
+class MistakeHintView(MistakeView):
+    """GET → {"move": "e2e4"}."""
+
+    def get(self, request, pk):
+        return Response({"move": self.open_or_404(request, pk).best_move})
+
+
+class MistakeFinishView(MistakeView):
+    """POST {"clean": true} → encerra a revisão de hoje. Como nos problemas, quem
+    diz se foi de primeira é o cliente."""
+
+    def post(self, request, pk):
+        with transaction.atomic():
+            # Trava o perfil: dois envios não contam a revisão duas vezes.
+            Profile.objects.select_for_update().get(user=request.user)
+            mistake = self.open_or_404(request, pk)
+            earned_xp = mistakes.finish(mistake, request.data.get("clean") is True)
+        return Response({"xp": earned_xp})
+
+
+class TrainingTournamentView(APIView):
+    """
+    GET    /api/v1/auth/training-tournament/ → {"tournament": o último ou null,
+           "titles": torneios vencidos}.
+    POST   {"difficulty": "easy", "time_control": 300} → começa um torneio.
+    DELETE → abandona o torneio em andamento.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _state(self, user):
+        tournaments = TrainingTournament.objects.filter(user=user)
+        last = tournaments.order_by("-id").first()
+        return {
+            "tournament": training.serialize(last) if last else None,
+            "titles": tournaments.filter(won=True).count(),
+        }
+
+    def get(self, request):
+        return Response(self._state(request.user))
+
+    def post(self, request):
+        difficulty = request.data.get("difficulty")
+        time_control = request.data.get("time_control")
+        if (
+            difficulty not in list(AI_RATING)
+            or time_control not in training.TIME_CONTROLS
+        ):
+            return Response(
+                {"detail": "Nível ou tempo inválido."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        get_or_create_profile(request.user)
+        if not training.start(request.user, difficulty, time_control, AI_LEGENDS):
+            return Response(
+                {"detail": "Você já tem um torneio em andamento."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(self._state(request.user), status=status.HTTP_201_CREATED)
+
+    def delete(self, request):
+        TrainingTournament.objects.filter(user=request.user, finished_at=None).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class AchievementSeenView(APIView):
     """
     POST /api/v1/auth/achievements/seen/
@@ -1886,7 +2137,7 @@ class OnboardingView(APIView):
             seed = ONBOARDING_SEED_RATING[level]
 
             blitz_rating = None
-            for modality, _ in ModalityRating.MODALITY_CHOICES:
+            for modality in ModalityRating.ONBOARDING_MODALITIES:
                 # get_or_create: se o perfil já tem rating na modalidade (caso
                 # raro de quem jogou antes de onboardar), não sobrescreve —
                 # rating conquistado vale mais que o seed autodeclarado.
@@ -1934,13 +2185,23 @@ class GameHistoryView(APIView):
         offset = int(request.query_params.get("offset", 0))
         filt = request.query_params.get("filter", "all")
 
-        # `select_related("game")` porque cada linha lê `game.public_id`
+        # `select_related` porque cada linha lê a partida e o adversário
         # abaixo — sem isso são N queries para uma página de 20.
-        qs = GameHistory.objects.filter(user=request.user).select_related("game")
+        qs = GameHistory.objects.filter(user=request.user).select_related(
+            "game__white_player__profile", "game__black_player__profile"
+        )
         if filt == "ranked":
             qs = qs.filter(rated=True)
         elif filt == "ai":
             qs = qs.filter(mode=GameHistory.MODE_AI)
+
+        def opponent_avatar(game):
+            players = [game.white_player, game.black_player] if game else []
+            for player in players:
+                if player and player.id != request.user.id:
+                    profile = getattr(player, "profile", None)
+                    return _friend_avatar_url(request, profile)
+            return None
 
         data = [
             {
@@ -1952,6 +2213,8 @@ class GameHistoryView(APIView):
                 # não deve oferecer "rever" nelas.
                 "game_public_id": str(g.game.public_id) if g.game_id else None,
                 "opponent_name": g.opponent_name,
+                "opponent_avatar": opponent_avatar(g.game),
+                "ai_difficulty": g.game.ai_difficulty if g.game else None,
                 "result": g.result,
                 "mode": g.mode,
                 "modality": g.modality,
@@ -1964,6 +2227,329 @@ class GameHistoryView(APIView):
             for g in qs[offset : offset + limit]
         ]
         return Response(data)
+
+
+def _arena_payload(item):
+    return {
+        "id": item.id,
+        "name": item.name,
+        "starts_at": item.starts_at,
+        "ends_at": item.ends_at,
+        "time_control": item.time_control,
+        "format": item.format,
+        "rounds": item.rounds,
+    }
+
+
+def _pairing_payload(request, item):
+    """A partida do jogador na rodada em andamento do Suíço."""
+    pairing = swiss.current_pairing(item, request.user)
+    if pairing is None:
+        return None
+    is_white = pairing.white_id == request.user.id
+    opponent = pairing.black if is_white else pairing.white
+    return {
+        "opponent": opponent and _public_player(request, opponent),
+        "color": "w" if is_white else "b",
+        "deadline": swiss.entry_deadline(pairing),
+        "started": pairing.started,
+        "over": pairing.result is not None,
+    }
+
+
+class ArenasView(APIView):
+    """GET /api/v1/auth/arenas/ → os próximos torneios e os últimos encerrados."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        arena.ensure_upcoming()
+        upcoming, past = arena.visible()
+        joined = set(request.user.arena_entries.values_list("arena_id", flat=True))
+        return Response(
+            {
+                "upcoming": [
+                    {
+                        **_arena_payload(item),
+                        "players": item.players,
+                        "joined": item.id in joined,
+                    }
+                    for item in upcoming
+                ],
+                "past": [
+                    {
+                        **_arena_payload(item),
+                        "champions": [
+                            _public_player(request, row["user"])
+                            for row in arena.standings(item)
+                            if row["rank"] == 1
+                        ],
+                    }
+                    for item in past
+                ],
+            }
+        )
+
+
+def _public_player(request, user):
+    profile = get_or_create_profile(user)
+    return {
+        "user_id": user.id,
+        "name": _display_name(profile),
+        "avatar": _friend_avatar_url(request, profile),
+    }
+
+
+class ArenaView(APIView):
+    """
+    GET    /api/v1/auth/arenas/<id>/ → o torneio e a classificação.
+    POST   /api/v1/auth/arenas/<id>/ → inscrição, só Premium: na arena até o fim,
+           no Suíço até começar (depois, só para quem saiu voltar).
+    DELETE /api/v1/auth/arenas/<id>/ → sai do Suíço.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _respond(self, request, item):
+        item = swiss.settle(item)
+        table = arena.standings(item)
+        entry = item.entries.filter(user=request.user).first()
+        last = item.pairings.last()
+        return Response(
+            {
+                **_arena_payload(item),
+                "round": last.round if last else 0,
+                "pairing": _pairing_payload(request, item),
+                "active": entry is not None and entry.active,
+                "requires_premium": not _has_paid_access(request.user),
+                "joined": entry is not None,
+                "standings": [
+                    {
+                        **_public_player(request, row["user"]),
+                        "rank": row["rank"],
+                        "points": row["points"],
+                        "games": row["games"],
+                    }
+                    for row in table
+                ],
+            }
+        )
+
+    def get(self, request, pk):
+        return self._respond(request, get_object_or_404(Arena, pk=pk))
+
+    def post(self, request, pk):
+        item = get_object_or_404(Arena, pk=pk)
+        if not _has_paid_access(request.user):
+            return Response(
+                {
+                    "detail": "Os torneios são do plano Premium.",
+                    "code": "arena_requires_premium",
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if item.ends_at <= timezone.now():
+            return Response(
+                {"detail": "Este torneio já terminou."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        entry = item.entries.filter(user=request.user).first()
+        started = item.starts_at <= timezone.now()
+        if entry is None and item.format == Arena.SWISS and started:
+            return Response(
+                {"detail": "As inscrições já encerraram."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        ArenaEntry.objects.update_or_create(
+            arena=item, user=request.user, defaults={"active": True}
+        )
+        return self._respond(request, item)
+
+    def delete(self, request, pk):
+        item = get_object_or_404(Arena, pk=pk, format=Arena.SWISS)
+        entry = item.entries.filter(user=request.user)
+        if item.starts_at > timezone.now():
+            entry.delete()
+        else:
+            entry.update(active=False)
+        return self._respond(request, item)
+
+
+class InternalArenaAccessView(APIView):
+    """
+    GET /api/v1/auth/internal/arena-access/?arena_id=N&user_id=M
+    O node-api confere, antes da fila, se o jogador pode jogar no torneio agora.
+    No Suíço, a resposta traz o adversário e a cor, e conta como presença.
+
+    POST {arena_id, white_id, black_id} → a partida do Suíço começou.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = []
+
+    def get(self, request):
+        if not _internal_secret_ok(request):
+            return Response(
+                {"detail": "Não autorizado."}, status=status.HTTP_403_FORBIDDEN
+            )
+        try:
+            entry = (
+                ArenaEntry.objects.filter(
+                    arena_id=int(request.query_params.get("arena_id", "")),
+                    user_id=int(request.query_params.get("user_id", "")),
+                )
+                .select_related("arena")
+                .first()
+            )
+        except ValueError:
+            entry = None
+        detail = None
+        if entry is None:
+            detail = "Inscreva-se no torneio primeiro."
+        elif entry.arena.starts_at > timezone.now():
+            detail = "O torneio ainda não começou."
+        elif entry.arena.ends_at <= timezone.now():
+            detail = "O torneio já terminou."
+        elif entry.arena.format == Arena.SWISS:
+            pairing = swiss.enter(swiss.settle(entry.arena), entry.user)
+            if pairing is None:
+                detail = "Você não tem partida para jogar agora."
+        if detail:
+            return Response({"can_play": False, "detail": detail})
+        data = {"can_play": True, "time_control": entry.arena.time_control}
+        ends_at = entry.arena.ends_at
+        if entry.arena.format == Arena.SWISS:
+            is_white = pairing.white_id == entry.user_id
+            data["white"] = is_white
+            data["opponent_id"] = pairing.black_id if is_white else pairing.white_id
+            ends_at = swiss.entry_deadline(pairing)
+        return Response({**data, "ends_at_ms": int(ends_at.timestamp() * 1000)})
+
+    def post(self, request):
+        if not _internal_secret_ok(request):
+            return Response(
+                {"detail": "Não autorizado."}, status=status.HTTP_403_FORBIDDEN
+            )
+        swiss.start(
+            *(request.data.get(key) for key in ("arena_id", "white_id", "black_id"))
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class LeagueView(APIView):
+    """GET /api/v1/auth/league/ → a divisão do jogador e a tabela da temporada."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        profile = get_or_create_profile(request.user)
+        state = league.state(profile)
+        index = state["index"]
+        following = league.DIVISIONS[index + 1 : index + 2]
+        return Response(
+            {
+                "division": league.DIVISIONS[index][0],
+                "divisions": [
+                    {"id": slug, "name": name, "min_rating": floor}
+                    for slug, name, floor in league.DIVISIONS
+                ],
+                "points_to_next": (
+                    following[0][2] - state["rating"] if following else None
+                ),
+                "rating": state["rating"],
+                "change": state["change"],
+                "games": state["games"],
+                "position": state["position"],
+                "ends_at": state["ends_at"],
+                "requires_premium": not _has_paid_access(request.user),
+                "players": [
+                    {
+                        **_public_player(request, row["profile"].user),
+                        "rank": rank,
+                        "rating": row["rating"],
+                        "change": row["change"],
+                    }
+                    for rank, row in enumerate(state["table"], start=1)
+                ],
+            }
+        )
+
+
+class TeamsView(APIView):
+    """GET /api/v1/auth/teams/ → o placar do mês entre as equipes."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        membership = TeamMembership.objects.filter(user=request.user).first()
+        return Response(
+            {
+                "mine": membership and membership.team_id,
+                "ends_at": league.season()[1],
+                "teams": [
+                    {
+                        "id": row["team"].id,
+                        "name": row["team"].name,
+                        "piece": row["team"].piece,
+                        "rank": row["rank"],
+                        "points": row["points"],
+                        "members": row["members"],
+                        "rating": row["rating"],
+                    }
+                    for row in teams.board()
+                ],
+            }
+        )
+
+
+class TeamView(APIView):
+    """
+    GET    /api/v1/auth/teams/<id>/ → a equipe e os membros.
+    POST   /api/v1/auth/teams/<id>/ → entra nela, saindo da anterior.
+    DELETE /api/v1/auth/teams/<id>/ → sai dela.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _respond(self, request, team):
+        members = list(teams.members(team=team))
+        return Response(
+            {
+                "id": team.id,
+                "name": team.name,
+                "piece": team.piece,
+                "joined": any(m.user_id == request.user.id for m in members),
+                "has_other_team": TeamMembership.objects.filter(user=request.user)
+                .exclude(team=team)
+                .exists(),
+                "members": [
+                    {
+                        **_public_player(request, member.user),
+                        "points": member.points,
+                        "rating": round(member.rating),
+                    }
+                    for member in members
+                ],
+            }
+        )
+
+    def get(self, request, pk):
+        return self._respond(request, get_object_or_404(Team, pk=pk))
+
+    def post(self, request, pk):
+        team = get_object_or_404(Team, pk=pk)
+        # Repetir o pedido não zera os pontos de quem já está na equipe.
+        if not TeamMembership.objects.filter(user=request.user, team=team).exists():
+            TeamMembership.objects.update_or_create(
+                user=request.user,
+                defaults={"team": team, "joined_at": timezone.now()},
+            )
+        return self._respond(request, team)
+
+    def delete(self, request, pk):
+        TeamMembership.objects.filter(user=request.user, team_id=pk).delete()
+        return self._respond(request, get_object_or_404(Team, pk=pk))
 
 
 class LeaderboardView(APIView):
@@ -1996,6 +2582,7 @@ class LeaderboardView(APIView):
                 "user_id": r.profile.user_id,
                 "username": r.profile.username or r.profile.user.full_name,
                 "full_name": r.profile.user.full_name,
+                "avatar": _friend_avatar_url(request, r.profile),
                 "rating": round(r.rating),
                 "provisional": r.is_provisional,
                 "modality": modality,
@@ -2213,6 +2800,12 @@ class SendFriendRequestView(APIView):
         friendship = Friendship.objects.create(
             requester=request.user, receiver=target_user
         )
+        send_push(
+            target_user,
+            "Pedido de amizade",
+            f"{_display_name(get_or_create_profile(request.user))} quer ser seu amigo.",
+            {"type": "friends"},
+        )
         return Response(
             {"detail": "Pedido enviado.", "id": friendship.id},
             status=status.HTTP_201_CREATED,
@@ -2292,3 +2885,464 @@ class FriendRequestActionView(APIView):
 
         friendship.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class WebPushView(APIView):
+    """
+    GET    /api/v1/auth/web-push/ → a chave para o navegador se inscrever.
+    POST   /api/v1/auth/web-push/ → liga os avisos neste aparelho. O corpo é a
+           inscrição do navegador: {endpoint, keys: {p256dh, auth}}.
+    DELETE /api/v1/auth/web-push/ {endpoint} → desliga.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({"public_key": webpush.public_key()})
+
+    def post(self, request):
+        endpoint = request.data.get("endpoint")
+        keys = request.data.get("keys")
+        if not isinstance(keys, dict):
+            keys = {}
+        fields = {
+            "endpoint": endpoint,
+            "p256dh": keys.get("p256dh"),
+            "auth": keys.get("auth"),
+        }
+        valid = all(
+            isinstance(value, str)
+            and 0 < len(value) <= WebPushSubscription._meta.get_field(name).max_length
+            for name, value in fields.items()
+        )
+        if not valid or not webpush.is_push_service(endpoint):
+            return Response(
+                {"detail": "Inscrição inválida."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        WebPushSubscription.objects.update_or_create(
+            endpoint=endpoint,
+            defaults={
+                "user": request.user,
+                "p256dh": fields["p256dh"],
+                "auth": fields["auth"],
+            },
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def delete(self, request):
+        request.user.web_push_subscriptions.filter(
+            endpoint=str(request.data.get("endpoint", ""))
+        ).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class DeviceTokenView(APIView):
+    """
+    POST /api/v1/auth/device-token/
+    Registra (ou reassocia) o token Expo push do device atual.
+
+    Body: {"token": "ExponentPushToken[...]", "platform": "ios"|"android"}
+
+    IDEMPOTENTE por `token`: chamar de novo com o mesmo token só atualiza
+    `last_seen_at` (é o que o app faz a cada abertura, sem custo). Chamar com
+    um token que pertencia a OUTRO usuário reassocia — é o caminho de logout
+    de A / login de B no mesmo aparelho. Ver `register_device_token`.
+
+    FUNDAÇÃO do Modo Turno: nenhuma feature dispara push ainda. Este endpoint
+    só grava o token para quando alguma existir.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        from .models import DeviceToken, register_device_token
+
+        token = str(request.data.get("token", "")).strip()
+        platform = request.data.get("platform")
+
+        if not token:
+            return Response(
+                {"detail": "token é obrigatório."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if platform not in (DeviceToken.PLATFORM_IOS, DeviceToken.PLATFORM_ANDROID):
+            return Response(
+                {"detail": "platform deve ser 'ios' ou 'android'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        register_device_token(request.user, token, platform)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MODO TURNO (correspondência)
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+_VALID_TIME_CONTROL_DAYS = (1, 3, 7)
+
+
+def _serialize_correspondence_game(game, request):
+    """Sempre da PERSPECTIVA de quem pediu — `opponent`/`my_color`/
+    `is_my_turn` poupam o app de comparar ids de usuário que ele não tem.
+
+    `my_color`/`is_my_turn` vêm `None` enquanto `pending`: a cor gravada
+    nesse status é só o valor provisório que satisfaz o campo obrigatório
+    (ver `CorrespondenceGame.challenger`) — mostrá-la como se fosse
+    definitiva confundiria o app antes do sorteio de verdade no aceite.
+    """
+    user = request.user
+    opponent = (
+        game.black_player if user.id == game.white_player_id else game.white_player
+    )
+    opponent_profile = getattr(opponent, "profile", None)
+    rating = ModalityRating.DEFAULT_RATING
+    if opponent_profile:
+        for row in opponent_profile.modality_ratings.all():
+            if row.modality == ModalityRating.MODALITY_CORRESPONDENCE:
+                rating = row.rating
+    pending = game.status == CorrespondenceGame.STATUS_PENDING
+    my_color = None if pending else game.player_color(user.id)
+
+    return {
+        "id": game.id,
+        "status": game.status,
+        "time_control_days": game.time_control_days,
+        "fen": game.fen,
+        "moves": game.moves,
+        "my_color": my_color,
+        "is_my_turn": None if pending else my_color == game.turn,
+        "is_challenger": user.id == game.challenger_id,
+        "opponent": {
+            "id": opponent.id,
+            "username": getattr(opponent_profile, "username", None),
+            "full_name": opponent.full_name,
+            "avatar": _friend_avatar_url(request, opponent_profile),
+            "rating": round(rating),
+        },
+        "result": game.result,
+        "termination": game.termination,
+        "last_move_at": game.last_move_at.isoformat() if game.last_move_at else None,
+        "current_deadline": (
+            game.current_deadline.isoformat() if game.current_deadline else None
+        ),
+        "created_at": game.created_at.isoformat(),
+        "ended_at": game.ended_at.isoformat() if game.ended_at else None,
+    }
+
+
+# Código de erro de negócio → status HTTP. `not_participant`/`not_found`
+# viram 404 (esconder existência de algo que não é seu, mesmo padrão de
+# GameDetailView); os demais são 400/403 conforme a origem.
+_CORRESPONDENCE_ERROR_STATUS = {
+    "not_found": status.HTTP_404_NOT_FOUND,
+    "not_participant": status.HTTP_404_NOT_FOUND,
+    "self": status.HTTP_400_BAD_REQUEST,
+    "not_pending": status.HTTP_400_BAD_REQUEST,
+    "not_target": status.HTTP_403_FORBIDDEN,
+    "limit": status.HTTP_403_FORBIDDEN,
+    "not_active": status.HTTP_400_BAD_REQUEST,
+    "not_your_turn": status.HTTP_400_BAD_REQUEST,
+    "illegal": status.HTTP_400_BAD_REQUEST,
+}
+
+
+def _correspondence_error_response(exc):
+    return Response(
+        {"detail": exc.message, "code": exc.code},
+        status=_CORRESPONDENCE_ERROR_STATUS.get(exc.code, status.HTTP_400_BAD_REQUEST),
+    )
+
+
+class CorrespondenceChallengeView(APIView):
+    """
+    POST /api/v1/auth/correspondence/challenge/
+    Desafia um amigo pelo username. Body: {"username", "time_control_days"}.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        from . import correspondence
+
+        username = str(request.data.get("username", "")).strip()
+        try:
+            time_control_days = int(request.data.get("time_control_days"))
+        except (TypeError, ValueError):
+            time_control_days = None
+
+        if not username:
+            return Response(
+                {"detail": "username é obrigatório."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if time_control_days not in _VALID_TIME_CONTROL_DAYS:
+            return Response(
+                {"detail": "time_control_days deve ser 1, 3 ou 7."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            game = correspondence.create_challenge(
+                request.user, username, time_control_days
+            )
+        except correspondence.ChallengeError as exc:
+            return _correspondence_error_response(exc)
+
+        return Response(
+            _serialize_correspondence_game(game, request),
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class CorrespondenceChallengeRespondView(APIView):
+    """
+    POST /api/v1/auth/correspondence/{id}/respond/
+    Body: {"accept": true|false}. Só o alvo do desafio pode responder.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        from . import correspondence
+
+        game = CorrespondenceGame.objects.filter(
+            id=pk, status=CorrespondenceGame.STATUS_PENDING
+        ).first()
+        if game is None or request.user.id not in (
+            game.white_player_id,
+            game.black_player_id,
+        ):
+            return Response(
+                {"detail": "Desafio não encontrado."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        accept = bool(request.data.get("accept"))
+        try:
+            game = correspondence.respond_to_challenge(game, request.user, accept)
+        except correspondence.ChallengeError as exc:
+            return _correspondence_error_response(exc)
+
+        if not accept:
+            return Response({"detail": "Desafio recusado."})
+        return Response(_serialize_correspondence_game(game, request))
+
+
+class CorrespondenceMatchmakingView(APIView):
+    """
+    GET    /api/v1/auth/correspondence/matchmaking/ → prazos em que o
+           jogador está na fila: {"waiting_days": [3]}.
+    POST   /api/v1/auth/correspondence/matchmaking/ → entra na fila (ou
+           pareia na hora se já houver alguém esperando).
+    DELETE /api/v1/auth/correspondence/matchmaking/ → sai da fila.
+    Body/query em POST e DELETE: {"time_control_days"}.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        days = CorrespondenceQueueEntry.objects.filter(user=request.user)
+        return Response(
+            {"waiting_days": list(days.values_list("time_control_days", flat=True))}
+        )
+
+    def post(self, request):
+        from . import correspondence
+
+        try:
+            time_control_days = int(request.data.get("time_control_days"))
+        except (TypeError, ValueError):
+            time_control_days = None
+        if time_control_days not in _VALID_TIME_CONTROL_DAYS:
+            return Response(
+                {"detail": "time_control_days deve ser 1, 3 ou 7."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            game, queued = correspondence.join_matchmaking(
+                request.user, time_control_days
+            )
+        except correspondence.ChallengeError as exc:
+            return _correspondence_error_response(exc)
+
+        if queued:
+            return Response({"detail": "Na fila.", "queued": True})
+        return Response(
+            {
+                **_serialize_correspondence_game(game, request),
+                "queued": False,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    def delete(self, request):
+        from . import correspondence
+
+        try:
+            time_control_days = int(
+                request.data.get("time_control_days")
+                or request.query_params.get("time_control_days")
+            )
+        except (TypeError, ValueError):
+            time_control_days = None
+        if time_control_days not in _VALID_TIME_CONTROL_DAYS:
+            return Response(
+                {"detail": "time_control_days deve ser 1, 3 ou 7."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        correspondence.leave_matchmaking(request.user, time_control_days)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CorrespondenceMoveView(APIView):
+    """
+    POST /api/v1/auth/correspondence/{id}/move/
+    Body: {"move": "e2e4"} (UCI). Validado 100% no servidor via python-chess.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        from . import correspondence
+
+        uci_move = str(request.data.get("move", "")).strip()
+        if not uci_move:
+            return Response(
+                {"detail": "move é obrigatório."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            # Lock de linha: dois lances concorrentes na mesma partida (duplo
+            # toque em "confirmar") serializam aqui — o segundo vê o turno já
+            # trocado pelo primeiro e cai em `not_your_turn`.
+            game = CorrespondenceGame.objects.select_for_update().filter(id=pk).first()
+            if game is None or request.user.id not in (
+                game.white_player_id,
+                game.black_player_id,
+            ):
+                return Response(
+                    {"detail": "Partida não encontrada."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            try:
+                game = correspondence.submit_move(game, request.user, uci_move)
+            except correspondence.MoveError as exc:
+                return Response(
+                    {"detail": exc.message, "code": exc.code},
+                    status=_CORRESPONDENCE_ERROR_STATUS.get(
+                        exc.code, status.HTTP_400_BAD_REQUEST
+                    ),
+                )
+
+        return Response(_serialize_correspondence_game(game, request))
+
+
+class CorrespondenceResignView(APIView):
+    """
+    POST /api/v1/auth/correspondence/{id}/resign/
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        from . import correspondence
+
+        with transaction.atomic():
+            game = CorrespondenceGame.objects.select_for_update().filter(id=pk).first()
+            if game is None or request.user.id not in (
+                game.white_player_id,
+                game.black_player_id,
+            ):
+                return Response(
+                    {"detail": "Partida não encontrada."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            try:
+                correspondence.resign(game, request.user)
+            except correspondence.MoveError as exc:
+                return _correspondence_error_response(exc)
+            game.save()
+
+        return Response(_serialize_correspondence_game(game, request))
+
+
+class CorrespondenceListView(APIView):
+    """
+    GET /api/v1/auth/correspondence/
+    Minhas partidas (desafios pendentes, em andamento e terminadas),
+    prazo mais urgente primeiro — segue `CorrespondenceGame.Meta.ordering`.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from .correspondence import finalize_expired
+
+        games = CorrespondenceGame.objects.filter(
+            Q(white_player=request.user) | Q(black_player=request.user)
+        )
+        # O cron encerra as vencidas de todos; aqui, quem abre a lista já vê o
+        # resultado das suas, sem esperar a próxima passada.
+        finalize_expired(games)
+        games = games.select_related(
+            "white_player__profile", "black_player__profile"
+        ).prefetch_related(
+            "white_player__profile__modality_ratings",
+            "black_player__profile__modality_ratings",
+        )
+        return Response([_serialize_correspondence_game(g, request) for g in games])
+
+
+class CorrespondenceDetailView(APIView):
+    """
+    GET    /api/v1/auth/correspondence/{id}/
+    DELETE /api/v1/auth/correspondence/{id}/ → cancela o desafio que enviei.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk):
+        from . import correspondence
+
+        game = CorrespondenceGame.objects.filter(id=pk, challenger=request.user).first()
+        if game is None:
+            return Response(
+                {"detail": "Desafio não encontrado."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        try:
+            correspondence.cancel_challenge(game, request.user)
+        except correspondence.ChallengeError as exc:
+            return _correspondence_error_response(exc)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def get(self, request, pk):
+        from .correspondence import finalize_expired
+
+        finalize_expired(
+            CorrespondenceGame.objects.filter(id=pk).filter(
+                Q(white_player=request.user) | Q(black_player=request.user)
+            )
+        )
+        game = (
+            CorrespondenceGame.objects.select_related(
+                "white_player__profile", "black_player__profile"
+            )
+            .filter(id=pk)
+            .first()
+        )
+        if game is None or request.user.id not in (
+            game.white_player_id,
+            game.black_player_id,
+        ):
+            return Response(
+                {"detail": "Partida não encontrada."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(_serialize_correspondence_game(game, request))

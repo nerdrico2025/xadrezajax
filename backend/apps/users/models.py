@@ -2,6 +2,7 @@ import uuid
 from datetime import timedelta
 
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -9,8 +10,9 @@ from .managers import UserManager
 
 
 def avatar_upload_path(instance, filename):
+    # Nome novo a cada envio: com o mesmo nome, o navegador mostraria a antiga.
     ext = filename.rsplit(".", 1)[-1]
-    return f"avatars/{instance.user_id}.{ext}"
+    return f"avatars/{instance.user_id}-{uuid.uuid4().hex[:8]}.{ext}"
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -59,6 +61,10 @@ class Profile(models.Model):
     # com a data do deploy) — só contas novas caem no fluxo.
     onboarding_completed_at = models.DateTimeField(
         null=True, blank=True, verbose_name="Onboarding concluído em"
+    )
+    DAILY_XP_GOALS = (20, 50, 100, 150)
+    daily_xp_goal = models.PositiveSmallIntegerField(
+        default=50, verbose_name="Meta diária de XP"
     )
     # Customer do Stripe fica no perfil (não na Subscription) para não
     # duplicar customer em compras futuras — o customer existe antes de
@@ -130,11 +136,26 @@ class ModalityRating(models.Model):
     MODALITY_BULLET = "bullet"
     MODALITY_BLITZ = "blitz"
     MODALITY_RAPID = "rapid"
+    # Modo Turno (correspondência, dias por lance): pool de rating PRÓPRIO,
+    # não misturado com blitz/rápido. Um jogo de dias exercita habilidade
+    # diferente de um jogo de minutos, e jogar bem um não implica jogar bem
+    # o outro — colocar os dois no mesmo balde de rating distorceria os dois.
+    # Sem CheckConstraint no banco para `modality` (choices é só validação
+    # Python), então esta é uma adição sem risco ao schema existente.
+    MODALITY_CORRESPONDENCE = "corr"
     MODALITY_CHOICES = [
         ("bullet", "Bullet"),
         ("blitz", "Blitz"),
         ("rapid", "Rápido"),
+        ("corr", "Correspondência"),
     ]
+    # Subconjunto usado pelo ONBOARDING para semear o rating autodeclarado
+    # (item 0.4). Correspondência fica de fora DE PROPÓSITO: a pergunta de
+    # onboarding mede reflexo/velocidade de decisão, que não se aplica a um
+    # modo de dias por lance — o rating correspondente nasce neutro (1500,
+    # RD 350) no primeiro `_locked_modality_rating`, como qualquer perfil
+    # sem partida jogada naquela modalidade.
+    ONBOARDING_MODALITIES = (MODALITY_BULLET, MODALITY_BLITZ, MODALITY_RAPID)
 
     PROVISIONAL_GAMES = 20
 
@@ -329,6 +350,9 @@ class Game(models.Model):
     time_control = models.IntegerField(null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
     ended_at = models.DateTimeField(default=timezone.now)
+    arena = models.ForeignKey(
+        "Arena", on_delete=models.SET_NULL, null=True, blank=True, related_name="games"
+    )
 
     class Meta:
         verbose_name = "Partida"
@@ -556,6 +580,8 @@ class GameAnalysis(models.Model):
 # Partida online não precisa de teto: os lances passaram pelo chess.js do
 # servidor e o adversário é outra pessoa — não dá para fabricar em volume.
 ANALYSIS_DAILY_LIMIT_AI = 10
+# No plano grátis a análise só alimenta Meus erros (3 revisões por dia).
+ANALYSIS_DAILY_LIMIT_AI_FREE = 3
 
 
 def analysis_enabled():
@@ -574,18 +600,13 @@ def enqueue_analysis(game, profiles):
     """Coloca a partida na fila de análise, se ela for elegível.
 
     `profiles` são os perfis HUMANOS da partida (dois no online, um no vs IA).
-    Elegível quando a flag está ligada, a partida tem lances e PELO MENOS UM
-    dos jogadores tem plano pago.
+    Elegível quando a flag está ligada e a partida tem lances, em qualquer
+    plano: os erros dela viram exercícios em Meus erros, que tem uma parte
+    grátis (decisão D10, 2026-12-08). A partida é um tabuleiro só, então a
+    análise roda UMA vez.
 
-    O "pelo menos um" é decisão de produto (2026-08-08): a partida é um
-    tabuleiro só, então a análise roda UMA vez. Se o das brancas é pagante e o
-    das pretas não, quem paga vê e o outro recebe "indisponível" na leitura —
-    analisar duas vezes seria desperdício, e não analisar puniria o pagante
-    pelo plano do adversário.
-
-    Gating aqui, no ENFILEIRAMENTO, é o que protege CPU: partida que ninguém
-    vai poder ver não entra na fila. O gating de LEITURA é outro, mora na view
-    e protege acesso.
+    O que protege a CPU é o teto diário contra a IA, menor no plano grátis. O
+    gating de LEITURA da análise é outro, mora na view e continua Premium.
 
     Nunca levanta: a análise é um bônus em cima da partida. Falhar aqui não
     pode derrubar o registro do resultado, que é o que de fato importa.
@@ -598,13 +619,17 @@ def enqueue_analysis(game, profiles):
         return None
 
     profiles = [p for p in profiles if p is not None]
-    if not any(has_paid_access(profile) for profile in profiles):
+    if not profiles:
         return None
 
-    if game.mode == Game.MODE_AI and _ai_analyses_today(profiles[0]) >= (
-        ANALYSIS_DAILY_LIMIT_AI
-    ):
-        return None
+    if game.mode == Game.MODE_AI:
+        limit = (
+            ANALYSIS_DAILY_LIMIT_AI
+            if has_paid_access(profiles[0])
+            else ANALYSIS_DAILY_LIMIT_AI_FREE
+        )
+        if _ai_analyses_today(profiles[0]) >= limit:
+            return None
 
     analysis, _created = GameAnalysis.objects.get_or_create(game=game)
     return analysis
@@ -1236,3 +1261,520 @@ class UserAchievement(models.Model):
 
     def __str__(self):
         return f"{self.user.email} — {self.achievement.code}"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# PUSH NOTIFICATION — FUNDAÇÃO
+#
+# Pré-requisito do Modo Turno (correspondência): sem push, um jogador só
+# descobre que tem lance pendente reabrindo o app por conta própria. Esta
+# fase é SÓ o encanamento — token registrado e função de envio. Nenhuma
+# feature dispara notificação real ainda.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class DeviceToken(models.Model):
+    """
+    Um device de um usuário, para envio de push via Expo.
+
+    TABELA PRÓPRIA, não campo único no perfil: um usuário pode ter o app
+    aberto no celular e num tablet ao mesmo tempo, e os dois precisam receber
+    o aviso — um campo único sobrescreveria o token do primeiro device toda
+    vez que o segundo se registrasse.
+
+    O token Expo (`ExponentPushToken[...]`) é por INSTALAÇÃO do app, não por
+    usuário: reinstalar gera token novo, e o antigo simplesmente para de
+    receber (a Expo descarta silenciosamente). Não há de-registro explícito
+    por ora — é limpeza de custo baixo para uma fase futura.
+    """
+
+    PLATFORM_IOS = "ios"
+    PLATFORM_ANDROID = "android"
+    PLATFORM_CHOICES = [
+        (PLATFORM_IOS, "iOS"),
+        (PLATFORM_ANDROID, "Android"),
+    ]
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="device_tokens"
+    )
+    # unique=True (não unique_together com user): o MESMO token nunca pode
+    # pertencer a dois usuários ao mesmo tempo — é o dispositivo físico. Se
+    # user A faz logout e user B loga no mesmo aparelho, o registro seguinte
+    # precisa REASSOCIAR o token a B, não duplicar a linha (ver
+    # register_device_token).
+    token = models.CharField(max_length=200, unique=True)
+    platform = models.CharField(max_length=10, choices=PLATFORM_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+    # Atualizado a cada registro do MESMO token — é o que permite, numa fase
+    # futura, podar tokens que o app parou de renovar (desinstalado, sem uso
+    # há meses) sem esperar a Expo reportar erro de envio.
+    last_seen_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Token de dispositivo"
+        verbose_name_plural = "Tokens de dispositivo"
+        indexes = [
+            models.Index(fields=["user"]),
+        ]
+
+    def __str__(self):
+        return f"{self.user.email} — {self.platform} ({self.token[:20]}…)"
+
+
+def register_device_token(user, token, platform):
+    """Registra ou reassocia um token de push. IDEMPOTENTE por `token`.
+
+    Três casos, na ordem em que valem:
+      1. token novo             → cria a linha para `user`.
+      2. token já é do `user`   → só atualiza `last_seen_at` (via auto_now).
+      3. token era de OUTRO user → REASSOCIA para `user`.
+
+    O caso 3 existe porque o token pertence ao APARELHO, não à conta: logout
+    de A e login de B no mesmo device manda o mesmo token de novo, e a linha
+    tem de seguir o usuário atual — senão A continuaria recebendo os pushes
+    de B.
+    """
+    token = (token or "").strip()
+    if not token:
+        return None
+
+    device, created = DeviceToken.objects.get_or_create(
+        token=token, defaults={"user": user, "platform": platform}
+    )
+    if not created and (device.user_id != user.id or device.platform != platform):
+        device.user = user
+        device.platform = platform
+        device.save(update_fields=["user", "platform"])
+    elif not created:
+        # `auto_now` já atualiza `last_seen_at`, mas só em .save() — o
+        # get_or_create() do caminho "já existe" não salva sozinho.
+        device.save(update_fields=["last_seen_at"])
+    return device
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MODO TURNO (correspondência)
+#
+# Partida humano-vs-humano por DIAS, não por relógio de segundos — o
+# jogador fica offline a maior parte do tempo entre lances. Deliberadamente
+# fora do substrato de `Game`/`GameHistory` (que só representam partida JÁ
+# TERMINADA — `result` é campo obrigatório nos dois) e fora do Redis do
+# node-api (TTL de 2h, pensado para partida sendo jogada agora, não para
+# sobreviver dias sem lance). Este é o primeiro model do produto que
+# representa PARTIDA EM ANDAMENTO em Postgres.
+#
+# `GameHistory` NÃO é escrita por este subsistema nesta fase — `mode` lá só
+# aceita "ai"/"online" (max_length=6, "correspondence" não caberia), e a
+# tela de Histórico não foi tocada (Fase D, fora de escopo). É um gap
+# conhecido, não esquecimento: quando a UI mobile precisar mostrar
+# Correspondência junto do histórico de online/IA, ali é o ponto de decisão
+# entre estender GameHistory ou unir as duas fontes na tela.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+TIME_CONTROL_DAYS_CHOICES = [
+    (1, "1 dia por lance"),
+    (3, "3 dias por lance"),
+    (7, "7 dias por lance"),
+]
+
+
+class CorrespondenceGame(models.Model):
+    """
+    Uma partida do Modo Turno — do desafio/pareamento até o resultado.
+
+    STATUS, os três do desenho:
+      pending  → desafio direto enviado, aguardando aceite/recusa. Não vale
+                 para o limite de simultâneas (só `active` conta — decisão
+                 explícita, ver `count_active_correspondence_games`).
+      active   → aceito (desafio) ou pareado (matchmaking). Relógio rodando,
+                 lance pode ser submetido.
+      finished → terminada. Resultado gravado, Glicko-2 já aplicado.
+
+    SEMPRE `rated=True` — é humano-vs-humano, mesma regra de sempre (ver
+    GameResultView). Não existe campo `rated`: numa tabela dedicada a UM
+    modo que nunca varia nisso, um campo que nunca muda de valor não haveria
+    o que decidir — é constante do subsistema, documentada aqui.
+    """
+
+    STATUS_PENDING = "pending"
+    STATUS_ACTIVE = "active"
+    STATUS_FINISHED = "finished"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Aguardando aceite"),
+        (STATUS_ACTIVE, "Em andamento"),
+        (STATUS_FINISHED, "Terminada"),
+    ]
+
+    COLOR_WHITE = "w"
+    COLOR_BLACK = "b"
+    COLOR_CHOICES = [(COLOR_WHITE, "Brancas"), (COLOR_BLACK, "Pretas")]
+
+    START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
+    # Vocabulário de resultado/término REAPROVEITADO de Game — um vocabulário
+    # só de fim de partida no produto inteiro (mesmo espírito do comentário
+    # em Game.TERMINATION_CHOICES).
+    RESULT_CHOICES = Game.RESULT_CHOICES
+    TERMINATION_CHOICES = Game.TERMINATION_CHOICES
+
+    white_player = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="correspondence_as_white"
+    )
+    black_player = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="correspondence_as_black"
+    )
+    # Quem enviou o desafio direto — null quando a partida veio do
+    # matchmaking (os dois lados são estranhos, não há "quem convidou").
+    # Existe SÓ para responder "quem pode aceitar/recusar": enquanto
+    # `status == pending`, é o usuário que NÃO é `challenger` (branco ou
+    # preto ainda não foi sorteado nesse ponto — o sorteio acontece no
+    # aceite, ver `respond_to_challenge`).
+    challenger = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="correspondence_challenges_sent",
+    )
+    status = models.CharField(
+        max_length=8, choices=STATUS_CHOICES, default=STATUS_PENDING
+    )
+
+    # Fixo na criação — não é campo livre. 1/3/7 dias, a mesma unidade usada
+    # para calcular `current_deadline` a cada lance.
+    time_control_days = models.PositiveSmallIntegerField(
+        choices=TIME_CONTROL_DAYS_CHOICES
+    )
+
+    fen = models.CharField(max_length=100, default=START_FEN)
+    # Lances em SAN, mesmo formato de Game.moves — um vocabulário de partida
+    # só, entre os dois subsistemas.
+    moves = models.JSONField(default=list, blank=True)
+    # De quem é a vez agora. Redundante com o FEN (que já codifica isso), mas
+    # como campo próprio permite ordenar/filtrar sem parsear FEN em toda
+    # consulta — é o que a listagem por prazo faz o tempo todo.
+    turn = models.CharField(max_length=1, choices=COLOR_CHOICES, default=COLOR_WHITE)
+
+    # Relógio por DIAS, não por segundos. `last_move_at` é carimbado no
+    # início (aceite/pareamento) e a cada lance; `current_deadline` é
+    # SEMPRE `last_move_at + time_control_days`, recalculado no mesmo
+    # instante — nunca fica implícito nem é recalculado em leitura.
+    last_move_at = models.DateTimeField(null=True, blank=True)
+    current_deadline = models.DateTimeField(null=True, blank=True, db_index=True)
+
+    result = models.CharField(
+        max_length=5, choices=RESULT_CHOICES, blank=True, default=""
+    )
+    termination = models.CharField(
+        max_length=20, choices=TERMINATION_CHOICES, blank=True, default=""
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Partida do Modo Turno"
+        verbose_name_plural = "Partidas do Modo Turno"
+        ordering = ["current_deadline"]
+        indexes = [
+            models.Index(fields=["white_player", "status"]),
+            models.Index(fields=["black_player", "status"]),
+        ]
+
+    def player_color(self, user_id):
+        """Cor do usuário nesta partida, ou None se ele não participa."""
+        if self.white_player_id == user_id:
+            return self.COLOR_WHITE
+        if self.black_player_id == user_id:
+            return self.COLOR_BLACK
+        return None
+
+    def __str__(self):
+        return (
+            f"{self.white_player.email} × {self.black_player.email} " f"[{self.status}]"
+        )
+
+
+class XpEvent(models.Model):
+    """Cada crédito de XP. `key` diz de onde veio ("game:12", "daily:2026-12-22")
+    e impede que a mesma partida ou problema credite duas vezes."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="xp_events")
+    key = models.CharField(max_length=40)
+    amount = models.PositiveSmallIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "key")
+        verbose_name = "Crédito de XP"
+        verbose_name_plural = "Créditos de XP"
+
+    def __str__(self):
+        return f"{self.user.email} +{self.amount} [{self.key}]"
+
+
+class XpDay(models.Model):
+    """XP de um dia. `goal_met` fica gravado porque a meta pode mudar depois."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="xp_days")
+    date = models.DateField()
+    xp = models.PositiveIntegerField(default=0)
+    goal_met = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = ("user", "date")
+        verbose_name = "XP do dia"
+        verbose_name_plural = "XP por dia"
+
+    def __str__(self):
+        return f"{self.user.email} {self.date}: {self.xp}"
+
+
+class Mistake(models.Model):
+    """Erro de uma partida do jogador, para revisar. Regras em `mistakes.py`."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="mistakes")
+    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="mistakes")
+    ply = models.PositiveSmallIntegerField()
+    fen = models.CharField(max_length=100)
+    best_move = models.CharField(max_length=5)
+    played_san = models.CharField(max_length=12)
+    opponent = models.CharField(max_length=150, blank=True, default="")
+    cp_loss = models.PositiveIntegerField()
+    # Acertos seguidos. Depois do último intervalo, `due_on` fica null.
+    stage = models.PositiveSmallIntegerField(default=0)
+    due_on = models.DateField(null=True, blank=True)
+    reviewed_on = models.DateField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ("user", "game", "ply")
+        indexes = [models.Index(fields=["user", "due_on"])]
+        verbose_name = "Erro para revisar"
+        verbose_name_plural = "Erros para revisar"
+
+    def __str__(self):
+        return f"{self.user.email} — partida {self.game_id}, lance {self.ply}"
+
+
+class TrainingTournament(models.Model):
+    """Torneio de treino contra bots. As regras ficam em `tournament.py`."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="training_tournaments"
+    )
+    difficulty = models.CharField(max_length=10)
+    # Segundos; null = sem relógio.
+    time_control = models.PositiveIntegerField(null=True, blank=True)
+    rounds = models.JSONField()
+    won = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Torneio de treino"
+        verbose_name_plural = "Torneios de treino"
+
+    def __str__(self):
+        return f"{self.user.email} — torneio {self.id}"
+
+
+class Team(models.Model):
+    """Equipe do clube. As regras ficam em `teams.py`."""
+
+    PIECES = [
+        ("p", "Peão"),
+        ("n", "Cavalo"),
+        ("b", "Bispo"),
+        ("r", "Torre"),
+        ("q", "Dama"),
+        ("k", "Rei"),
+    ]
+
+    name = models.CharField("Nome", max_length=40, unique=True)
+    piece = models.CharField("Símbolo", max_length=1, choices=PIECES)
+
+    class Meta:
+        verbose_name = "Equipe"
+        verbose_name_plural = "Equipes"
+
+    def __str__(self):
+        return self.name
+
+
+class TeamMembership(models.Model):
+    """A equipe de um jogador: uma só por vez."""
+
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="team_membership"
+    )
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="memberships")
+    joined_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "Membro de equipe"
+        verbose_name_plural = "Membros de equipes"
+
+    def __str__(self):
+        return f"{self.user.email} — {self.team}"
+
+
+class Arena(models.Model):
+    """
+    Torneio do clube, entre pessoas: arena (regras em `arena.py`) ou Suíço
+    (regras em `swiss.py`).
+    """
+
+    ARENA = "arena"
+    SWISS = "swiss"
+    FORMATS = [(ARENA, "Arena"), (SWISS, "Suíço")]
+
+    DEFAULT_MINUTES = 60
+    # Os tempos que o node-api aceita entre pessoas.
+    TIME_CONTROLS = [
+        (60, "1 min"),
+        (180, "3 min"),
+        (300, "5 min"),
+        (600, "10 min"),
+        (900, "15 min"),
+    ]
+
+    name = models.CharField("Nome", max_length=60)
+    starts_at = models.DateTimeField("Começa em", db_index=True)
+    minutes = models.PositiveSmallIntegerField(
+        "Duração (min)",
+        default=DEFAULT_MINUTES,
+        validators=[MinValueValidator(5), MaxValueValidator(720)],
+    )
+    time_control = models.PositiveIntegerField(
+        "Tempo por jogador", choices=TIME_CONTROLS
+    )
+    format = models.CharField("Formato", max_length=5, choices=FORMATS, default=ARENA)
+    rounds = models.PositiveSmallIntegerField(
+        "Rodadas",
+        default=4,
+        validators=[MinValueValidator(1), MaxValueValidator(9)],
+        help_text="Só no Suíço. A duração é o limite para todas elas.",
+    )
+    finished_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "Torneio"
+        verbose_name_plural = "Torneios"
+        ordering = ["-starts_at"]
+        unique_together = ("name", "starts_at")
+
+    def __str__(self):
+        return f"{self.name} ({timezone.localtime(self.starts_at):%d/%m/%Y %H:%M})"
+
+    @property
+    def ends_at(self):
+        """O Suíço acaba com a última rodada, antes do limite."""
+        return self.finished_at or self.starts_at + timedelta(minutes=self.minutes)
+
+
+class ArenaEntry(models.Model):
+    """Inscrição de um jogador numa arena."""
+
+    arena = models.ForeignKey(Arena, on_delete=models.CASCADE, related_name="entries")
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="arena_entries"
+    )
+    joined_at = models.DateTimeField(auto_now_add=True)
+    # No Suíço, quem sai ou falta não é emparceirado nas próximas rodadas.
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "Inscrição em torneio"
+        verbose_name_plural = "Inscrições em torneios"
+        unique_together = ("arena", "user")
+
+    def __str__(self):
+        return f"{self.user.email} — {self.arena}"
+
+
+class WebPushSubscription(models.Model):
+    """Um navegador em que o jogador ligou os avisos (ver `webpush.py`)."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="web_push_subscriptions"
+    )
+    # Um aparelho avisa um jogador só: quem entra depois fica com ele.
+    endpoint = models.CharField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=120)
+    auth = models.CharField(max_length=40)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Aparelho com avisos"
+        verbose_name_plural = "Aparelhos com avisos"
+
+    def __str__(self):
+        return self.user.email
+
+
+class SwissPairing(models.Model):
+    """Uma partida do Suíço. Sem pretas é a folga, que vale 1 ponto."""
+
+    WHITE, BLACK, DRAW, NOBODY = "white", "black", "draw", "nobody"
+    RESULTS = [
+        (WHITE, "Brancas"),
+        (BLACK, "Pretas"),
+        (DRAW, "Empate"),
+        (NOBODY, "Ninguém"),
+    ]
+
+    arena = models.ForeignKey(Arena, on_delete=models.CASCADE, related_name="pairings")
+    round = models.PositiveSmallIntegerField()
+    white = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    black = models.ForeignKey(
+        User, on_delete=models.CASCADE, null=True, related_name="+"
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    # Quando cada um chegou para a partida.
+    white_at = models.DateTimeField(null=True)
+    black_at = models.DateTimeField(null=True)
+    started = models.BooleanField(default=False)
+    result = models.CharField(max_length=6, choices=RESULTS, null=True)
+    forfeit = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "Partida do Suíço"
+        verbose_name_plural = "Partidas do Suíço"
+        ordering = ["round", "id"]
+
+    def __str__(self):
+        return f"{self.arena} — rodada {self.round}"
+
+
+class CorrespondenceQueueEntry(models.Model):
+    """
+    Bilhete de espera do matchmaking assíncrono — REST puro, sem socket.
+
+    Fila DELIBERADAMENTE em Postgres, não Redis: o pareamento de blitz/rápido
+    de hoje precisa ser instantâneo (o jogador está com o app aberto, socket
+    conectado); aqui o "oponente" que vai preencher a fila pode aparecer
+    minutos ou horas depois, com o criador do bilhete já offline. Redis TTL
+    curto mataria o bilhete antes de alguém aparecer.
+
+    `unique_together` (user, time_control_days): um usuário só pode ter UM
+    bilhete por controle de tempo — evita a mesma pessoa duplicar entrada
+    tocando "procurar" duas vezes.
+    """
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="correspondence_queue_entries"
+    )
+    time_control_days = models.PositiveSmallIntegerField(
+        choices=TIME_CONTROL_DAYS_CHOICES
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "time_control_days")
+        verbose_name = "Fila do Modo Turno"
+        verbose_name_plural = "Filas do Modo Turno"
+
+    def __str__(self):
+        return f"{self.user.email} esperando {self.time_control_days}d"

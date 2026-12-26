@@ -1,0 +1,59 @@
+.online-start {
+  margin-top: auto;
+}
+
+.online-search {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.online-pulse {
+  display: grid;
+  place-items: center;
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  animation: online-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes online-pulse {
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .online-pulse {
+    animation: none;
+  }
+}
+
+.online-notice {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.rating-change {
+  justify-content: center;
+  font: 700 28px var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+.rating-up {
+  color: var(--success);
+}
+
+.rating-down {
+  color: var(--danger);
+}
+
+.rating-label {
+  text-align: center;
+}

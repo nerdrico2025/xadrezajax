@@ -1,0 +1,28 @@
+.tournament-titles {
+  align-self: flex-start;
+}
+
+.tournament-times {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.tournament-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.tournament-end img {
+  border-radius: 50%;
+}
+
+.tournament-end h2 {
+  font-size: 30px;
+  color: var(--accent);
+}
+
+.tournament-win {
+  color: var(--success);
+}

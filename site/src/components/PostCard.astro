@@ -1,0 +1,15 @@
+---
+import { CATEGORIES, T, type Lang } from '../lib/i18n';
+import { postPath, coverPath, type Post } from '../lib/posts';
+interface Props { post: Post; lang: Lang }
+const { post, lang } = Astro.props;
+const d = post.data;
+---
+<a class="post-card" href={postPath(post)}>
+  <img src={coverPath(post)} alt="" width="1200" height="630" loading="lazy" />
+  <div class="body">
+    <span class={`tag ${d.pillar ? 'gold' : ''}`}>{d.pillar ? T[lang].blog.pillar : CATEGORIES[d.category].name[lang]}</span>
+    <h3>{d.title}</h3>
+    <p>{d.description}</p>
+  </div>
+</a>

@@ -48,6 +48,9 @@ STRIPE_PRICE_IDS = {
     "annual": os.getenv("STRIPE_PRICE_ID_ANUAL", ""),
 }
 
+# Endereço do web app, para onde o Stripe devolve quem assinou por ele.
+WEB_APP_URL = os.getenv("WEB_APP_URL", "https://app.ajaxclube.com.br").rstrip("/")
+
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID") or os.getenv(
     "EXPO_PUBLIC_GOOGLE_CLIENT_ID", ""
 )

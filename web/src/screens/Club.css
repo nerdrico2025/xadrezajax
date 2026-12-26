@@ -1,0 +1,47 @@
+.ranking {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ranking li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.ranking li.is-me {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.ranking strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+}
+
+.ranking-position {
+  width: 24px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.ranking-rating {
+  font: 700 17px var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking abbr {
+  color: var(--muted);
+  text-decoration: none;
+}

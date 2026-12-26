@@ -1,0 +1,79 @@
+.xp-gain {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 700 18px var(--font-head);
+}
+
+/* Dentro da faixa colorida do problema, que alinha à esquerda. */
+.verdict .xp-gain {
+  align-self: flex-start;
+}
+
+.goal-ring {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--accent);
+  font: 700 24px var(--font-head);
+}
+
+.goal-ring svg:first-child {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.goal-ring circle {
+  fill: none;
+  stroke: var(--surface-2);
+  stroke-width: 9;
+}
+
+.goal-ring .goal-ring-done {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s ease-out;
+}
+
+.goal-card .week {
+  margin-top: 8px;
+}
+
+.week {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.week-day {
+  height: 26px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.week-day[aria-current] {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.week-day--on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
