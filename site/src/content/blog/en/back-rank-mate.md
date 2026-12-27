@@ -1,6 +1,6 @@
 ---
 title: "Back rank mate and 4 other checkmate patterns you need to know"
-description: "What a back rank mate is and how to avoid it, plus the smothered mate, Anastasia's mate, the Arabian mate and Boden's mate, each with a puzzle to solve."
+description: "What a back rank mate is and how to avoid it, plus the smothered mate, Anastasia's mate, the Arabian mate and Boden's mate, each with a challenge to solve."
 lang: en
 key: mates
 slug: back-rank-mate
@@ -10,7 +10,7 @@ pillar: false
 fromClub: false
 coverFen: "3Q2k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1"
 coverSquares: ["d8", "g8"]
-tags: ["back rank mate", "checkmate patterns", "chess tactics", "smothered mate", "chess puzzles"]
+tags: ["back rank mate", "checkmate patterns", "chess tactics", "smothered mate", "chess challenges"]
 faq:
   - q: "What is a back rank mate?"
     a: "It is a checkmate by a rook or queen on the last rank, when the king is stuck behind its own pawns and has no square to escape to."
@@ -24,7 +24,7 @@ faq:
 
 <p class="resposta"><strong>A back rank mate is a checkmate by a rook or queen on the last rank, when the king is stuck behind its own pawns.</strong> It is the most common mate in beginner games. Together with the smothered mate, Anastasia's mate, the Arabian mate and Boden's mate, it makes up a set of patterns that decides a lot of games.</p>
 
-Each pattern below comes with the final mating picture and a puzzle where you find the move yourself. Try to solve it before you read the solution. If checkmate itself still feels shaky, start with the guide to [checkmate and stalemate](/en/blog/checkmate-and-stalemate).
+Each pattern below comes with the final mating picture and a challenge where you find the move yourself. Try to solve it before you read the solution. If checkmate itself still feels shaky, start with the guide to [checkmate and stalemate](/en/blog/checkmate-and-stalemate).
 
 ## What is a back rank mate?
 
@@ -39,7 +39,7 @@ caption: The queen on d8 gives check along the 8th rank. The king cannot go to f
 
 The cure is luft: push a pawn in front of the king, such as h3 for White or ...h6 for Black, at a quiet moment in the game. Once the king has an escape square, the back rank is no longer a trap.
 
-### Puzzle: White to play and mate in 2
+### Challenge: White to play and mate in 2
 
 ```diagrama
 fen: 1q4k1/pp3ppp/8/8/4Q3/8/PP3PPP/4R1K1 w - - 0 1
@@ -62,7 +62,7 @@ caption: The knight on c7 gives mate. The king on a8 is boxed in by the rook on 
 
 The best-known version is in the other corner, with the king on h8 and the rook on g8. The classic queen sacrifice that leads to it, Philidor's Legacy, is shown in the [chess tactics guide](/en/blog/chess-tactics).
 
-### Puzzle: White to play and mate in 1
+### Challenge: White to play and mate in 1
 
 ```diagrama
 fen: 6rk/pp4pp/3N4/2q5/8/8/PP3PPP/4Q1K1 w - - 0 1
@@ -83,7 +83,7 @@ squares: h7
 caption: The rook on h5 gives mate. The knight on e7 covers g8 and g6, and the pawn on g7 belongs to the black king's own side.
 ```
 
-### Puzzle: White to play and mate in 2
+### Challenge: White to play and mate in 2
 
 ```diagrama
 fen: 1q3r1k/pp2N1pp/8/7Q/8/3R4/PP3PPP/6K1 w - - 0 1
@@ -104,7 +104,7 @@ squares: h7, f6
 caption: The rook on h7 gives mate. The knight on f6 protects the rook and covers g8. The g7 square is on the rook's rank.
 ```
 
-### Puzzle: White to play and mate in 2
+### Challenge: White to play and mate in 2
 
 ```diagrama
 fen: r6k/pp1R3p/8/8/4N3/8/5PPP/6K1 w - - 0 1
@@ -125,7 +125,7 @@ squares: a6, f4
 caption: The bishop on a6 gives check along the diagonal. The bishop on f4 covers b8 and c7, and Black's own rook and pawn block d8 and d7.
 ```
 
-### Puzzle: White to play and mate in 2
+### Challenge: White to play and mate in 2
 
 ```diagrama
 fen: 2kr3r/pp3ppp/2n5/8/5B2/5Q2/PP2BPPP/3R2K1 w - - 0 1
@@ -152,13 +152,13 @@ In many of these mates, the decisive move is a queen sacrifice that pulls a defe
 Knowing the pictures helps on both sides of the board: to give mate and to avoid getting mated. Before each move, ask these 3 questions:
 
 1. **Does my king have an escape square?** If it sits behind 3 pawns and the opponent has a rook or queen, your back rank may be in danger.
-2. **Who guards my back rank?** If it is a single piece, a sacrifice can pull it away, as in the first puzzle.
+2. **Who guards my back rank?** If it is a single piece, a sacrifice can pull it away, as in the first challenge.
 3. **Is an enemy knight getting close to my king?** A knight on f7, e7 or f6 next to a boxed-in king is the warning sign of the smothered mate, Anastasia's mate and the Arabian mate.
 
 Ask the same questions about your opponent's king. Very often the mate is already on the board and goes unnoticed because nobody looked.
 
 ## How do you train checkmate patterns?
 
-The key is repetition until you see the picture without thinking. Set up each final position on a board, move the pieces around and see what changes. Then solve short mate in 1 and mate in 2 puzzles, a few every day.
+The key is repetition until you see the picture without thinking. Set up each final position on a board, move the pieces around and see what changes. Then solve short mate in 1 and mate in 2 challenges, a few every day.
 
-In the AJAX app ([app.ajaxclube.com.br](https://app.ajaxclube.com.br)), the daily puzzle and the guided training bring positions like these, and the "Meus erros" list keeps the mates you missed in your own games so you can review them later. To see these mates next to the other tactics, the [chess tactics guide](/en/blog/chess-tactics) covers the 10 patterns that decide most games.
+In the AJAX app ([app.ajaxclube.com.br](https://app.ajaxclube.com.br)), the daily challenge and the guided training bring positions like these, and the "Meus erros" list keeps the mates you missed in your own games so you can review them later. To see these mates next to the other tactics, the [chess tactics guide](/en/blog/chess-tactics) covers the 10 patterns that decide most games.

@@ -1,6 +1,6 @@
 ---
 title: "Castling, en passant and promotion: the 3 special rules of chess"
-description: "How castling in chess works and when you cannot castle, what en passant is and how pawn promotion works, with diagrams and a puzzle."
+description: "How castling in chess works and when you cannot castle, what en passant is and how pawn promotion works, with diagrams and a challenge."
 lang: en
 key: regras-especiais
 slug: castling-en-passant-promotion
@@ -24,7 +24,7 @@ faq:
 
 <p class="resposta"><strong>Castling, en passant and promotion are the 3 special rules of chess: in castling the king moves 2 squares and the rook crosses over to its other side, in en passant a pawn captures another pawn that has just moved 2 squares, and in promotion a pawn that reaches the last rank becomes another piece.</strong> Each rule has precise conditions, and nearly every argument between beginners comes from the cases where the rule does not apply.</p>
 
-In my years teaching chess, these 3 rules cause more "you can't do that" moments than anything else. Below I explain each one with diagrams of when it works and when it does not. At the end there is a promotion puzzle that catches a lot of people out.
+In my years teaching chess, these 3 rules cause more "you can't do that" moments than anything else. Below I explain each one with diagrams of when it works and when it does not. At the end there is a promotion challenge that catches a lot of people out.
 
 ## How does castling work in chess?
 
@@ -131,7 +131,7 @@ A knight reaches squares a queen cannot, so in some positions only the knight do
 | En passant | Pawn only | The move right after the neighboring pawn's 2-square advance | After any other move |
 | Promotion | Pawn only | On reaching the last rank | Never a king, never stays a pawn |
 
-## Puzzle: White to play and win
+## Challenge: White to play and win
 
 The white pawn is 1 square from promoting. The natural move only draws. Find the winning move before you read the solution.
 

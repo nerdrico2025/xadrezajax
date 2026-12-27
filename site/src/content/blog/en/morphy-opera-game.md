@@ -24,7 +24,7 @@ faq:
 
 <p class="resposta"><strong>The Opera Game was played by Paul Morphy, with White, against the Duke Karl II of Brunswick and Count Isouard in Paris in 1858.</strong> Morphy developed his pieces fast, opened files against the black king, which never left the center, and delivered mate on move 17. It is the clearest lesson on development a beginner can find.</p>
 
-Below you will find the full game and the 6 moments that explain the win, each with a diagram. Halfway through there is a puzzle: try to find Morphy's move before you read the answer.
+Below you will find the full game and the 6 moments that explain the win, each with a diagram. Halfway through there is a challenge: try to find Morphy's move before you read the answer.
 
 ## Who played the Opera Game?
 
@@ -81,7 +81,7 @@ caption: After 9.Bg5. The bishop pins the f6 knight to the queen on e7. White ha
 
 This is a good time to repeat the rule I teach every beginner: bring out your knights and bishops, castle, and only then think about attacking. The [chess openings for beginners](/en/blog/chess-openings-for-beginners) guide shows how to apply it in your first games.
 
-## Puzzle: what did Morphy play here?
+## Challenge: what did Morphy play here?
 
 Black has just played 9...b5, attacking the bishop on c4. The natural move is to retreat the bishop. Morphy did something else. Try to find his move before reading the solution.
 

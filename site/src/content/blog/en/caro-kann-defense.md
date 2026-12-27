@@ -102,7 +102,7 @@ Notice that the d3 bishop controls f5, which is why Black's bishop prefers g4. A
 
 The best-known trap is the mate 6.Nd6#, which happens after 4...Nd7 5.Qe2 Ngf6. It is explained in the [openings guide](/en/blog/chess-openings-for-beginners). Here is another one, from the Classical Variation, that catches players who forget ...h6.
 
-## Puzzle: White to play and win a piece
+## Challenge: White to play and win a piece
 
 The game went 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng3 Bg6 6.h4 Nd7. Black developed the knight but forgot to make room for the bishop. Find White's move.
 
@@ -128,7 +128,7 @@ The right move was 6...h6. With the pawn on h6, the h7 square is free, and after
 3 mistakes show up again and again in the games of players who are new to this defense.
 
 1. **Playing ...e6 before the bishop comes out.** The position turns into a worse French, with the c8 bishop locked in and none of the Caro-Kann's advantages.
-2. **Forgetting an escape square for the bishop.** When White pushes the g-pawn or h-pawn, the bishop on f5 or g6 can run out of squares, as in the puzzle above.
+2. **Forgetting an escape square for the bishop.** When White pushes the g-pawn or h-pawn, the bishop on f5 or g6 can run out of squares, as in the challenge above.
 3. **Staying passive in the Advance Variation.** If Black never plays ...c5, White has space to spare and time to attack on the kingside.
 
 All 3 have the same root: playing the moves on autopilot, without remembering why each one is played. If you understand why the bishop comes out first, why the pawn goes to h6 and why ...c5 hits the base of the chain, you will rarely fall into them.

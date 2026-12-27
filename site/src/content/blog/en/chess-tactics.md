@@ -1,6 +1,6 @@
 ---
 title: "Chess tactics: the 10 patterns that decide most games"
-description: "The 10 chess tactics that decide most games, from the fork to the back-rank mate, each with an example, a solved puzzle and a simple way to train."
+description: "The 10 chess tactics that decide most games, from the fork to the back-rank mate, each with an example, a solved challenge and a simple way to train."
 lang: en
 key: taticas
 slug: chess-tactics
@@ -10,7 +10,7 @@ pillar: true
 fromClub: false
 coverFen: "8/6pp/2q3k1/4N3/8/8/5PPP/6K1 b - - 0 1"
 coverSquares: ["e5", "g6", "c6"]
-tags: ["tactics", "training", "combinations", "chess puzzles", "tactical patterns"]
+tags: ["tactics", "training", "combinations", "chess challenges", "tactical patterns"]
 faq:
   - q: "What are tactics in chess?"
     a: "Tactics are single moves or short sequences that win material or give mate by exploiting a concrete weakness in the opponent's position, such as an undefended piece or a king with no escape squares."
@@ -18,15 +18,15 @@ faq:
     a: "The patterns that decide most games are the fork, the pin, the skewer, the discovered attack, the double check, removing the defender, deflection, decoy, the back-rank mate and overloading."
   - q: "What is the difference between tactics and strategy in chess?"
     a: "Strategy is the long-term plan, such as improving your pieces or targeting a weakness. Tactics are the concrete blows of a few moves that win material or decide the game right now."
-  - q: "How many chess puzzles should I solve a day?"
-    a: "Between 5 and 10 puzzles a day, solved calmly and calculated to the end, do more for you than dozens of puzzles solved by guessing."
+  - q: "How many chess challenges should I solve a day?"
+    a: "Between 5 and 10 challenges a day, solved calmly and calculated to the end, do more for you than dozens of challenges solved by guessing."
   - q: "How do I spot tactics during a game?"
     a: "Before every move, look at checks first, then captures, then threats, for both sides. Most tactics start with one of those 3 kinds of move."
 ---
 
 <p class="resposta"><strong>Chess tactics are short, forcing blows that win material or give mate by exploiting a concrete weakness in the opponent's position.</strong> The 10 patterns that decide most games are the fork, the pin, the skewer, the discovered attack, the double check, removing the defender, deflection, decoy, the back-rank mate and overloading. Once you recognize these 10 shapes on the board, you start winning games that used to end in a draw or a loss.</p>
 
-This guide covers each pattern with a short definition, a diagram that shows the idea and, for most of them, a puzzle for you to solve with the answer explained right after it. At the end you will find a table that sums up all 10 patterns and a simple routine for training tactics every day.
+This guide covers each pattern with a short definition, a diagram that shows the idea and, for most of them, a challenge for you to solve with the answer explained right after it. At the end you will find a table that sums up all 10 patterns and a simple routine for training tactics every day.
 
 ## What are tactics in chess?
 
@@ -49,7 +49,7 @@ squares: e5
 caption: The knight jumped from d3 to e5, checking the king on g6 and attacking the queen on c6. The king has to move and the queen falls.
 ```
 
-Here Ne5+ works because no black piece covers e5 and because the king and queen are both one knight jump away from the same square. Forks come in many forms, with pawns, queens and even the king, and I cover all of them in the [complete guide to the chess fork](/en/blog/chess-fork), which also has a puzzle on that theme alone.
+Here Ne5+ works because no black piece covers e5 and because the king and queen are both one knight jump away from the same square. Forks come in many forms, with pawns, queens and even the king, and I cover all of them in the [complete guide to the chess fork](/en/blog/chess-fork), which also has a challenge on that theme alone.
 
 ## 2. What is a pin?
 
@@ -64,7 +64,7 @@ caption: The bishop on b5 pins the knight on c6 to the king on e8. The knight ha
 
 When the piece behind is the queen or a rook, it is a relative pin. The pinned piece may move, but then you take the bigger piece behind it. Pins have their own guide, together with skewers: [Pin and skewer](/en/blog/pin-and-skewer).
 
-### Puzzle: White to play and win
+### Challenge: White to play and win
 
 White has a move that wins the black queen. Look for a diagonal where the queen and the king are lined up.
 
@@ -100,7 +100,7 @@ squares: e4
 caption: The bishop on e4 blocks the rook's file. With Bxa8+, it takes the black rook and the rook on e1 gives a discovered check.
 ```
 
-### Puzzle: White to play and win
+### Challenge: White to play and win
 
 The white queen on d1 and the black queen on d8 share the same file. Only one white piece stands between them.
 
@@ -123,7 +123,7 @@ squares: h8
 caption: The knight jumped from e5 to f7 with check and opened the bishop's diagonal from b2. The queen on e6 would like to take the knight, but in a double check only the king can move.
 ```
 
-### Puzzle: White to play and mate in 1
+### Challenge: White to play and mate in 1
 
 The black king is boxed in by its own pieces. Find the move that gives 2 checks at once.
 
@@ -148,7 +148,7 @@ caption: The knight on f6 is the only defender of h7. After 1. Bxf6 gxf6, the qu
 
 If White played Qh7+ straight away, the knight would just take the queen. That is why the first move removes the defender, and only then does White hit the target.
 
-### Puzzle: White to play and win
+### Challenge: White to play and win
 
 The black bishop on e5 is attacked by the rook. It has only 1 defender.
 
@@ -171,7 +171,7 @@ squares: g7, f8
 caption: The king on g7 guards the queening square f8. With Rh7+, White drives it away: after Kxh7, the pawn promotes with f8=Q.
 ```
 
-### Puzzle: White to play and win
+### Challenge: White to play and win
 
 The white pawn on e7 is one step from becoming a queen. The black rook on e8 is the only piece stopping it.
 
@@ -196,7 +196,7 @@ caption: With Qg8+, the queen decoys the rook to g8, because the king cannot tak
 
 This is the famous smothered mate combination known as Philidor's Legacy. The king is trapped by its own pieces, and the knight delivers mate on its own.
 
-### Puzzle: White to play and win
+### Challenge: White to play and win
 
 The white knight wants to reach f7, where it would attack the king and the black queen. Right now, though, the black king guards f7.
 
@@ -221,7 +221,7 @@ caption: The pawns on f7, g7 and h7 lock in their own king. Rd8 is mate.
 
 The simplest defense is to make "luft", a breathing square for the king, by pushing one of the pawns in front of it, such as h6 or g6, when there is time. The back-rank mate will also get its own guide on this blog.
 
-### Puzzle: White to play and mate in 2
+### Challenge: White to play and mate in 2
 
 The black rook on c8 is the only piece guarding the 8th rank. The black queen on d7 defends it.
 
@@ -244,7 +244,7 @@ squares: e6
 caption: The pawn on e6 alone defends the knight on d5 and the bishop on f5. After 1. Bxd5 exd5, the knight takes on f5.
 ```
 
-### Puzzle: White to play and win
+### Challenge: White to play and win
 
 The black rook on d8 defends the bishop on d6 and also guards e8.
 
@@ -254,7 +254,7 @@ squares: d8
 caption: White to play and win.
 ```
 
-**Solution:** 1. Rxd6. If 1... Rxd6, the black rook has left the back rank, and 2. Re8# is a back-rank mate. If Black does not recapture, they are simply a bishop down. Compare it with 1. Re8+ straight away: the rook on d8 answers Rxe8 and nothing is left. This puzzle combines 2 patterns, overloading and the back-rank mate, which is very common in real games.
+**Solution:** 1. Rxd6. If 1... Rxd6, the black rook has left the back rank, and 2. Re8# is a back-rank mate. If Black does not recapture, they are simply a bishop down. Compare it with 1. Re8+ straight away: the rook on d8 answers Rxe8 and nothing is left. This challenge combines 2 patterns, overloading and the back-rank mate, which is very common in real games.
 
 ## What are the 10 tactical patterns at a glance?
 
@@ -277,7 +277,7 @@ Many combinations join 2 or 3 of these patterns. A decoy sets up a fork, removin
 
 Tactics are learned by repeating patterns. The goal is not to memorize solutions but to train your eye to recognize the shape before you even calculate. This is the routine I use with my students:
 
-1. **Solve a few puzzles every day.** Between 5 and 10 puzzles a day do more for you than 50 at once on the weekend.
+1. **Solve a few challenges every day.** Between 5 and 10 challenges a day do more for you than 50 at once on the weekend.
 2. **Calculate to the end before you move.** Write down or say out loud the full line, including your opponent's best defense. Guessing the first move right does not count.
 3. **Look at checks, captures and threats, in that order.** In every position, list all the checks first, then all the captures, then the threats. Most tactics are on that list.
 4. **Ask the same question for your opponent.** Before each move in a game, look for the checks, captures and threats they will have after your move.
@@ -295,6 +295,6 @@ A few signs show up before almost every tactic. When you notice one, stop and lo
 
 ## Where to practice
 
-The simplest approach joins both halves of training: puzzles every day and a review of your own games. In the [Clube de Xadrez AJAX app](https://app.ajaxclube.com.br), the daily puzzle and the training path bring positions with these 10 patterns, and the game analysis points to the move where the tactic was available and saves it to your "Meus erros" list so you can go over it later.
+The simplest approach joins both halves of training: challenges every day and a review of your own games. In the [Clube de Xadrez AJAX app](https://app.ajaxclube.com.br), the daily challenge and the training path bring positions with these 10 patterns, and the game analysis points to the move where the tactic was available and saves it to your "Meus erros" list so you can go over it later.
 
 Start with the fork, the pin and the back-rank mate, which are the 3 that show up most in beginners' games. Once those 3 become automatic, the other 7 get much easier to spot.

@@ -101,7 +101,7 @@ export const T = {
       readMore: 'Read the post', pillar: 'Complete guide', minutes: 'min read', by: 'By',
       published: 'Published on', updated: 'Updated on', faq: 'Frequently asked questions',
       related: 'Read next', categories: 'Categories', allPosts: 'All posts',
-      ctaTitle: 'Practice this in the AJAX app', ctaText: 'Daily puzzles, games against the AI and a review of your own games.',
+      ctaTitle: 'Practice this in the AJAX app', ctaText: 'Daily challenges, games against the AI and a review of your own games.',
       ctaButton: 'Play in the app', breadcrumbHome: 'Home', fromClub: 'From the club',
     },
     langLabel: 'Language',

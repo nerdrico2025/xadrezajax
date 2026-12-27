@@ -28,7 +28,7 @@ faq:
 
 <p class="resposta"><strong>Chess began in India around the 6th century as chaturanga, moved through Persia and the Arab world as shatranj, and reached Europe around the year 1000.</strong> The modern rules appeared in the late 15th century, when the queen and the bishop got their long moves. The first official world champion was Wilhelm Steinitz in 1886, and 19 players have held the title since then.</p>
 
-This guide tells that story in order, one era at a time. For each period I picked a famous game and show on the board the moment that made it a classic. At the end you will find a timeline to keep, a puzzle from Morphy's Opera Game to solve, and a short section on chess in Brazil and its first grandmaster, Henrique Mecking.
+This guide tells that story in order, one era at a time. For each period I picked a famous game and show on the board the moment that made it a classic. At the end you will find a timeline to keep, a challenge from Morphy's Opera Game to solve, and a short section on chess in Brazil and its first grandmaster, Henrique Mecking.
 
 ## Where and when did chess begin?
 
@@ -112,7 +112,7 @@ The game continued 20.Rxe7+ Nxe7 21.Qxd7+, a queen sacrifice. After 21...Kxd7 22
 
 Paul Morphy, born in New Orleans in 1837, was the strongest player of the Romantic era and one of the first to show that an attack works because of development, not luck. He won the First American Chess Congress in 1857, travelled to Europe and beat the best masters there, Anderssen among them. Soon afterwards he gave up competitive chess.
 
-His most famous game was played in Paris in 1858, in a box at the opera, against 2 opponents who chose their moves together: Duke Karl II of Brunswick and Count Isouard. Morphy develops fast, opens the files and finishes with a 2-move combination. You will find it below as a puzzle.
+His most famous game was played in Paris in 1858, in a box at the opera, against 2 opponents who chose their moves together: Duke Karl II of Brunswick and Count Isouard. Morphy develops fast, opens the files and finishes with a 2-move combination. You will find it below as a challenge.
 
 ## How did the world championship begin?
 
@@ -226,7 +226,7 @@ Mecking won 2 Interzonal tournaments, Petrópolis 1973 and Manila 1976, which pu
 
 No Brazilian has come closer to the world title. His career and games will get a guide of their own on this blog.
 
-## Puzzle: White to play and mate in 2
+## Challenge: White to play and mate in 2
 
 Your turn. This is Morphy's Opera Game after 15...Nxd7. White has a mate in 2, and only one first move works. Try to find it before reading the solution.
 
@@ -260,4 +260,4 @@ A good plan looks like this:
 
 The [Immortal Game](/en/blog/immortal-game) already has a move-by-move guide, and the Opera Game, the world champions one by one and Mecking's career will each get one on this blog.
 
-If you want to practise with the great names, the Clube de Xadrez AJAX app at [app.ajaxclube.com.br](https://app.ajaxclube.com.br) has lessons with the legends Morphy, Capablanca, Alekhine, Tal, Botvinnik, Fischer, Menchik and Petrosian, plus a daily puzzle and analysis of your own games.
+If you want to practise with the great names, the Clube de Xadrez AJAX app at [app.ajaxclube.com.br](https://app.ajaxclube.com.br) has lessons with the legends Morphy, Capablanca, Alekhine, Tal, Botvinnik, Fischer, Menchik and Petrosian, plus a daily challenge and analysis of your own games.

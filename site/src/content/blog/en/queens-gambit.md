@@ -24,7 +24,7 @@ faq:
 
 <p class="resposta"><strong>The Queen's Gambit starts with 1.d4 d5 2.c4.</strong> White offers the c4 pawn to pull Black's d5 pawn away from the center. In most lines it is not a real gambit: if Black takes, White usually wins the pawn back within a few moves.</p>
 
-Every student who sees the Queen's Gambit for the first time asks the same question: why give up a pawn on move 2? The answer lies in what happens next, when Black accepts or declines. Below you will find both paths, why hanging on to the extra pawn is risky, the ideas of the Declined and the Slav, and a puzzle with a famous trap. If the opening principles are still new to you, start with the [chess openings guide for beginners](/en/blog/chess-openings-for-beginners).
+Every student who sees the Queen's Gambit for the first time asks the same question: why give up a pawn on move 2? The answer lies in what happens next, when Black accepts or declines. Below you will find both paths, why hanging on to the extra pawn is risky, the ideas of the Declined and the Slav, and a challenge with a famous trap. If the opening principles are still new to you, start with the [chess openings guide for beginners](/en/blog/chess-openings-for-beginners).
 
 ## Why does White play 2.c4?
 
@@ -121,7 +121,7 @@ With White, the Queen's Gambit is an excellent choice if you already play 1.d4. 
 
 With Black, against 1.d4 d5 2.c4, I suggest 2...e6 for beginners. The development is natural and the king castles quickly. If you play the [Caro-Kann](/en/blog/caro-kann-defense) against 1.e4, the Slav has a similar structure and may be the more consistent choice. The 2020 TV series The Queen's Gambit made the name famous, but the opening was one of the most popular long before that.
 
-## Puzzle: Black to play and win
+## Challenge: Black to play and win
 
 This is a way to decline the gambit with a gambit of Black's own, the Albin Countergambit. The game went 1.d4 d5 2.c4 e5 3.dxe5 d4 4.e3 Bb4+ 5.Bd2 dxe3 6.Bxb4. White has just taken the bishop. Find Black's sequence.
 

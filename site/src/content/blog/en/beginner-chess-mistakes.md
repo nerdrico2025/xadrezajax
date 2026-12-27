@@ -45,7 +45,7 @@ After 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5, a player who misses the threat play
 
 A loose piece is one that none of your other pieces protects. It may not be attacked right now, but it is the perfect target for any fork or double attack. See if you can find the punishment here.
 
-**Puzzle: White to play and win a piece.**
+**Challenge: White to play and win a piece.**
 
 ```diagrama
 fen: r1bq1rk1/ppp1b1pp/3p4/n3p3/4P3/2P1BN2/PPBQ1PPP/R4RK1 w - - 0 1

@@ -158,9 +158,9 @@ One more detail: loose pieces with no defender are easy targets for double attac
 
 ### Leaving the king in the center
 
-A king in the middle of the board suffers when files open, and sometimes they do not even need to open. A single pinned piece in front of the king can be enough for mate. That is what happens in the puzzle below, a well-known trap in the Caro-Kann.
+A king in the middle of the board suffers when files open, and sometimes they do not even need to open. A single pinned piece in front of the king can be enough for mate. That is what happens in the challenge below, a well-known trap in the Caro-Kann.
 
-## Puzzle: White to move and mate in 1
+## Challenge: White to move and mate in 1
 
 The game went 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nd7 5.Qe2 Ngf6. The black king is still on e8, and the white queen is on the same file. Find the move before you read the solution.
 

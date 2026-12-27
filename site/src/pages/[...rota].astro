@@ -36,7 +36,7 @@ let Content: any = null;
 let headingsList: any[] = [];
 
 if (kind === 'home') {
-  title = t.siteName; description = { pt: 'Clube de xadrez 100% online desde 2000: jogue ao vivo, resolva o problema do dia e receba a análise das suas partidas. Blog com guias para todos os níveis.', en: 'A 100% online chess club since 2000: play live, solve the daily puzzle and get your games reviewed. Blog with guides for every level.', es: 'Club de ajedrez 100% online desde el año 2000: juega en vivo, resuelve el problema del día y recibe el análisis de tus partidas. Blog con guías para todos los niveles.' }[lang];
+  title = t.siteName; description = { pt: 'Clube de xadrez 100% online desde 2000: jogue ao vivo, resolva o problema do dia e receba a análise das suas partidas. Blog com guias para todos os níveis.', en: 'A 100% online chess club since 2000: play live, solve the daily challenge and get your games reviewed. Blog with guides for every level.', es: 'Club de ajedrez 100% online desde el año 2000: juega en vivo, resuelve el problema del día y recibe el análisis de tus partidas. Blog con guías para todos los niveles.' }[lang];
   path = PAGES.home[lang]; alternates = allAlt('home');
   jsonLd = [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: 'AJAX', applicationCategory: 'GameApplication', operatingSystem: 'Web', url: APP_URL, offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' }, publisher: { '@id': `${SITE_URL}/#org` } }];
 } else if (kind === 'blog') {

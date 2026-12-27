@@ -136,7 +136,7 @@ caption: Final position. The knight on f3 gives check. The bishop on e2 cannot t
 
 The bishop held in place by the queen is a [pin](/en/blog/pin-and-skewer), the subject of another guide on this blog.
 
-## Puzzle: give mate and write it correctly
+## Challenge: give mate and write it correctly
 
 White mates in 1. Find the move and write it down the right way.
 
