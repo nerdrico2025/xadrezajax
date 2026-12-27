@@ -138,7 +138,7 @@ These values are not a rule. They are a guide for deciding trades. Giving a rook
 | Knight | L shape, jumping over pieces | Same as it moves | 3 |
 | Pawn | 1 square forward, or 2 on its first move | 1 square diagonally forward | 1 |
 
-## Puzzle: which white piece can take the queen?
+## Challenge: which white piece can take the queen?
 
 The black queen is on e5 and it is White to move. Four white pieces seem to be aiming at it, but only one can actually capture it. Check how each one moves before you read the answer.
 

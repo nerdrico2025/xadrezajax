@@ -24,7 +24,7 @@ faq:
 
 <p class="resposta"><strong>The 5 basic endgames every chess player needs to know are king and queen against king, king and rook against king, the opposition in king and pawn endings, the rule of the square and the Lucena position.</strong> They show up at the end of many games and decide whether an advantage becomes a win. Each one has a short plan you can learn in a few days.</p>
 
-In class, I teach these endgames in this order, because each one uses an idea from the one before. Below you will find the plan for each endgame in steps, with a diagram, and at the end a king and pawn puzzle to test your grasp of the opposition.
+In class, I teach these endgames in this order, because each one uses an idea from the one before. Below you will find the plan for each endgame in steps, with a diagram, and at the end a king and pawn challenge to test your grasp of the opposition.
 
 ## How do you checkmate with king and queen?
 
@@ -116,7 +116,7 @@ caption: The Lucena position. The black king is cut off on the g-file. White pla
 
 If the king walks out at once, without the bridge, the black rook checks from behind and the white king finds no shelter. The rook on the 4th rank is exactly that shelter.
 
-## Puzzle: White to play and win
+## Challenge: White to play and win
 
 Your turn. Only 1 move wins this position.
 

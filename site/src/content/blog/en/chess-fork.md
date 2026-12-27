@@ -1,6 +1,6 @@
 ---
 title: "Fork in chess: how to attack 2 pieces at once"
-description: "What a fork is in chess, knight, pawn and queen forks, how to spot your opponent's fork in time, and a puzzle to practice."
+description: "What a fork is in chess, knight, pawn and queen forks, how to spot your opponent's fork in time, and a challenge to practice."
 lang: en
 key: garfo
 slug: chess-fork
@@ -23,7 +23,7 @@ faq:
 
 <p class="resposta"><strong>A fork is a move where one piece attacks 2 of your opponent's pieces at the same time.</strong> They can only save one, so you win the other. It is the most common tactic in chess, and the knight is the piece that forks most often.</p>
 
-In lessons, the fork is almost always the first tactic students learn to use. It is also the first one they learn to fear, because a single knight move can turn a whole game around. In this guide you will see the 3 forks that come up most, how to spot your opponent's fork before it happens, and a puzzle to practice.
+In lessons, the fork is almost always the first tactic students learn to use. It is also the first one they learn to fear, because a single knight move can turn a whole game around. In this guide you will see the 3 forks that come up most, how to spot your opponent's fork before it happens, and a challenge to practice.
 
 ## How does a fork work?
 
@@ -91,7 +91,7 @@ Three habits help a lot:
 2. **Don't leave pieces loose.** An undefended piece is the ideal second target for any fork.
 3. **Look at the checking squares.** Every check your opponent can give is a forking chance for them.
 
-## Puzzle: White to play and win
+## Challenge: White to play and win
 
 Now it's your turn. White has a move that wins Black's queen. Try to find it before reading the solution.
 
@@ -114,6 +114,6 @@ Notice the recipe: Black's king and queen were both in reach of the same square,
 
 ## How to practice forks
 
-The fork is a pattern you learn to recognize: the more positions you see, the faster you spot it. Solving a few fork puzzles every day pays off more than one long session a week. In the AJAX app, the daily puzzle and the tactics path bring positions like these, and the review of your own games shows the forks you played, the ones you walked into and the ones you missed.
+The fork is a pattern you learn to recognize: the more positions you see, the faster you spot it. Solving a few fork challenges every day pays off more than one long session a week. In the AJAX app, the daily challenge and the tactics path bring positions like these, and the review of your own games shows the forks you played, the ones you walked into and the ones you missed.
 
-The fork is one of the 10 patterns in the guide [Chess tactics: the 10 patterns that decide most games](/en/blog/chess-tactics), which shows each one with an example and a puzzle.
+The fork is one of the 10 patterns in the guide [Chess tactics: the 10 patterns that decide most games](/en/blog/chess-tactics), which shows each one with an example and a challenge.

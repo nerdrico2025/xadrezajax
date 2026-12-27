@@ -24,7 +24,7 @@ faq:
 
 <p class="resposta"><strong>The Italian Game starts with 1.e4 e5 2.Nf3 Nc6 3.Bc4.</strong> The bishop goes to c4 and aims at f7, Black's weakest square at the start of the game. White's plan is to castle, prepare d4 with the c3 pawn and fight for the center.</p>
 
-The Italian is the opening I recommend most to players who want to attack early without memorizing a lot of theory. Below you will find White's plan, Black's 2 main replies and the 3 traps that catch beginners most often in this opening, with a puzzle at the end. If the opening principles are still new to you, start with the [chess openings guide for beginners](/en/blog/chess-openings-for-beginners).
+The Italian is the opening I recommend most to players who want to attack early without memorizing a lot of theory. Below you will find White's plan, Black's 2 main replies and the 3 traps that catch beginners most often in this opening, with a challenge at the end. If the opening principles are still new to you, start with the [chess openings guide for beginners](/en/blog/chess-openings-for-beginners).
 
 ## What are the moves of the Italian Game?
 
@@ -128,7 +128,7 @@ This one is Black's trap. After 3...Nd4, the e5 pawn looks free, and plenty of W
 
 The losing move is 5.Nxf7?, which seems to win the rook on h8. Black continues 5...Qxg2 6.Rf1 Qxe4+ 7.Be2, and now has one last move. The trap is named after the English master Joseph Henry Blackburne, from the 19th century.
 
-## Puzzle: Black to move and mate in 1
+## Challenge: Black to move and mate in 1
 
 This is the position after 7.Be2. Look for the move before reading the solution.
 

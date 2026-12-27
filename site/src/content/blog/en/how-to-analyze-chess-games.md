@@ -58,7 +58,7 @@ The game below is an [Italian Game](/en/blog/italian-game) built to show the met
 
 So far both sides have developed naturally. Black's last move offers a bishop trade, but it leaves a tactic on the board.
 
-**Puzzle: White to play and win material.**
+**Challenge: White to play and win material.**
 
 ```diagrama
 fen: r2qk2r/ppp2ppp/2npbn2/8/2BPP3/5N2/PP1N1PPP/R2Q1RK1 w kq - 2 10
@@ -116,16 +116,16 @@ Every mistake falls into a type, and each type has its own training. The table b
 
 | Type of mistake | How to spot it | How to train it |
 |---|---|---|
-| Missed tactic | There was a move that won material and you did not see it, like 10. d5 | Puzzles with the same pattern for a few days in a row |
+| Missed tactic | There was a move that won material and you did not see it, like 10. d5 | Challenges with the same pattern for a few days in a row |
 | Missed threat | Your opponent won material with a move you did not expect, like 13... Na5 | Before each move, ask what your opponent can attack after it |
 | Hanging piece | One of your pieces was taken for free | Count your undefended pieces before each move |
 | Wrong plan | You moved pieces without a goal and the position slowly got worse | Study master games with the same opening and pawn structure |
 | Botched endgame | You reached an endgame with an advantage and did not win | Train the [basic endgames](/en/blog/basic-endgames) until you play them without thinking |
 | Clock mistake | You blundered short of time after spending too long in the opening | Play with increment and decide faster on simple moves |
 
-Save each mistake with the position, the move you played, the right move and the idea in 1 sentence. After 1 week, try to solve the position again as a puzzle. If you get it right, the mistake leaves the list. If not, it stays for another week.
+Save each mistake with the position, the move you played, the right move and the idea in 1 sentence. After 1 week, try to solve the position again as a challenge. If you get it right, the mistake leaves the list. If not, it stays for another week.
 
-After 10 or 15 analyzed games, the list shows a pattern. If half your mistakes are missed threats, this week's training is not openings: it is the 3 questions habit, plus [chess tactics](/en/blog/chess-tactics) puzzles with the patterns that came up. Many of these patterns are also among the [most common beginner chess mistakes](/en/blog/beginner-chess-mistakes).
+After 10 or 15 analyzed games, the list shows a pattern. If half your mistakes are missed threats, this week's training is not openings: it is the 3 questions habit, plus [chess tactics](/en/blog/chess-tactics) challenges with the patterns that came up. Many of these patterns are also among the [most common beginner chess mistakes](/en/blog/beginner-chess-mistakes).
 
 ## How do you make analysis a habit?
 

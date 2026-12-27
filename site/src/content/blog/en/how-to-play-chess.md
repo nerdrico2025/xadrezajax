@@ -28,7 +28,7 @@ faq:
 
 <p class="resposta"><strong>To play chess, you set up the board with a light square in the right-hand corner, learn how each of the 6 pieces moves, and try to checkmate your opponent's king.</strong> White moves first, players take turns making 1 move each, and the game ends when a king is attacked with no way out, or in a draw.</p>
 
-This guide covers the whole path, in the order I teach it to my students: the board, the starting position, how every piece moves, check and checkmate, the 3 special rules, how a game ends, piece values, opening principles, and a short first game featuring the checkmate that catches most beginners, plus how to stop it. At the end there are 2 puzzles so you can test yourself.
+This guide covers the whole path, in the order I teach it to my students: the board, the starting position, how every piece moves, check and checkmate, the 3 special rules, how a game ends, piece values, opening principles, and a short first game featuring the checkmate that catches most beginners, plus how to stop it. At the end there are 2 challenges so you can test yourself.
 
 ## What does a chess board look like?
 
@@ -310,7 +310,7 @@ After 3. Qh5, Black has 2 simple defences:
 
 The lesson holds for the whole game: before every move, look at what your opponent's last move threatens. Players who fall for Scholar's Mate were almost always looking only at their own plan. And notice that bringing the queen out this early, against correct defence, leaves White behind in development.
 
-## Puzzle 1: White to play and mate
+## Challenge 1: White to play and mate
 
 Use what you have learned so far. White has a move that ends the game.
 
@@ -331,7 +331,7 @@ caption: The back-rank mate. A king trapped behind its own pawns is one of the m
 
 This is why many players give their king some "luft", an escape square, by pushing one of the pawns in front of the castled king when they have a spare move.
 
-## Puzzle 2: checkmate or stalemate?
+## Challenge 2: checkmate or stalemate?
 
 White has king and queen against a lone king. One move mates at once, and another, very similar move throws away the win. Find the mate and the move you must avoid.
 
@@ -350,8 +350,8 @@ Whenever your opponent has only a king left, ask yourself before you move: after
 Knowing the rules is the first step. What really makes you better is playing and reviewing your own games. In my years teaching chess, the students who improve fastest follow a simple routine:
 
 1. **Play slower games** at first, so you have time to look at the whole board before every move.
-2. **Solve a few puzzles every day.** Tactics like the [fork](/en/blog/chess-fork) are patterns, and you only start seeing them after many examples.
+2. **Solve a few challenges every day.** Tactics like the [fork](/en/blog/chess-fork) are patterns, and you only start seeing them after many examples.
 3. **Go over every loss** and find the move where the game turned. It is almost always a piece left undefended or a threat you did not notice.
 4. **Learn the basic mates**: king and queen, king and rook, and the back-rank mate.
 
-If you want to practise in one place, the Clube de Xadrez AJAX app at [app.ajaxclube.com.br](https://app.ajaxclube.com.br) has games against the AI at the level you choose, a daily puzzle, a guided training path and a review of your games that shows where you went wrong and why. Start slowly, play with attention and come back to this guide whenever a rule gives you doubts.
+If you want to practise in one place, the Clube de Xadrez AJAX app at [app.ajaxclube.com.br](https://app.ajaxclube.com.br) has games against the AI at the level you choose, a daily challenge, a guided training path and a review of your games that shows where you went wrong and why. Start slowly, play with attention and come back to this guide whenever a rule gives you doubts.

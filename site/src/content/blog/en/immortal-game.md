@@ -24,7 +24,7 @@ faq:
 
 <p class="resposta"><strong>The Immortal Game was played by Adolf Anderssen, with White, against Lionel Kieseritzky in London in 1851.</strong> Anderssen gave up a bishop, both rooks and his queen, then delivered mate with the 3 minor pieces he had left. It was a casual game, but it became the symbol of attacking chess in the 19th century.</p>
 
-Below you will find the whole game, followed by the moments that explain each sacrifice in plain language. Along the way there is a puzzle where you find White's move before reading the solution.
+Below you will find the whole game, followed by the moments that explain each sacrifice in plain language. Along the way there is a challenge where you find White's move before reading the solution.
 
 ## Who played the Immortal Game?
 
@@ -121,7 +121,7 @@ Compare the material at this moment:
 
 Black is 2 rooks and a bishop up, with 4 pieces that never moved. White's queen, bishop and 2 knights, on the other hand, are all aimed at the black king, while Black's queen and bishop sit far away on a1 and g1, at the back of White's camp.
 
-## Puzzle: White to play and mate in 2
+## Challenge: White to play and mate in 2
 
 Anderssen plays 21.Nxg7+, and the black king has only one square: 21...Kd8. Now it is your turn. White has a mate in 2, and only one first move works. Try to find it before reading the solution.
 
@@ -153,6 +153,6 @@ To see where this game fits in the story of chess, with the Romantic era, Morphy
 
 ## How should you study the Immortal Game?
 
-The best way is to play through the game on a real board, move by move, and stop at every sacrifice. Before playing the next move, ask what it threatens and what Black could have done differently. Then set up the puzzle position and try to see the mate in your head without touching the pieces.
+The best way is to play through the game on a real board, move by move, and stop at every sacrifice. Before playing the next move, ask what it threatens and what Black could have done differently. Then set up the challenge position and try to see the mate in your head without touching the pieces.
 
 When you play attacking games of your own, review each one afterwards. In the Clube de Xadrez AJAX app, at [app.ajaxclube.com.br](https://app.ajaxclube.com.br), the game analysis shows where your attack worked and where the mistake happened, and the lessons with the legends include Morphy, the greatest name of the Romantic era.

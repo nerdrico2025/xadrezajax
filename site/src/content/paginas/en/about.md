@@ -7,7 +7,7 @@ updated: 2026-12-26
 ---
 Clube de Xadrez AJAX was founded in 2000 by Rafael Cruz. AJAX stands for Associação de Jogadores Amantes de Xadrez, Portuguese for "Association of Chess-Loving Players", and the goal has always been the same: teach chess clearly, at any age, and build a place to play and compete.
 
-Today AJAX is a 100% online club. The app brings together live games, a daily puzzle, guided training, lessons with chess legends, a league, teams and tournaments. The blog adds guides for beginners, for players who want to improve, and for anyone who loves the history of the game.
+Today AJAX is a 100% online club. The app brings together live games, a daily challenge, guided training, lessons with chess legends, a league, teams and tournaments. The blog adds guides for beginners, for players who want to improve, and for anyone who loves the history of the game.
 
 ## What you will find here
 

@@ -137,7 +137,7 @@ If you like unbalanced games and want to play the Sicilian anyway, follow 3 rule
 
 With White, the Alapin is the simplest way to meet the Sicilian. It follows the opening principles and does not require memorizing long lines.
 
-## Puzzle: Black to play and win
+## Challenge: Black to play and win
 
 In the Smith-Morra Gambit, White gives up a pawn to develop quickly. The game went 1.e4 c5 2.d4 cxd4 3.c3 dxc3 4.Nxc3 Nc6 5.Nf3 e6 6.Bc4 Qc7 7.O-O Nf6 8.Qe2 Ng4 9.h3. White wants to chase the knight from g4. Find Black's move.
 

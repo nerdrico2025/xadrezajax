@@ -24,7 +24,7 @@ faq:
 
 <p class="resposta"><strong>Henrique Mecking, called Mequinho in Brazil, is the greatest name in Brazilian chess history.</strong> Born in 1952 in Santa Cruz do Sul, he became Brazil's first grandmaster in 1972, won the Petrópolis (1973) and Manila (1976) Interzonals and reached number 3 in the world rankings in 1978.</p>
 
-Below you will find his career in order, a win over former world champion Vassily Smyslov with a puzzle taken from that game, and a short look at chess in Brazil today.
+Below you will find his career in order, a win over former world champion Vassily Smyslov with a challenge taken from that game, and a short look at chess in Brazil today.
 
 ## Who is Henrique Mecking?
 
@@ -70,7 +70,7 @@ In round 11 of the Petrópolis Interzonal in 1973, Mecking had Black against Vas
 
 If you are not comfortable reading moves yet, the [chess notation](/en/blog/chess-notation) guide explains it in a few minutes. The most instructive moment comes on move 12, when Mecking grabs the c4 pawn with his knight.
 
-## Puzzle: Black to play and win the piece back
+## Challenge: Black to play and win the piece back
 
 After 12...Nxc4 13.Na4 Bf8 14.Qxc4, White's queen has taken the knight, and Black is a knight down for a pawn. It looks as if Mecking miscounted. Before reading on, find the move that wins the material back.
 
@@ -127,4 +127,4 @@ Set up the Smyslov game on a board and play through it move by move. Stop at mov
 
 In my years teaching chess, I have found that replaying master games teaches the most when you stop and ask "why this move?". The guide on [how to analyze chess games](/en/blog/how-to-analyze-chess-games) gives a simple method for that.
 
-To practise forks and other tactics afterwards, the Clube de Xadrez AJAX app at [app.ajaxclube.com.br](https://app.ajaxclube.com.br) has a daily puzzle and game analysis that shows where the mistake happened.
+To practise forks and other tactics afterwards, the Clube de Xadrez AJAX app at [app.ajaxclube.com.br](https://app.ajaxclube.com.br) has a daily challenge and game analysis that shows where the mistake happened.

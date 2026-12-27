@@ -24,7 +24,7 @@ faq:
 
 <p class="resposta"><strong>A chess game ends in checkmate, when the king is attacked and has no way out, or in a draw.</strong> The draws are stalemate, agreement between the players, threefold repetition, the 50-move rule and positions where neither side can give mate. Stalemate is the one that catches people out: the player to move is not in check, has no legal move, and the side that was winning only gets half a point.</p>
 
-This guide covers check and the 3 ways out of it, what turns a check into mate, and each kind of draw as the FIDE Laws describe it. Most of the text is about stalemate, with 3 real endgame traps and a puzzle where the losing side saves the game.
+This guide covers check and the 3 ways out of it, what turns a check into mate, and each kind of draw as the FIDE Laws describe it. Most of the text is about stalemate, with 3 real endgame traps and a challenge where the losing side saves the game.
 
 ## What is check and how do you get out of it?
 
@@ -123,7 +123,7 @@ This one is the sneakiest. The black king on a1 is already trapped: the white ki
 
 One habit covers all 3 traps. When the opponent has few pieces left, ask before every move: "after my move, do they have a legal move?" If the answer is no, your move has to be check.
 
-## Puzzle: Black to play and draw
+## Challenge: Black to play and draw
 
 Now the other side of the story. White has a queen against a rook and will win if nothing happens. Black has a move that saves the game.
 

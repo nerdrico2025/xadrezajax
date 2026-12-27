@@ -1,6 +1,6 @@
 ---
 title: "Pin and skewer: the straight-line tactics in chess"
-description: "What a pin in chess is, absolute vs relative pins, how to exploit a pin and get out of one, how the skewer works, and 2 puzzles to practice."
+description: "What a pin in chess is, absolute vs relative pins, how to exploit a pin and get out of one, how the skewer works, and 2 challenges to practice."
 lang: en
 key: cravada
 slug: pin-and-skewer
@@ -24,7 +24,7 @@ faq:
 
 <p class="resposta"><strong>A pin is when you attack a piece that cannot move away, because a more valuable piece stands behind it.</strong> A skewer is the reverse: the more valuable piece is in front, and when it steps out of the attack you capture the piece behind it. Both tactics happen along a straight line, and only bishops, rooks and queens can make them.</p>
 
-Beginners often mix the 2 up, because the picture on the board looks the same: 3 pieces on one line. Here you will see absolute and relative pins, how to exploit a pin, how to break one, how the skewer works, a table comparing the 2 tactics and 2 puzzles to practice. Both are part of the [chess tactics guide](/en/blog/chess-tactics), which covers the 10 patterns that decide the most games.
+Beginners often mix the 2 up, because the picture on the board looks the same: 3 pieces on one line. Here you will see absolute and relative pins, how to exploit a pin, how to break one, how the skewer works, a table comparing the 2 tactics and 2 challenges to practice. Both are part of the [chess tactics guide](/en/blog/chess-tactics), which covers the 10 patterns that decide the most games.
 
 ## Which pieces can pin and skewer?
 
@@ -77,7 +77,7 @@ The pinned side has 4 ways out. The best time to use any of them is before your 
 3. **Attack the pinning piece.** In the same Queen's Gambit Declined, 4...h6 asks the g5 bishop what it intends to do.
 4. **Defend the pinned piece.** If it has as many defenders as attackers, your opponent gains nothing by capturing.
 
-## Puzzle 1: Black to move and win material
+## Challenge 1: Black to move and win material
 
 The game went 1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Nbd7 5.cxd5 exd5 6.Nxd5. White believed the f6 knight was pinned and grabbed a pawn. Find Black's move.
 
@@ -122,7 +122,7 @@ There are also skewers without check, for example a bishop that attacks the quee
 | Pieces that do it | Bishop, rook and queen | Bishop, rook and queen |
 | Common example | Bg5 against a knight on f6 and a queen on d8 | A rook check with another piece behind the king |
 
-## Puzzle 2: White to move and win the queen
+## Challenge 2: White to move and win the queen
 
 Look for a diagonal where the black king and queen line up.
 
@@ -145,6 +145,6 @@ Notice that 1.Bf3+ also gives check, but behind the king on that diagonal there 
 
 ## How to practice pins and skewers
 
-The habit that helps most is looking for lines: before every move, check which of your pieces share a diagonal, file or rank, and do the same for your opponent's pieces. A few puzzles a day build that eye faster than one long session a week.
+The habit that helps most is looking for lines: before every move, check which of your pieces share a diagonal, file or rank, and do the same for your opponent's pieces. A few challenges a day build that eye faster than one long session a week.
 
-In the AJAX app ([app.ajaxclube.com.br](https://app.ajaxclube.com.br)), the daily puzzle and guided training help you build that habit, and the analysis of your games explains the mistake when a pin or a skewer slipped past you.
+In the AJAX app ([app.ajaxclube.com.br](https://app.ajaxclube.com.br)), the daily challenge and guided training help you build that habit, and the analysis of your games explains the mistake when a pin or a skewer slipped past you.

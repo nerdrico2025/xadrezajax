@@ -24,7 +24,7 @@ faq:
 
 <p class="resposta"><strong>The world chess champions are the 19 players who have held the undisputed title since 1886, from Wilhelm Steinitz to Javokhir Sindarov, champion since December 2026.</strong> Each one changed the way chess is played, and each one leaves a practical lesson you can use at any level.</p>
 
-Below is the full list, with each champion's country and years on the throne. Then, champion by champion, comes the lesson I would take from each for your own games, with 3 famous positions on the board and a Fischer puzzle for you to solve.
+Below is the full list, with each champion's country and years on the throne. Then, champion by champion, comes the lesson I would take from each for your own games, with 3 famous positions on the board and a Fischer challenge for you to solve.
 
 ## Who are the world chess champions?
 
@@ -108,7 +108,7 @@ The game continued 30.Ba3 Qxa3 31.Nh5+ gxh5 32.Qg5+ Kf8 33.Qxf6+ Kg8 34.e7. The 
 
 ![Bobby Fischer](/img/fischer.webp)
 
-**Bobby Fischer: play clearly, and play to win.** Fischer prepared his openings deeply and played every game to the end, with no easy draws. In 1972, in Reykjavík, he beat Spassky 12.5 to 8.5. The puzzle further down is his.
+**Bobby Fischer: play clearly, and play to win.** Fischer prepared his openings deeply and played every game to the end, with no easy draws. In 1972, in Reykjavík, he beat Spassky 12.5 to 8.5. The challenge further down is his.
 
 **Anatoly Karpov: take away your opponent's space.** Karpov won by squeezing slowly, taking good squares away from the other player's pieces until there were no useful moves left. A small advantage, well kept, wins games too.
 
@@ -143,7 +143,7 @@ After 24.Rxd4 cxd4 25.Re7+ Kb6 26.Qxd4+ Kxa5 27.b4+ Ka4, the black king was driv
 
 The women's title began in 1927, in London, with Vera Menchik, who held it until her death in 1944. She also played men in strong tournaments and beat masters such as Euwe. The full story is in the [history of chess](/en/blog/history-of-chess) guide.
 
-## Puzzle: Black to play and mate in 3
+## Challenge: Black to play and mate in 3
 
 This is the Game of the Century, Donald Byrne against Bobby Fischer, New York 1956, with Fischer aged 13 and playing Black. The white king has just stepped to c1. Try to find the mate before reading the solution.
 

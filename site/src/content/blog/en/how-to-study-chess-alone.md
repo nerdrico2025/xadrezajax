@@ -30,7 +30,7 @@ This is the plan I would use with a student, adapted for someone training withou
 
 The plan alternates 2 kinds of day. On a **study day**, you do tactics, endgames and openings. On a **game day**, you play 1 slow game and review it. That makes 3 days of each kind per week and 1 rest day.
 
-1. **Tactics:** puzzles solved calmly, calculating to the end before you move a piece.
+1. **Tactics:** challenges solved calmly, calculating to the end before you move a piece.
 2. **Endgames:** positions with few pieces, where you learn what each piece can really do.
 3. **Openings:** principles and ideas, not lists of memorized moves.
 4. **Playing:** games with enough time to think, never only bullet or 3 minute blitz.
@@ -85,11 +85,11 @@ For players who already win games with simple tactics but still lose to short ca
 | 1 | Tactics 25, endgames 20, openings 15 | 15+10 game and 20 min of review | Double check and deflection; opposition in king and pawn endings |
 | 2 | Tactics 25, endgames 20, openings 15 | 15+10 game and 20 min of review | Removing the defender; the Lucena and Philidor positions |
 | 3 | Tactics 30, endgames 15, openings 15 | 15+10 game and 20 min of review | Calculating without moving the pieces; the ideas behind your openings |
-| 4 | Tactics 30, endgames 15, openings 15 | 15+10 game and 20 min of review | Redoing the puzzles you missed; checking your repertoire against your games |
+| 4 | Tactics 30, endgames 15, openings 15 | 15+10 game and 20 min of review | Redoing the challenges you missed; checking your repertoire against your games |
 
 In the tactics block, use positions like this one and only check the answer after you have calculated every defense.
 
-**Puzzle: White to play and win the queen.**
+**Challenge: White to play and win the queen.**
 
 ```diagrama
 fen: 2q4r/pp1k2p1/2p4p/8/8/3B4/PP3PPP/4R1K1 w - - 0 1
@@ -119,11 +119,11 @@ For club players who know the basic endgames and have an opening repertoire. It 
 | 3 | Calculation 30, endgames 30, openings 30 | Game with 30 min per side and 30 min of review | Timed calculation; the pawn structures of your openings |
 | 4 | Calculation 30, endgames 25, openings 35 | Game with 30 min per side and 30 min of review | Lines against the moves you meet most in your games |
 
-At this level, write down your variations before you check any puzzle. That is how you find out whether you missed the move or miscalculated what came after it.
+At this level, write down your variations before you check any challenge. That is how you find out whether you missed the move or miscalculated what came after it.
 
 ## What about days 29 and 30?
 
-The 4 weeks cover 28 days. Use the last 2 to look back: redo the puzzles you missed, reread your review notes and pick the 2 topics that showed up most in your mistakes. They become the focus of your next 30 days.
+The 4 weeks cover 28 days. Use the last 2 to look back: redo the challenges you missed, reread your review notes and pick the 2 topics that showed up most in your mistakes. They become the focus of your next 30 days.
 
 ## How do you review a game on your own?
 
@@ -137,4 +137,4 @@ Review is the block that teaches the most, because it shows what you still do no
 
 ## Where the app fits in
 
-If you want everything in one place, the [Clube de Xadrez AJAX app](https://app.ajaxclube.com.br) covers most of these blocks. The daily puzzle works as a tactics warm up, the training path gives you an order of topics if you do not want to build your own, and the game analysis explains each mistake and saves it in the "Meus erros" list, which is exactly the material for days 29 and 30.
+If you want everything in one place, the [Clube de Xadrez AJAX app](https://app.ajaxclube.com.br) covers most of these blocks. The daily challenge works as a tactics warm up, the training path gives you an order of topics if you do not want to build your own, and the game analysis explains each mistake and saves it in the "Meus erros" list, which is exactly the material for days 29 and 30.
