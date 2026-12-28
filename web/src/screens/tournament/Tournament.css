@@ -20,7 +20,7 @@
 
 .tournament-end h2 {
   font-size: 30px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tournament-win {

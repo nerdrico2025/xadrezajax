@@ -140,7 +140,7 @@ const faqLd = {
       <h1>{C.h1}</h1>
       <p class="lead">{C.lead}</p>
       <div class="ctas">
-        <a class="btn btn-gold" href={APP_URL}>{t.nav.play}</a>
+        <a class="btn btn-accent" href={APP_URL}>{t.nav.play}</a>
         <a class="btn btn-line" href={PAGES.blog[lang]}>{C.cta2}</a>
       </div>
     </div>
@@ -157,7 +157,7 @@ const faqLd = {
     <div class="grid g3">
       {C.features.map(([h, p], i) => (
         <div class="card">
-          <div class={`icon ${i % 3 === 1 ? 'gold' : ''}`}>
+          <div class={`icon ${i % 3 === 1 ? 'accent' : ''}`}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icons[i]} />
           </div>
           <h3>{h}</h3>
@@ -172,7 +172,7 @@ const faqLd = {
   <div class="wrap">
     <div>
       <div class="num">2000</div>
-      <p style="color:var(--gold);font:700 13px/1 var(--font-head);letter-spacing:.16em;text-transform:uppercase;margin-top:10px">{C.histEyebrow}</p>
+      <p style="color:var(--accent);font:700 13px/1 var(--font-head);letter-spacing:.16em;text-transform:uppercase;margin-top:10px">{C.histEyebrow}</p>
     </div>
     <div>
       <h2>{C.histTitle}</h2>
@@ -212,7 +212,7 @@ const faqLd = {
   <div class="wrap">
     <div class="final-cta">
       <div><h2>{C.finalTitle}</h2><p>{C.finalText}</p></div>
-      <a class="btn btn-gold" href={APP_URL}>{t.nav.play}</a>
+      <a class="btn btn-accent" href={APP_URL}>{t.nav.play}</a>
     </div>
   </div>
 </section>

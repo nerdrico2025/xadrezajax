@@ -1,0 +1,20 @@
+# Marca AJAX
+
+Identidade aprovada em dezembro de 2026. Substitui a regra anterior de "nada de laranja" e o azul petróleo.
+
+| Cor | Hex | Uso |
+|---|---|---|
+| Branco | `#FFFFFF` | Fundo principal |
+| Preto | `#0D0D0D` | Textos, blocos escuros, botões de contorno |
+| Laranja | `#F06E34` | Botão principal e destaques, sempre com texto preto por cima |
+| Laranja para texto | `#B0441A` | Texto e ícones laranja em fundo claro |
+
+O marrom `#B28761` e o creme `#EFD9B2` são só do tabuleiro. Cores do tabuleiro, desenho das peças e casas destacadas não mudam com a identidade.
+
+## Qual arquivo usar
+
+- `logo-vertical-claro` e `logo-vertical-escuro`: logo principal
+- `logo-horizontal-claro` e `logo-horizontal-escuro`: topo de site, e-mail, capas
+- `grafismo-transparente`: só o desenho, a partir de 96 px
+- `icone-app-rei`: ícone do app, com margem para o recorte do celular
+- `icone-rei-tamanhos-pequenos`: ícone da aba do navegador e usos de até 48 px

@@ -18,14 +18,14 @@ PIECES = os.path.join(ROOT, 'public/pieces')
 OUT = os.path.join(ROOT, 'public/capas')
 
 INK = (13, 13, 13)
-PETROL = (27, 95, 122)
-GOLD = (201, 168, 76)
+ORANGE = (240, 110, 52)
+ORANGE_TEXT = (176, 68, 26)
 LIGHT = (239, 217, 178)
 DARK = (178, 135, 97)
 MARK_L = (243, 227, 138)
 MARK_D = (210, 181, 84)
 PAPER = (255, 255, 255)
-SOFT = (232, 241, 244)
+SOFT = (243, 243, 241)
 
 CATS = {
     'primeiros-passos': {'pt': 'Primeiros passos', 'en': 'First steps', 'es': 'Primeros pasos'},
@@ -107,11 +107,11 @@ def cover(title, label, fen, squares, out):
     d.rectangle([0, 0, 640, H], fill=PAPER)
     d.rectangle([640, 0, W, H], fill=SOFT)
     b = board(fen, squares, 480)
-    shadow = Image.new('RGB', (b.width + 16, b.height + 16), (205, 220, 226))
+    shadow = Image.new('RGB', (b.width + 16, b.height + 16), (222, 222, 218))
     img.paste(shadow, (680 + 8, 75 + 12))
     img.paste(b, (680, 75))
-    d.rectangle([64, 70, 64 + 70, 76], fill=GOLD)
-    d.text((64, 96), label.upper(), font=font(700, 24), fill=PETROL)
+    d.rectangle([64, 70, 64 + 70, 76], fill=ORANGE)
+    d.text((64, 96), label.upper(), font=font(700, 24), fill=ORANGE_TEXT)
     size = 62
     while True:
         fnt = font(800, size)
@@ -124,9 +124,9 @@ def cover(title, label, fen, squares, out):
         d.text((64, y), line, font=fnt, fill=INK)
         y += int(size * 1.16)
     logo = Image.open(os.path.join(ROOT, 'public/img/logo-icone.png')).convert('RGBA')
-    logo.thumbnail((74, 74))
+    logo.thumbnail((96, 74), Image.LANCZOS)
     img.paste(logo, (64, H - 64 - logo.height), logo)
-    d.text((64 + logo.width + 16, H - 64 - logo.height + 6), 'CLUBE DE XADREZ', font=font(700, 16), fill=PETROL)
+    d.text((64 + logo.width + 16, H - 64 - logo.height + 6), 'CLUBE DE XADREZ', font=font(700, 16), fill=ORANGE_TEXT)
     d.text((64 + logo.width + 16, H - 64 - logo.height + 26), 'AJAX', font=font(800, 34), fill=INK)
     img.save(out, optimize=True)
 

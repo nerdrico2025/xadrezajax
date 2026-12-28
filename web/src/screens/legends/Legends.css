@@ -17,7 +17,7 @@
   margin: 0 auto 6px;
   border-radius: 50%;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font: 700 17px var(--font-head);
 }
 
@@ -45,7 +45,7 @@
 
 .legend-trains svg {
   flex: none;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .legend-lessons {

@@ -41,7 +41,7 @@
 
 .trail-unit--open .trail-node {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   border: 3px solid var(--accent);
 }
 

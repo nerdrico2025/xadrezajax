@@ -34,7 +34,7 @@
 
 .tab.active {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* No computador a barra vira uma coluna à esquerda. */
