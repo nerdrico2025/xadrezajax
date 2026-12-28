@@ -37,16 +37,16 @@
 }
 
 .square--selected {
-  box-shadow: inset 0 0 0 4px var(--primary);
+  box-shadow: inset 0 0 0 4px var(--board-selected);
 }
 
 .square--hint {
-  box-shadow: inset 0 0 0 4px var(--success);
+  box-shadow: inset 0 0 0 4px var(--board-hint);
 }
 
 .square--threat,
 .square--check {
-  box-shadow: inset 0 0 0 4px var(--danger-strong);
+  box-shadow: inset 0 0 0 4px var(--board-threat);
 }
 
 .square--movable {

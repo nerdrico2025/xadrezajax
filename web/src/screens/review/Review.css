@@ -72,7 +72,7 @@
 }
 
 .move-inaccuracy {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .move-mistake,
@@ -83,7 +83,7 @@
 
 .moment-chip {
   margin-left: 8px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .accuracy {

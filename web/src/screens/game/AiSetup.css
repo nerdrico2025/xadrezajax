@@ -34,5 +34,7 @@
 
 .setup-start:disabled {
   opacity: 1;
-  filter: grayscale(0.6) brightness(0.7);
+  background: var(--surface-2);
+  color: var(--muted);
+  box-shadow: none;
 }

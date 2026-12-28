@@ -89,7 +89,7 @@ const featured = [...posts.filter((p) => p.data.pillar), ...posts.filter((p) => 
     <article class="wrap">
       <nav class="crumbs post-head" aria-label="breadcrumb"><a href={PAGES.home[lang]}>{t.blog.breadcrumbHome}</a> / <a href={categoryPath(post.data.category, lang)}>{CATEGORIES[post.data.category].name[lang]}</a></nav>
       <header class="post-head">
-        <span class={`tag ${post.data.pillar ? 'gold' : ''}`}>{post.data.pillar ? t.blog.pillar : CATEGORIES[post.data.category].name[lang]}{post.data.fromClub && ` · ${t.blog.fromClub}`}</span>
+        <span class={`tag ${post.data.pillar ? 'accent' : ''}`}>{post.data.pillar ? t.blog.pillar : CATEGORIES[post.data.category].name[lang]}{post.data.fromClub && ` · ${t.blog.fromClub}`}</span>
         <h1 style="margin-top:12px">{post.data.title}</h1>
         <div class="meta">
           <img src="/img/rafael-cruz.webp" alt="" width="40" height="40" />
@@ -113,7 +113,7 @@ const featured = [...posts.filter((p) => p.data.pillar), ...posts.filter((p) => 
       </div>
       <aside class="cta-box">
         <div><h3>{t.blog.ctaTitle}</h3><p>{t.blog.ctaText}</p></div>
-        <a class="btn btn-gold" href={APP_URL}>{t.blog.ctaButton}</a>
+        <a class="btn btn-accent" href={APP_URL}>{t.blog.ctaButton}</a>
       </aside>
       <aside class="author-box">
         <img src="/img/rafael-cruz.webp" alt="Rafael Cruz" width="76" height="76" />

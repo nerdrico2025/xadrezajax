@@ -6,7 +6,7 @@
   padding: 8px 14px;
   border-radius: 14px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font: 700 18px var(--font-head);
 }
 
@@ -22,7 +22,7 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font: 700 24px var(--font-head);
 }
 

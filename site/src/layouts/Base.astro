@@ -43,7 +43,7 @@ const ld = [org, ...jsonLd];
     <link rel="canonical" href={canonical} />
     {LANGS.filter((l) => alternates[l]).map((l) => <link rel="alternate" hreflang={HREFLANG[l]} href={SITE_URL + alternates[l]} />)}
     {alternates.pt && <link rel="alternate" hreflang="x-default" href={SITE_URL + alternates.pt} />}
-    <meta name="theme-color" content="#1B5F7A" />
+    <meta name="theme-color" content="#FFFFFF" />
     <link rel="icon" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:site_name" content="Clube de Xadrez AJAX" />
@@ -60,7 +60,7 @@ const ld = [org, ...jsonLd];
     <header class="top">
       <div class="wrap">
         <a class="brand" href={PAGES.home[lang]}>
-          <img src="/img/logo-icone.png" alt="" width="46" height="37" />
+          <img src="/img/logo-icone.png" alt="" width="58" height="39" />
           <span><small>Clube de Xadrez</small><b>AJAX</b></span>
         </a>
         <nav class="nav" aria-label="Menu">
@@ -72,7 +72,7 @@ const ld = [org, ...jsonLd];
               <a href={alternates[l] ?? PAGES.home[l]} hreflang={HREFLANG[l]} lang={HREFLANG[l]} title={LANG_NAME[l]} aria-current={l === lang ? 'true' : undefined}>{l.toUpperCase()}</a>
             ))}
           </div>
-          <a class="btn btn-gold hide-sm" href={APP_URL}>{t.nav.play}</a>
+          <a class="btn btn-accent hide-sm" href={APP_URL}>{t.nav.play}</a>
         </nav>
       </div>
     </header>
@@ -84,8 +84,8 @@ const ld = [org, ...jsonLd];
         <div class="cols">
           <div>
             <a class="brand" href={PAGES.home[lang]} style="color:#fff">
-              <img src="/img/logo-icone.png" alt="" width="46" height="37" style="filter:invert(1) brightness(2)" />
-              <span><small style="color:var(--gold)">Clube de Xadrez</small><b>AJAX</b></span>
+              <img src="/img/logo-icone.png" alt="" width="58" height="39" />
+              <span><small style="color:var(--accent)">Clube de Xadrez</small><b>AJAX</b></span>
             </a>
             <p style="margin-top:14px">{t.tagline}.</p>
           </div>

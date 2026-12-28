@@ -9,7 +9,7 @@
 }
 
 .game-over-win {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .game-over-king {
