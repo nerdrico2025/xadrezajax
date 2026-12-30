@@ -1,8 +1,11 @@
-// Publicação do site (landing page e blog) no Cloudflare: Worker só com
-// arquivos estáticos. O build gera `dist`.
+// Publicação do site (landing page e blog) no Cloudflare: arquivos estáticos
+// do build (`dist`) e um código pequeno que leva o www para o endereço principal.
 {
   "name": "ajax-site",
   "compatibility_date": "2026-11-01",
+  // O código só redireciona www para o endereço principal; o resto são os
+  // arquivos estáticos do build.
+  "main": "./worker/index.js",
   // Endereços oficiais. No deploy, o Cloudflare cria o registro no DNS e o
   // certificado; se já existir um registro com esse nome, o deploy para.
   "routes": [
@@ -13,6 +16,9 @@
   "previews": {},
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    // O código roda antes dos arquivos, para pegar os acessos por www.
+    "run_worker_first": true,
     "not_found_handling": "404-page"
   }
 }
