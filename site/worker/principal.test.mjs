@@ -29,3 +29,11 @@ test('http fora dos endereços oficiais (wrangler dev) não redireciona', async 
   const r = await w.fetch(new Request('http://localhost:8787/blog'), {}, {});
   assert.equal(r.status, 200);
 });
+
+test('endereço antigo vai direto para a página nova mais próxima', async () => {
+  for (const u of ['http://ajaxclube.com.br/a-origem-das-32-pecas/&gt', 'https://ajaxclube.com.br/a-origem-das-32-pecas/']) {
+    const r = await w.fetch(new Request(u), {}, {});
+    assert.equal(r.status, 301);
+    assert.equal(r.headers.get('location'), 'https://ajaxclube.com.br/blog/historia-do-xadrez');
+  }
+});
