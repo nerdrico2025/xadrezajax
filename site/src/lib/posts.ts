@@ -19,7 +19,12 @@ export async function getPosts(lang?: Lang): Promise<Post[]> {
 }
 
 export const postPath = (p: Post) => `${prefix(p.data.lang)}/blog/${p.data.slug}`;
-export const coverPath = (p: Post) => `/capas/${p.data.key}-${p.data.lang}.png`;
+export const coverPath = (p: Post) => {
+  if (p.data.cover) return `/capas/wordbee/${p.data.cover}`;
+  // Artigo do Wordbee que chegou sem imagem
+  if (!p.data.coverFen) return '/img/og-padrao.png';
+  return `/capas/${p.data.key}-${p.data.lang}.png`;
+};
 
 export function readingMinutes(body: string | undefined) {
   const words = (body ?? '').replace(/```[\s\S]*?```/g, ' ').split(/\s+/).filter(Boolean).length;

@@ -18,7 +18,7 @@ export async function GET() {
       `      <guid isPermaLink="true">${url}</guid>`,
       `      <pubDate>${new Date(`${p.data.date.toISOString().slice(0, 10)}T09:00:00Z`).toUTCString()}</pubDate>`,
       `      <description>${esc(p.data.description)}</description>`,
-      `      <enclosure url="${SITE_URL}${coverPath(p)}" type="image/png" length="0"/>`,
+      `      <enclosure url="${SITE_URL}${coverPath(p)}" type="${/\.jpe?g$/.test(coverPath(p)) ? 'image/jpeg' : 'image/png'}" length="0"/>`,
       '    </item>',
     ].join('\n');
   });
