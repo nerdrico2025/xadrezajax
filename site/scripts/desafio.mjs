@@ -22,6 +22,11 @@ const TEMAS = [
   ['doubleCheck', 'Dá para dar xeque com 2 peças ao mesmo tempo.', 'A ideia é o **xeque duplo**: com 2 peças dando xeque, só resta ao rei fugir.', ['taticas-de-xadrez', 'o guia de táticas']],
   ['deflection', 'Uma peça está sobrecarregada na defesa.', 'A ideia é o **desvio**: você tira um defensor do posto dele.', ['taticas-de-xadrez', 'o guia de táticas']],
   ['attraction', 'Puxe uma peça do adversário para uma casa ruim.', 'A ideia é a **atração**: você obriga uma peça do adversário a ir para uma casa pior.', ['taticas-de-xadrez', 'o guia de táticas']],
+  ['zugzwang', 'E se o adversário não tivesse nenhum lance bom?', 'A ideia é o **zugzwang**: o adversário é obrigado a jogar, e qualquer lance piora a posição dele.', ['finais-basicos', 'o guia de finais básicos']],
+  ['intermezzo', 'Antes da captura óbvia, há um lance melhor.', 'A ideia é o **lance intermediário**: antes da resposta esperada, entra uma ameaça mais forte.', ['taticas-de-xadrez', 'o guia de táticas']],
+  ['capturingDefender', 'Qual peça segura a defesa do adversário?', 'A ideia é **eliminar o defensor**: sem a peça que protegia, o resto cai.', ['taticas-de-xadrez', 'o guia de táticas']],
+  ['trappedPiece', 'Uma peça do adversário não tem para onde ir.', 'A ideia é a **peça presa**: ela não tem casa segura para fugir.', ['taticas-de-xadrez', 'o guia de táticas']],
+  ['hangingPiece', 'Veja se alguma peça do adversário está sem defesa.', 'A ideia é capturar uma **peça solta**, sem defesa suficiente.', ['erros-de-iniciantes', 'os erros mais comuns de quem está começando']],
   ['sacrifice', 'Vale a pena entregar material.', 'A ideia é o **sacrifício**: você entrega material agora para ganhar algo maior logo depois.', ['taticas-de-xadrez', 'o guia de táticas']],
   ['promotion', 'Tem um peão querendo virar dama.', 'A ideia é a **promoção** do peão.', ['finais-basicos', 'o guia de finais básicos']],
   ['endgame', 'É um final: conte os lances com calma.', 'É um **final**: com poucas peças no tabuleiro, cada lance conta.', ['finais-basicos', 'o guia de finais básicos']],
@@ -36,7 +41,7 @@ export function lerPuzzle({ game, puzzle }) {
     const fen = c.fen();
     const lances = puzzle.solution.map((u) => {
       const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
-      return { san: m.san, de: m.from, para: m.to };
+      return { san: m.san, de: m.from, para: m.to, cor: m.color, captura: m.captured };
     });
     return { fen, lances, fim: c.fen(), mate: c.isCheckmate() };
   };
@@ -59,6 +64,17 @@ export function numerar(sans, vez) {
     partes.push(sanPt(san));
   });
   return partes.join(' ');
+}
+
+const NOMES = { q: 'dama', r: 'torre', b: 'bispo', n: 'cavalo', p: 'peão' };
+const lista = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l.at(-1)}` : l[0]);
+/** O que cada lado captura na linha, para explicar o ganho quando não há mate. */
+export function balanco(p) {
+  const de = (cor) => p.lances.filter((l) => l.cor === cor && l.captura).map((l) => NOMES[l.captura]);
+  const [meu, dele] = [de(p.vez), de(p.vez === 'w' ? 'b' : 'w')];
+  if (!meu.length) return '';
+  const [eu, ele] = p.vez === 'w' ? ['as brancas', 'as pretas'] : ['as pretas', 'as brancas'];
+  return `Na sequência, ${eu} capturam ${lista(meu)}${dele.length ? `, e ${ele} capturam ${lista(dele)}` : ' sem perder nada'}.`;
 }
 
 const nivel = (r) => (r < 1300 ? 'fácil' : r < 1800 ? 'médio' : 'difícil');
@@ -93,6 +109,7 @@ export function montarPost(p, dia, anterior) {
     '<details class="abre">', '<summary>Ver a solução</summary>', '',
     `**${numerar(p.solucao, p.vez)}**`, '',
     ...(tema ? [`${tema[2]} Para treinar mais esse tema, veja [${tema[3][1]}](/blog/${tema[3][0]}).`, ''] : []),
+    ...(!p.mate && balanco(p) ? [balanco(p), ''] : []),
     '```diagrama', `fen: ${p.fim}`, ...flip, `arrows: ${p.lances.at(-1).de}-${p.lances.at(-1).para}`, `squares: ${p.lances.at(-1).para}`,
     `caption: Posição final, depois de ${sanPt(p.solucao.at(-1))}.`, '```', '',
     ...extra, '</details>', '',
