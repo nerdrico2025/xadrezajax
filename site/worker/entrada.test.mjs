@@ -129,6 +129,15 @@ test('cada categoria só ocupa os seus dias da semana', async () => {
   assert.deepEqual(posts().map((p) => new Date(`${p.match(/\/(\d{4}-\d{2}-\d{2})--/)[1]}T12:00:00Z`).getUTCDay()), [4, 4]);
 });
 
+test('notícia sai no mesmo dia, mesmo com a fila começando depois', async () => {
+  const w = criarEntrada({...cfg, inicio: '2099-01-10'});
+  const {id} = cfg.categorias.find((c) => c.slug === 'noticias');
+  for (const title of ['Notícia 1', 'Notícia 2']) {
+    const {dados} = await publicar({title, categories: [id]}, {w});
+    assert.deepEqual([dados.status, dados.date], ['publish', `${hojeBR()}T06:00:00`]);
+  }
+});
+
 test('se a main andar, tenta de novo; se não parar, avisa', async () => {
   gh.conflitos = 2;
   assert.equal((await publicar({}, {w: direto})).status, 201);

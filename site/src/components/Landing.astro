@@ -1,7 +1,8 @@
 ---
 import { diagramaSVG } from '../lib/diagrama.mjs';
-import { T, APP_URL, YOUTUBE_URL, PAGES, CATEGORIES, categoriesOf, categoryPath, type Lang } from '../lib/i18n';
+import { T, APP_URL, YOUTUBE_URL, PAGES, CATEGORIES, categoryPath, type Lang } from '../lib/i18n';
 import PostCard from './PostCard.astro';
+import { liveCategories } from '../lib/posts';
 
 interface Props { lang: Lang; featured: any[] }
 const { lang, featured } = Astro.props;
@@ -189,7 +190,7 @@ const faqLd = {
       {featured.map((p) => <PostCard post={p} lang={lang} />)}
     </div>
     <ul class="chips" style="margin-top:28px">
-      {categoriesOf(lang).map((k) => <li><a href={categoryPath(k, lang)}>{CATEGORIES[k].name[lang]}</a></li>)}
+      {(await liveCategories(lang)).map((k) => <li><a href={categoryPath(k, lang)}>{CATEGORIES[k].name[lang]}</a></li>)}
     </ul>
   </div>
 </section>

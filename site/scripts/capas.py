@@ -33,6 +33,7 @@ CATS = {
     'taticas-e-treino': {'pt': 'Táticas e treino', 'en': 'Tactics and training', 'es': 'Táctica y entrenamiento'},
     'partidas-e-historia': {'pt': 'Partidas e história', 'en': 'Games and history', 'es': 'Partidas e historia'},
     'desafios': {'pt': 'Desafio do dia', 'en': 'Daily challenge', 'es': 'Desafío del día'},
+    'noticias': {'pt': 'Notícias', 'en': 'News', 'es': 'Noticias'},
     'escola-e-familia': {'pt': 'Xadrez na escola e em família', 'en': 'Chess at school and at home', 'es': 'Ajedrez en la escuela y en familia'},
 }
 PILLAR = {'pt': 'Guia completo', 'en': 'Complete guide', 'es': 'Guía completa'}
