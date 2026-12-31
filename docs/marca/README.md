@@ -13,8 +13,12 @@ O marrom `#B28761` e o creme `#EFD9B2` são só do tabuleiro. Cores do tabuleiro
 
 ## Qual arquivo usar
 
+Logo AJAX 2024 redesenhada, aprovada em 31/12/2026. Rei laranja, duas torres, losango quadriculado e arco, em cores chapadas. Substitui a logo do rei metade branco e metade preto.
+
+"Claro" é para fundo claro e "escuro" é para fundo escuro.
+
 - `logo-vertical-claro` e `logo-vertical-escuro`: logo principal
-- `logo-horizontal-claro` e `logo-horizontal-escuro`: topo de site, e-mail, capas
-- `grafismo-transparente`: só o desenho, a partir de 96 px
-- `icone-app-rei`: ícone do app, com margem para o recorte do celular
-- `icone-rei-tamanhos-pequenos`: ícone da aba do navegador e usos de até 48 px
+- `logo-horizontal-claro` e `logo-horizontal-escuro`: topo de tela, site, e-mail, capas
+- `simbolo-claro` e `simbolo-escuro`: só o desenho, a partir de 48 px
+- `icone-app`: ícone do app, com margem para o recorte do celular
+- `icone-pequeno`: ícone da aba do navegador e usos de até 48 px
