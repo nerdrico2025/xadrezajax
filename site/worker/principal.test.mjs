@@ -16,3 +16,16 @@ test('o endereço principal segue para a entrada de sempre', async () => {
   assert.equal(r.status, 200);
   assert.equal(await r.text(), 'ok /sobre');
 });
+
+test('http vai para https com 301, no www e no endereço principal', async () => {
+  for (const u of ['http://ajaxclube.com.br/blog', 'http://www.ajaxclube.com.br/']) {
+    const r = await w.fetch(new Request(u), {}, {});
+    assert.equal(r.status, 301);
+    assert.equal(r.headers.get('location'), u.replace('http://www.', 'https://').replace('http://', 'https://'));
+  }
+});
+
+test('http fora dos endereços oficiais (wrangler dev) não redireciona', async () => {
+  const r = await w.fetch(new Request('http://localhost:8787/blog'), {}, {});
+  assert.equal(r.status, 200);
+});
