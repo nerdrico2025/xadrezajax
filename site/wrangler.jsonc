@@ -1,5 +1,6 @@
 // Publicação do site (landing page e blog) no Cloudflare: arquivos estáticos
-// (o build gera `dist`) e a entrada do Wordbee.
+// (o build gera `dist`), a entrada do Wordbee e o redirecionamento do www para
+// o endereço principal.
 {
   "name": "ajax-site",
   "compatibility_date": "2026-11-01",
@@ -11,15 +12,19 @@
   ],
   // Necessário para o preview deploy das branches (`wrangler preview`).
   "previews": {},
-  // Entrada do Wordbee em /wp-json (ver worker/). As páginas continuam estáticas.
-  "main": "worker/index.mjs",
+  // worker/principal.mjs leva o www para ajaxclube.com.br e passa o resto para a
+  // entrada do Wordbee (worker/index.mjs), que atende /wp-json e entrega as
+  // páginas estáticas.
+  "main": "worker/principal.mjs",
   "compatibility_flags": ["nodejs_compat"],
   "images": { "binding": "IMAGES" },
   "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/wp-json/*"],
+    // O código roda antes dos arquivos em todo endereço, para pegar os acessos
+    // por www (o host não entra no filtro de caminhos).
+    "run_worker_first": true,
     "not_found_handling": "404-page"
   }
 }
