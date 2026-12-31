@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useRemote } from "@/hooks/useRemote";
 import { divisionImage, divisionName } from "@/lib/league";
 import { getLeague } from "@/services/league";
+import "./Xp.css";
 
 /** Atalho para a Liga, com a divisão e a posição. */
 export function LeagueCard() {
@@ -18,6 +19,24 @@ export function LeagueCard() {
         </span>
       </span>
       <CaretRightIcon size={18} className="muted" aria-hidden="true" />
+    </Link>
+  );
+}
+
+/** A mesma informação em meio cartão, para o Início. */
+export function LeagueTile() {
+  const { data } = useRemote(getLeague);
+  if (!data) return null;
+  return (
+    <Link className="card card-link stat-tile" to="/clube/liga">
+      <span className="label">Liga {divisionName(data)}</span>
+      <span className="stat">
+        <strong>{data.rating}</strong> rating
+      </span>
+      <span className="row stat-foot small muted">
+        <img src={divisionImage(data.division)} alt="" width={34} height={34} />
+        {data.position ? `${data.position}º lugar` : "Fora da tabela"}
+      </span>
     </Link>
   );
 }

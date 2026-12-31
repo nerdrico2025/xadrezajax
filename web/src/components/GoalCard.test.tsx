@@ -19,7 +19,7 @@ const show = (today: number) =>
 describe("meta do dia", () => {
   it("mostra quanto falta e marca os dias cumpridos na data certa", () => {
     show(20);
-    screen.getByText("20 de 50 XP");
+    expect(screen.getByRole("link").textContent).toContain("20 de 50 XP");
     const last = screen.getByLabelText("quarta-feira: 60 XP, meta cumprida");
     expect(last.getAttribute("aria-current")).toBe("date");
   });

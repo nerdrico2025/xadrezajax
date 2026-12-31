@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { currentCampaignLevel, levelById } from "@/lib/aiLevels";
 import { levelImage } from "@/lib/pieces";
 import type { CampaignLevelProgress } from "@/services/player";
+import "./CampaignCard.css";
 
 /** Próximo passo na Campanha: o nível em disputa e as vitórias que faltam. */
 export function CampaignCard({ progress }: { progress: CampaignLevelProgress[] }) {
@@ -12,19 +13,21 @@ export function CampaignCard({ progress }: { progress: CampaignLevelProgress[] }
   const finished = row?.selo_concedido ?? false;
 
   return (
-    <section className="card card--highlight stack">
+    <section className="card card--dark stack">
       <div className="row">
-        <img className="piece-tile" src={levelImage(id)} alt="" width={64} height={64} />
         <div className="grow">
-          <p className="label">{finished ? "Campanha concluída" : "Próximo passo"}</p>
-          <h2>Campanha · {levelById(id).label}</h2>
-          <div className="progress">
-            <div style={{ width: `${(wins / needed) * 100}%` }} />
-          </div>
-          <p className="small muted">
+          <p className="label">{finished ? "Campanha concluída" : "Campanha contra a IA"}</p>
+          <h2>Nível {levelById(id).label}</h2>
+          <p className="muted">
             {wins} de {needed} vitórias
           </p>
+          <div className="wins" aria-hidden="true">
+            {Array.from({ length: needed }, (_, i) => (
+              <span key={i} className={i < wins ? "is-won" : undefined} />
+            ))}
+          </div>
         </div>
+        <img src={levelImage(id)} alt="" width={116} height={116} />
       </div>
       <Link className="btn btn--accent" to="/jogar/ia" state={{ level: id }}>
         {finished ? "Jogar contra a IA" : "Jogar a próxima"}

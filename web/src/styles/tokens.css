@@ -1,24 +1,34 @@
 /* Cores do app. Para trocar a paleta, mude só este arquivo (e o theme-color em
-   index.html e no manifest). Paleta atual: branco, preto e laranja da marca.
+   index.html e no manifest). Paleta atual: branco, preto, laranja só no
+   destaque e o creme do tabuleiro como quarta cor.
    O laranja #f06e34 é para preenchimento, com texto preto por cima. Para texto
    e ícones em laranja sobre fundo claro, use --accent-text. */
 :root {
   --bg: #ffffff;
-  --surface: #f6f6f4;
+  --surface: #ffffff;
   --surface-2: #ececea;
   --border: #dcdcd8;
   --text: #0d0d0d;
   --muted: #5c5c5a;
-  --nav: #ffffff;
+
+  /* Contorno de cartões, botões e campos. */
+  --line: #0d0d0d;
+
+  /* Blocos pretos: topo, barra de abas e cartão principal. */
+  --ink: #0d0d0d;
+  --on-ink: #ffffff;
+  --on-ink-muted: #bdbdb8;
+
+  --cream: #efd9b2;
 
   --primary: #f06e34;
-  --primary-soft: #fde9e0;
-  --primary-text: #b0441a;
+  --primary-soft: #efd9b2;
+  --primary-text: #0d0d0d;
 
   --accent: #f06e34;
   --accent-dark: #bd4d1b;
   --on-accent: #0d0d0d;
-  --accent-soft: #fde9e0;
+  --accent-soft: #fbf3e3;
   --accent-text: #b0441a;
 
   --success: #0b7a55;

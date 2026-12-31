@@ -6,7 +6,7 @@
   grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
   border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 0 0 3px var(--border);
+  box-shadow: 0 0 0 3px var(--line);
   user-select: none;
   -webkit-user-select: none;
 }

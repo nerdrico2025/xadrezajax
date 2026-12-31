@@ -1,19 +1,10 @@
-import type { Difficulty } from "./aiLevels";
-
 export type OnboardingExperience = "never" | "casual" | "frequent";
-export type OnboardingFrequency = "casual" | "weekly" | "daily";
-export type OnboardingLevel = "beginner" | "intermediate" | "advanced";
 
-/** Dificuldade da primeira partida, conforme o nível calculado no backend. */
-export const FIRST_GAME_DIFFICULTY: Record<OnboardingLevel, Difficulty> = {
-  beginner: "easy",
-  intermediate: "medium",
-  advanced: "hard",
-};
-
-// Só um dos diagramas tem mate em 1 para as brancas (coberto por teste).
-export const MATE_DIAGRAMS: { fen: string; isMate: boolean }[] = [
-  { fen: "7k/8/8/8/8/1R6/8/6K1 w - - 0 1", isMate: false },
-  { fen: "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", isMate: true },
-  { fen: "6k1/5ppp/8/8/8/2B5/8/6K1 w - - 0 1", isMate: false },
-];
+/** O que o servidor recebe para cada resposta. Ele calcula o rating inicial de
+ *  três campos; a tela só pergunta a experiência, e os outros dois levam ao
+ *  nível correspondente: 800, 1200 e 1600. */
+export const STARTING_LEVEL = {
+  never: { experience: "never", found_mate: false, frequency: "casual" },
+  casual: { experience: "casual", found_mate: false, frequency: "weekly" },
+  frequent: { experience: "frequent", found_mate: true, frequency: "weekly" },
+} as const satisfies Record<OnboardingExperience, object>;

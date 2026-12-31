@@ -1,42 +1,21 @@
-import { CheckIcon } from "@phosphor-icons/react";
 import { Link } from "react-router";
 import type { XpState } from "@/services/xp";
 import "./Xp.css";
 
-const RADIUS = 38;
-const LENGTH = 2 * Math.PI * RADIUS;
-
-/** Meta do dia: o anel de XP e a semana. Abre a escolha da meta. */
+/** Meta do dia: o XP de hoje e a semana. Abre a escolha da meta. */
 export function GoalCard({ xp }: { xp: XpState }) {
   const { goal, today, week } = xp;
-  const met = today >= goal;
   return (
-    <Link className="card row card-link goal-card" to="/meta" aria-label="Meta do dia: mudar">
-      <span className="goal-ring">
-        <svg viewBox="0 0 88 88" aria-hidden="true">
-          <circle cx="44" cy="44" r={RADIUS} />
-          <circle
-            className="goal-ring-done"
-            cx="44"
-            cy="44"
-            r={RADIUS}
-            strokeDasharray={LENGTH}
-            strokeDashoffset={LENGTH * (1 - Math.min(1, today / goal))}
-          />
-        </svg>
-        {met ? <CheckIcon size={32} weight="bold" /> : <strong>{today}</strong>}
+    <Link className="card card-link stat-tile" to="/meta" aria-label="Meta do dia: mudar">
+      <span className="label">{today >= goal ? "Meta cumprida!" : "Meta do dia"}</span>
+      <span className="stat">
+        <strong>{today}</strong> de {goal} XP
       </span>
-      <span className="grow">
-        <strong>{met ? "Meta cumprida!" : "Meta do dia"}</strong>
-        <span className="small muted">
-          {today} de {goal} XP
-        </span>
-        <ol className="week">
-          {week.map((day, i) => (
-            <WeekDay key={day.date} {...day} today={i === week.length - 1} />
-          ))}
-        </ol>
-      </span>
+      <ol className="week">
+        {week.map((day, i) => (
+          <WeekDay key={day.date} {...day} today={i === week.length - 1} />
+        ))}
+      </ol>
     </Link>
   );
 }

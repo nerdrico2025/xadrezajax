@@ -26,7 +26,7 @@ export function Arenas() {
             className={`card row card-link${live ? " card--highlight" : ""}`}
             to={arenaPath(arena.id)}
           >
-            <span className="icon-box icon-box--accent">
+            <span className="icon-box">
               {arena.format === "swiss" ? (
                 <RankingIcon size={28} weight="duotone" />
               ) : (

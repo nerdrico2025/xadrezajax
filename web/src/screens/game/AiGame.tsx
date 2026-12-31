@@ -5,6 +5,7 @@ import {
   HandshakeIcon,
   LightbulbIcon,
   WarningIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
@@ -20,7 +21,7 @@ import type { PlayerColor } from "@/lib/aiLevels";
 import { reachedDailyLimit } from "@/lib/dailyLimit";
 import { legendById } from "@/lib/legends";
 import { levelImage } from "@/lib/pieces";
-import { loadGame } from "@/lib/savedGame";
+import { clearGame, loadGame } from "@/lib/savedGame";
 import type { SavedAiGame } from "@/lib/savedGame";
 import { getEngineMove } from "@/services/engine";
 import type { UciMove } from "@/services/engine";
@@ -73,6 +74,16 @@ function Match({ saved }: { saved: SavedAiGame }) {
       />
     );
   const canUseTools = playersTurn && !result;
+  // Antes do primeiro lance do jogador não há do que desistir: ele só sai.
+  const started = history
+    .slice(game.practice?.moves.length ?? 0)
+    .some((m) => m.color === game.playerColor);
+  const back = game.tournament ? "/clube/torneio" : (game.practice?.back ?? "/jogar");
+
+  const decline = () => {
+    clearGame();
+    navigate(back, { replace: true });
+  };
 
   const rematch = async () => {
     if (await reachedDailyLimit(game.timeControl)) {
@@ -141,7 +152,7 @@ function Match({ saved }: { saved: SavedAiGame }) {
   return (
     <main className="match">
       <header className="row match-head">
-        <Link className="icon-btn" to={game.tournament ? "/clube/torneio" : "/jogar"} aria-label="Sair da partida">
+        <Link className="icon-btn" to={back} aria-label="Sair da partida">
           <ArrowLeftIcon size={22} />
         </Link>
         <span className="match-kind">
@@ -150,28 +161,33 @@ function Match({ saved }: { saved: SavedAiGame }) {
             : game.practice
               ? "Treino · sem registro"
               : legend || !game.assisted
-                ? "Treino · sem rating"
+                ? "Contra a IA · sem rating"
                 : "Treino com ajuda · sem Campanha"}
         </span>
         {/* A IA aceita qualquer empate: num torneio, seria meio ponto de graça. */}
-        {!game.tournament && (
+        {!game.tournament && started && (
           <button
             type="button"
             className="match-action"
-            disabled={game.moves.length === 0}
             onClick={() => setDialog("draw")}
           >
             <HandshakeIcon size={16} weight="duotone" /> Empate
           </button>
         )}
-        <button
-          type="button"
-          className="match-action"
-          disabled={game.moves.length === 0}
-          onClick={() => setDialog("resign")}
-        >
-          <FlagIcon size={16} weight="duotone" /> Desistir
-        </button>
+        {started || game.tournament ? (
+          <button
+            type="button"
+            className="match-action"
+            disabled={!started}
+            onClick={() => setDialog("resign")}
+          >
+            <FlagIcon size={16} weight="duotone" /> Desistir
+          </button>
+        ) : (
+          <button type="button" className="match-action" onClick={decline}>
+            <XIcon size={16} weight="bold" /> Não quero jogar
+          </button>
+        )}
       </header>
 
       <PlayerRow

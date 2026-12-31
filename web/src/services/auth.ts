@@ -1,4 +1,5 @@
-import type { OnboardingExperience, OnboardingFrequency, OnboardingLevel } from "@/lib/onboarding";
+import { STARTING_LEVEL } from "@/lib/onboarding";
+import type { OnboardingExperience } from "@/lib/onboarding";
 import { postPublic } from "./api";
 import { authPost } from "./session";
 
@@ -39,18 +40,12 @@ export const confirmPasswordReset = (email: string, code: string, password: stri
 
 export interface OnboardingResult {
   already_completed: boolean;
-  /** null quando a conta já tinha passado pelo onboarding. */
-  level: OnboardingLevel | null;
   rating: number;
 }
 
-export const submitOnboarding = (
-  experience: OnboardingExperience,
-  foundMate: boolean,
-  frequency: OnboardingFrequency
-) =>
+export const submitOnboarding = (experience: OnboardingExperience) =>
   authPost<OnboardingResult>(
     "/api/v1/auth/onboarding/",
-    { experience, found_mate: foundMate, frequency },
+    STARTING_LEVEL[experience],
     "Falha ao salvar suas respostas"
   );

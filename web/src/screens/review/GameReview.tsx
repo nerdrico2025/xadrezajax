@@ -57,7 +57,7 @@ function Locked() {
   return (
     <section className="card card--highlight stack">
       <div className="row">
-        <span className="icon-box icon-box--accent">
+        <span className="icon-box">
           <CrownSimpleIcon size={28} weight="duotone" />
         </span>
         <div className="grow">

@@ -26,5 +26,6 @@ npm run dev                  # http://localhost:5173
 ## Onde mexer
 
 - Cores: `src/styles/tokens.css`.
+- Logo dentro das telas: `src/assets/brand/`. Para trocar, substitua os dois arquivos com o mesmo nome (versões para fundo escuro).
 - Peças: `src/assets/pieces/` (`wk.webp` = rei branco).
 - Regras da partida contra a IA: `src/lib/aiGame.ts`.

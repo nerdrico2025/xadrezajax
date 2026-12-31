@@ -1,0 +1,48 @@
+.piece-box {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--cream);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mode-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 10px 14px;
+}
+
+.mode-tile strong {
+  font: 700 15px/1.3 var(--font-head);
+  letter-spacing: -0.01em;
+}
+
+.mode-tile > :not(.mode-board) {
+  padding: 0 2px;
+}
+
+.mode-board {
+  height: 84px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: conic-gradient(
+      var(--board-dark) 25%,
+      var(--board-light) 0 50%,
+      var(--board-dark) 0 75%,
+      var(--board-light) 0
+    )
+    50% 50% / 56px 56px;
+}

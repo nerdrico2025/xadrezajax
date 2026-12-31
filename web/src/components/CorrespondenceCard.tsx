@@ -1,5 +1,5 @@
-import { EnvelopeSimpleIcon } from "@phosphor-icons/react";
 import { Link } from "react-router";
+import { PieceBox } from "@/components/PieceArt";
 import { useRemote } from "@/hooks/useRemote";
 import { isChallengeToMe, isMyMove } from "@/lib/correspondence";
 import { listCorrespondence } from "@/services/correspondence";
@@ -17,9 +17,7 @@ export function CorrespondenceCard() {
   ].filter(Boolean);
   return (
     <Link className="card row card-link" to="/jogar/correspondencia">
-      <span className="icon-box icon-box--accent">
-        <EnvelopeSimpleIcon size={28} weight="duotone" />
-      </span>
+      <PieceBox piece="n" color="b" />
       <span className="grow">
         <strong>Correspondência</strong>
         <span className="small muted">{parts.join(" · ")}</span>

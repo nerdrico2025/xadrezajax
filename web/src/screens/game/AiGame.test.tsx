@@ -90,6 +90,16 @@ describe("AiGame", () => {
     expect(loadGame()).toBeNull();
   });
 
+  it("deixa sair antes do primeiro lance, sem registrar derrota", async () => {
+    const reports = stubBackend([]);
+    saveGame(createGame("beginner", "w", null));
+    renderGame();
+    expect(screen.queryByRole("button", { name: /Desistir/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Não quero jogar/ }));
+    expect(loadGame()).toBeNull();
+    expect(reports).toHaveLength(0);
+  });
+
   it("recebe a resposta da IA e guarda a partida a cada lance", async () => {
     stubBackend(["e7e5", "e7e5"]);
     saveGame(createGame("beginner", "w", null));
