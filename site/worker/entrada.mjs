@@ -176,8 +176,10 @@ async function receberPost(req, cfg, gh, ctx) {
   const html = limparHtml(conteudo);
   const hash = hex(await sha256(`${titulo}\n${html}`)).slice(0, 10);
   const descricao = cortar(textoPuro(campo(corpo.excerpt)) || textoPuro(conteudo), cfg.maxDescricao);
-  const responder = async (slug, codigo) => json({
-    id: idDe(await sha256(slug)), slug, type: 'post', status: rascunho ? 'draft' : 'publish', link: cfg.link(slug),
+  // Como no WordPress, artigo com dia futuro responde "future" e a data: o link só abre a partir dela.
+  const responder = async (slug, dia, codigo) => json({
+    id: idDe(await sha256(slug)), slug, type: 'post', status: rascunho ? 'draft' : dia > hojeBR() ? 'future' : 'publish',
+    date: `${dia}T06:00:00`, link: cfg.link(slug),
   }, codigo);
   let midia;
 
@@ -196,7 +198,7 @@ async function receberPost(req, cfg, gh, ctx) {
 
     // O Wordbee reenvia o mesmo artigo quando não recebe a resposta: devolve o que já existe.
     const igual = existentes.find((e) => e.h === hash);
-    if (igual) return responder(igual.slug, 200);
+    if (igual) return responder(igual.slug, igual.dia, 200);
 
     const usados = new Set([...existentes.map((e) => e.slug), ...manuais.map(semExt)]);
     let slug = base;
@@ -231,7 +233,7 @@ async function receberPost(req, cfg, gh, ctx) {
       continue;
     }
     if (midia) ctx.waitUntil(gh('DELETE', `/git/refs/tags/${TAG_MIDIA}${Number(corpo.featured_media)}`, null, [404, 422]).catch(() => {}));
-    return responder(slug, 201);
+    return responder(slug, dia, 201);
   }
   throw new ErroWP(503, 'rest_conflict', 'O repositório mudou durante a gravação. Tente de novo.');
 }

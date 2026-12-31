@@ -94,6 +94,7 @@ test('direto na main: capa e texto no mesmo commit, 1 artigo por dia', async () 
   const r = await publicar({featured_media: midia.id}, {w: direto});
   assert.equal(r.status, 201);
   assert.equal(r.dados.link, cfg.link('titulo-do-artigo'));
+  assert.deepEqual([r.dados.status, r.dados.date], ['future', '2099-01-10T06:00:00'], 'dia futuro responde como agendado');
   assert.match(posts()[0], /\/2099-01-10--titulo-do-artigo--[0-9a-f]{10}\.md$/);
   assert.ok(gh.main()[`${cfg.pastaCapas}/${midia.id}.jpg`]);
   assert.equal(midia.source_url, `${cfg.site}${cfg.urlCapas}/${midia.id}.jpg`);
@@ -108,10 +109,16 @@ test('reenvio do mesmo artigo não duplica; mesmo slug com outro texto vira -2',
     gh = novoGitHub();
     const a = await publicar({}, {w});
     const b = await publicar({}, {w});
-    assert.deepEqual([a.status, b.status, a.dados.id], [201, 200, b.dados.id]);
+    assert.deepEqual([a.status, b.status, a.dados], [201, 200, b.dados]);
     const c = await publicar({content: '<p>Outro texto</p>'}, {w});
     assert.equal(c.dados.slug, 'titulo-do-artigo-2');
   }
+});
+
+test('artigo que sai hoje responde publish', async () => {
+  const hoje = criarEntrada({...cfg, sempreRascunho: false, inicio: undefined});
+  const {dados} = await publicar({}, {w: hoje});
+  assert.deepEqual([dados.status, dados.date], ['publish', `${hojeBR()}T06:00:00`]);
 });
 
 test('se a main andar, tenta de novo; se não parar, avisa', async () => {

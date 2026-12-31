@@ -35,7 +35,7 @@ As cores e as peças do tabuleiro vêm do app (`web/src/styles/tokens.css` e `we
 
 O Wordbee publica aqui como se o site fosse um WordPress. O código fica em `worker/`: `entrada.mjs` é igual nos sites do AJAX e do Dieta 300 (mude nos 2), e `index.mjs` tem o que é próprio deste site. As páginas continuam estáticas; só `/wp-json/*` passa pelo Worker.
 
-Cada artigo vira 1 commit na `main`, com data no próximo dia livre a partir de `inicio` (em `worker/index.mjs`), então sai no máximo 1 por dia. Ao agendar mais posts à mão, mude `inicio` para depois do último. O endereço que o Wordbee mostra só abre no dia do post. Um artigo enviado como rascunho vira PR. Os artigos saem só em português.
+Cada artigo vira 1 commit na `main`, com data no próximo dia livre a partir de `inicio` (em `worker/index.mjs`), então sai no máximo 1 por dia. Ao agendar mais posts à mão, mude `inicio` para depois do último. O endereço que o Wordbee mostra só abre no dia do post; por isso a resposta diz `status: future` e a `date`, como no WordPress. Um artigo enviado como rascunho vira PR. Os artigos saem só em português.
 
 Para ligar:
 
