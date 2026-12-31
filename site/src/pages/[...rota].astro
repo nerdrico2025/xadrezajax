@@ -4,7 +4,7 @@ import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Landing from '../components/Landing.astro';
 import PostCard from '../components/PostCard.astro';
-import { T, PAGES, LANGS, CATEGORIES, categoryPath, formatDate, SITE_URL, APP_URL, type Lang, type CategoryKey } from '../lib/i18n';
+import { T, PAGES, LANGS, CATEGORIES, categoriesOf, categoryPath, formatDate, SITE_URL, APP_URL, type Lang, type CategoryKey } from '../lib/i18n';
 import { getPosts, postPath, coverPath, readingMinutes, translations, type Post } from '../lib/posts';
 
 export async function getStaticPaths() {
@@ -15,7 +15,7 @@ export async function getStaticPaths() {
     const posts = await getPosts(lang);
     routes.push({ params: { rota: strip(PAGES.home[lang]) }, props: { kind: 'home', lang } });
     routes.push({ params: { rota: strip(PAGES.blog[lang]) }, props: { kind: 'blog', lang } });
-    for (const cat of Object.keys(CATEGORIES) as CategoryKey[]) {
+    for (const cat of categoriesOf(lang)) {
       routes.push({ params: { rota: strip(categoryPath(cat, lang)) }, props: { kind: 'category', lang, cat } });
     }
     for (const post of posts) routes.push({ params: { rota: strip(postPath(post)) }, props: { kind: 'post', lang, post } });
@@ -43,7 +43,7 @@ if (kind === 'home') {
   title = t.blog.title; description = t.blog.desc; path = PAGES.blog[lang]; alternates = allAlt('blog');
 } else if (kind === 'category' && cat) {
   title = CATEGORIES[cat].name[lang]; description = CATEGORIES[cat].desc[lang]; path = categoryPath(cat, lang);
-  alternates = Object.fromEntries(LANGS.map((l) => [l, categoryPath(cat, l)]));
+  alternates = Object.fromEntries(LANGS.filter((l) => categoriesOf(l).includes(cat)).map((l) => [l, categoryPath(cat, l)]));
 } else if (kind === 'post' && post) {
   const d = post.data;
   title = d.title; description = d.description; path = postPath(post); image = coverPath(post);
@@ -65,9 +65,12 @@ if (kind === 'home') {
   if (page.data.key === 'author') jsonLd = [{ '@context': 'https://schema.org', '@type': 'Person', name: 'Rafael Cruz', image: `${SITE_URL}/img/rafael-cruz.webp`, jobTitle: { pt: 'Fundador do Clube de Xadrez AJAX', en: 'Founder of Clube de Xadrez AJAX', es: 'Fundador del Clube de Xadrez AJAX' }[lang], worksFor: { '@id': `${SITE_URL}/#org` }, url: SITE_URL + path }];
 }
 
-const listed = kind === 'category' && cat ? posts.filter((p) => p.data.category === cat) : posts;
+// No blog aparece só o desafio mais novo, no topo; os outros ficam na categoria deles.
+const semDesafios = posts.filter((p) => p.data.category !== 'desafios');
+const listed = kind === 'category' && cat ? posts.filter((p) => p.data.category === cat)
+  : [...posts.filter((p) => p.data.category === 'desafios').slice(0, 1), ...semDesafios];
 const related = post ? posts.filter((p) => p.data.key !== post.data.key && p.data.category === post.data.category).slice(0, 3) : [];
-const featured = [...posts.filter((p) => p.data.pillar), ...posts.filter((p) => !p.data.pillar)].slice(0, 3);
+const featured = [...semDesafios.filter((p) => p.data.pillar), ...semDesafios.filter((p) => !p.data.pillar)].slice(0, 3);
 ---
 <Base lang={lang} title={title} description={description} path={path} alternates={alternates} image={image} type={kind === 'post' ? 'article' : 'website'} jsonLd={jsonLd}>
   {kind === 'home' && <Landing lang={lang} featured={featured} />}
@@ -79,7 +82,7 @@ const featured = [...posts.filter((p) => p.data.pillar), ...posts.filter((p) => 
       <p style="color:var(--muted);font-size:1.1rem;max-width:60ch">{description}</p>
       <ul class="chips">
         <li><a href={PAGES.blog[lang]} aria-current={kind === 'blog' ? 'page' : undefined}>{t.blog.allPosts}</a></li>
-        {(Object.keys(CATEGORIES) as CategoryKey[]).map((k) => <li><a href={categoryPath(k, lang)} aria-current={k === cat ? 'page' : undefined}>{CATEGORIES[k].name[lang]}</a></li>)}
+        {categoriesOf(lang).map((k) => <li><a href={categoryPath(k, lang)} aria-current={k === cat ? 'page' : undefined}>{CATEGORIES[k].name[lang]}</a></li>)}
       </ul>
       <div class="posts">{listed.map((p) => <PostCard post={p} lang={lang} />)}</div>
     </div>

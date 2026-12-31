@@ -31,11 +31,22 @@ Vídeo do canal (carrega só no clique):
 
 As cores e as peças do tabuleiro vêm do app (`web/src/styles/tokens.css` e `web/src/assets/pieces`).
 
+## Calendário do blog
+
+| Dia | Além do desafio do dia | Quem escreve |
+|---|---|---|
+| Seg, qua, sex | Abertura | aqui, com diagramas |
+| Ter | Grande partida | aqui, com diagramas |
+| Qui | Jogadores, curiosidades, notícias | Wordbee, só texto |
+| Sáb, dom | Só o desafio (ou outro guia já pronto) | |
+
+O desafio do dia sai sozinho às 6h, pelo workflow `site-publicacao.yml`: `node scripts/desafio.mjs` pega o puzzle do dia do Lichess (o mesmo que o canais-dark usa nos vídeos), confere a solução e grava `src/content/blog/pt/desafios/<dia>.md`; `scripts/capas.py <arquivo>` faz a capa. Puzzle repetido ou com mate mais rápido que a solução é trocado por outro. Se falhar, o GitHub manda e-mail: rode o workflow de novo. O desafio não entra no `feed.xml`, porque o vídeo dele já sai nas redes. No blog, só o mais novo aparece na lista; os outros ficam em `/blog/categoria/desafios`.
+
 ## Entrada do Wordbee
 
 O Wordbee publica aqui como se o site fosse um WordPress. O código fica em `worker/`: `entrada.mjs` é igual nos sites do AJAX e do Dieta 300 (mude nos 2), e `index.mjs` tem o que é próprio deste site. As páginas continuam estáticas; só `/wp-json/*` passa pelo Worker.
 
-Cada artigo vira 1 commit na `main`, com data no próximo dia livre a partir de `inicio` (em `worker/index.mjs`), então sai no máximo 1 por dia. Ao agendar mais posts à mão, mude `inicio` para depois do último. O endereço que o Wordbee mostra só abre no dia do post. Um artigo enviado como rascunho vira PR. Os artigos saem só em português.
+Cada artigo vira 1 commit na `main`, com data no próximo dia livre a partir de `inicio`, entre os dias da semana da categoria (`semana`, em `worker/index.mjs`): "Partidas e história" sai às quintas, e as outras no fim de semana. Sai no máximo 1 por dia, e o desafio do dia não ocupa a vaga. Ao agendar mais posts à mão, mude `inicio` para depois do último. O endereço que o Wordbee mostra só abre no dia do post; por isso a resposta diz `status: future` e a `date`, como no WordPress. Um artigo enviado como rascunho vira PR. Os artigos saem só em português.
 
 Para ligar:
 

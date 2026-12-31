@@ -62,7 +62,7 @@ const publicar = (extra, opcoes) => pedir('/wp-json/wp/v2/posts', {metodo: 'POST
 const foto = () => pedir('/wp-json/wp/v2/media', {metodo: 'POST', corpo: new Uint8Array([1, 2, 3]), tipo: 'image/png'});
 const posts = (arvore = gh.main()) => Object.keys(arvore).filter((p) => p.endsWith('.md'));
 /** O mesmo site publicando direto na main, para testar os 2 modos nos 2 sites. */
-const direto = criarEntrada({...cfg, sempreRascunho: false, umPorDia: true, inicio: '2099-01-10'});
+const direto = criarEntrada({...cfg, categorias: cfg.categorias.map((c) => ({...c, semana: undefined})), sempreRascunho: false, umPorDia: true, inicio: '2099-01-10'});
 
 test('senha: errada dá 401, sem segredo ou curta dá 503, espaços não contam', async () => {
   const url = '/wp-json/wp/v2/users/me?context=edit';
@@ -94,6 +94,7 @@ test('direto na main: capa e texto no mesmo commit, 1 artigo por dia', async () 
   const r = await publicar({featured_media: midia.id}, {w: direto});
   assert.equal(r.status, 201);
   assert.equal(r.dados.link, cfg.link('titulo-do-artigo'));
+  assert.deepEqual([r.dados.status, r.dados.date], ['future', '2099-01-10T06:00:00'], 'dia futuro responde como agendado');
   assert.match(posts()[0], /\/2099-01-10--titulo-do-artigo--[0-9a-f]{10}\.md$/);
   assert.ok(gh.main()[`${cfg.pastaCapas}/${midia.id}.jpg`]);
   assert.equal(midia.source_url, `${cfg.site}${cfg.urlCapas}/${midia.id}.jpg`);
@@ -108,10 +109,24 @@ test('reenvio do mesmo artigo não duplica; mesmo slug com outro texto vira -2',
     gh = novoGitHub();
     const a = await publicar({}, {w});
     const b = await publicar({}, {w});
-    assert.deepEqual([a.status, b.status, a.dados.id], [201, 200, b.dados.id]);
+    assert.deepEqual([a.status, b.status, a.dados], [201, 200, b.dados]);
     const c = await publicar({content: '<p>Outro texto</p>'}, {w});
     assert.equal(c.dados.slug, 'titulo-do-artigo-2');
   }
+});
+
+test('artigo que sai hoje responde publish', async () => {
+  const hoje = criarEntrada({...cfg, sempreRascunho: false, inicio: undefined, categorias: cfg.categorias.map((c) => ({...c, semana: undefined}))});
+  const {dados} = await publicar({}, {w: hoje});
+  assert.deepEqual([dados.status, dados.date], ['publish', `${hojeBR()}T06:00:00`]);
+});
+
+test('cada categoria só ocupa os seus dias da semana', async () => {
+  const w = criarEntrada({...cfg, sempreRascunho: false, umPorDia: true, inicio: '2099-01-10',
+    categorias: [{...cfg.categorias[0], semana: [4]}]});
+  await publicar({}, {w});
+  await publicar({title: 'Outro'}, {w});
+  assert.deepEqual(posts().map((p) => new Date(`${p.match(/\/(\d{4}-\d{2}-\d{2})--/)[1]}T12:00:00Z`).getUTCDay()), [4, 4]);
 });
 
 test('se a main andar, tenta de novo; se não parar, avisa', async () => {
@@ -164,6 +179,9 @@ test('sem conversão de imagem, guarda a original', async () => {
 test('HTML: só tags permitidas, sem atributos nem linha em branco', () => {
   const h = limparHtml('<h1 onclick="x()">A</h1>\n\n<p>1 < 2 &amp; <a href="javascript:x">link</a><script>ruim()</script><img src=x onerror=y></p>\n\n<ul>\n<li><b>*b*</b></li></ul><!-- c -->');
   assert.equal(h, '<h2>A</h2>\n<p>1 &lt; 2 &amp; link</p>\n<ul><li><strong>*b*</strong></li></ul>');
+  assert.equal(limparHtml('<ul><li><a class=x href="https://a.com/n?a=1&b=2" onclick="y()">Jornal: título</a></li></ul>'),
+    '<ul><li><a href="https://a.com/n?a=1&amp;b=2" rel="nofollow noopener">Jornal: título</a></li></ul>');
+  assert.equal(limparHtml('<p><a href="http://a.com">um</a> <a href="https://a.com">dois</p>'), '<p>um <a href="https://a.com/" rel="nofollow noopener">dois</a></p>');
   assert.equal(limparHtml('solto'), '<p>solto');
   assert.ok(!/<script/i.test(limparHtml('<scr<script>x</script>ipt>alert(1)</script>')));
 });
@@ -173,5 +191,7 @@ test('slug, texto, corte e dia', () => {
   assert.equal(textoPuro('<p>A &amp; B&nbsp;&#8217;</p>'), 'A & B ’');
   assert.ok(cortar('palavra '.repeat(50), 155).length <= 155);
   assert.equal(proximoDia('2026-12-31', new Set(['2026-12-31', '2027-01-01'])), '2027-01-02');
+  assert.equal(proximoDia('2027-01-13', new Set(['2027-01-13']), [1, 3, 5]), '2027-01-15');
+  assert.equal(proximoDia('2027-01-13', new Set(), [2, 4]), '2027-01-14');
   assert.match(hojeBR(), /^\d{4}-\d{2}-\d{2}$/);
 });

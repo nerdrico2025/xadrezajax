@@ -5,7 +5,7 @@ lang: en
 key: siciliana
 slug: sicilian-defense
 category: aberturas
-date: 2027-01-03
+date: 2027-01-04
 pillar: false
 fromClub: false
 coverFen: "rnbqkbnr/pp2pppp/3p4/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4"

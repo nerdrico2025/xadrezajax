@@ -5,7 +5,7 @@ lang: es
 key: mequinho
 slug: mecking-ajedrez-en-brasil
 category: partidas-e-historia
-date: 2027-01-11
+date: 2027-01-12
 pillar: false
 fromClub: false
 coverFen: "r1bqrbk1/p2p1ppp/2p2n2/1p6/N1Q4N/6P1/PP2PPBP/R1B2RK1 w - - 0 15"

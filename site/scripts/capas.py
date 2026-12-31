@@ -1,6 +1,6 @@
 """Gera as capas dos posts (1200x630) no modelo único do site AJAX.
 
-Uso: python3 -I scripts/capas.py   (dentro da pasta site/)
+Uso: python3 -I scripts/capas.py [arquivo.md]   (dentro da pasta site/; com arquivo, só a capa dele)
 
 Lê o título, a categoria e a posição (coverFen) de cada post em
 src/content/blog/<idioma>/*.md e grava public/capas/<key>-<idioma>.png.
@@ -32,6 +32,7 @@ CATS = {
     'aberturas': {'pt': 'Aberturas', 'en': 'Openings', 'es': 'Aperturas'},
     'taticas-e-treino': {'pt': 'Táticas e treino', 'en': 'Tactics and training', 'es': 'Táctica y entrenamiento'},
     'partidas-e-historia': {'pt': 'Partidas e história', 'en': 'Games and history', 'es': 'Partidas e historia'},
+    'desafios': {'pt': 'Desafio do dia', 'en': 'Daily challenge', 'es': 'Desafío del día'},
     'escola-e-familia': {'pt': 'Xadrez na escola e em família', 'en': 'Chess at school and at home', 'es': 'Ajedrez en la escuela y en familia'},
 }
 PILLAR = {'pt': 'Guia completo', 'en': 'Complete guide', 'es': 'Guía completa'}
@@ -75,7 +76,7 @@ def wrap(draw, text, fnt, width):
     return lines
 
 
-def board(fen, squares, size):
+def board(fen, squares, size, flip=False):
     sq = size // 8
     img = Image.new('RGB', (sq * 8, sq * 8))
     d = ImageDraw.Draw(img)
@@ -83,10 +84,12 @@ def board(fen, squares, size):
     for r in range(8):
         for f in range(8):
             light = (f + (7 - r)) % 2 == 1
-            name = 'abcdefgh'[f] + str(8 - r)
+            name = 'abcdefgh'[7 - f] + str(r + 1) if flip else 'abcdefgh'[f] + str(8 - r)
             col = (MARK_L if light else MARK_D) if name in marks else (LIGHT if light else DARK)
             d.rectangle([f * sq, r * sq, f * sq + sq, r * sq + sq], fill=col)
     rows = fen.split()[0].split('/')
+    if flip:
+        rows = [row[::-1] for row in reversed(rows)]
     for r, row in enumerate(rows):
         f = 0
         for ch in row:
@@ -100,13 +103,13 @@ def board(fen, squares, size):
     return img
 
 
-def cover(title, label, fen, squares, out):
+def cover(title, label, fen, squares, out, flip=False, leve=False):
     W, H = 1200, 630
     img = Image.new('RGB', (W, H), PAPER)
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, 640, H], fill=PAPER)
     d.rectangle([640, 0, W, H], fill=SOFT)
-    b = board(fen, squares, 480)
+    b = board(fen, squares, 480, flip)
     shadow = Image.new('RGB', (b.width + 16, b.height + 16), (222, 222, 218))
     img.paste(shadow, (680 + 8, 75 + 12))
     img.paste(b, (680, 75))
@@ -128,11 +131,22 @@ def cover(title, label, fen, squares, out):
     img.paste(logo, (64, H - 64 - logo.height), logo)
     d.text((64 + logo.width + 16, H - 64 - logo.height + 6), 'CLUBE DE XADREZ', font=font(700, 16), fill=ORANGE_TEXT)
     d.text((64 + logo.width + 16, H - 64 - logo.height + 26), 'AJAX', font=font(800, 34), fill=INK)
+    if leve:  # 1 capa por dia: 64 cores bastam e o repositório cresce menos
+        img = img.quantize(64, dither=Image.Dither.NONE)
     img.save(out, optimize=True)
+
+
+def uma(path):
+    fm = frontmatter(path)
+    out = os.path.join(OUT, f"{fm['key']}-{fm['lang']}.png")
+    cover(fm['title'], CATS[fm['category']][fm['lang']], fm['coverFen'], fm['squares'], out, fm.get('coverFlip') == 'true', True)
+    print(out)
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    if len(sys.argv) > 1:
+        return uma(sys.argv[1])
     base = os.path.join(ROOT, 'src/content/blog')
     n = 0
     for lang in ('pt', 'en', 'es'):

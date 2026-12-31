@@ -60,8 +60,20 @@ export const CATEGORIES = {
       es: 'Las partidas y los jugadores que cambiaron el ajedrez, explicados con palabras simples.',
     },
   },
+  desafios: {
+    slug: { pt: 'desafios', en: 'challenges', es: 'desafios' },
+    name: { pt: 'Desafio do dia', en: 'Daily challenge', es: 'Desafío del día' },
+    desc: {
+      pt: 'Um desafio de xadrez por dia, com dica e solução comentada.',
+      en: 'One chess challenge a day, with a hint and the explained solution.',
+      es: 'Un desafío de ajedrez al día, con pista y solución comentada.',
+    },
+  },
 } as const;
 export type CategoryKey = keyof typeof CATEGORIES;
+/** Categorias com página no idioma: o desafio do dia só sai em português. */
+export const categoriesOf = (lang: Lang) =>
+  (Object.keys(CATEGORIES) as CategoryKey[]).filter((k) => k !== 'desafios' || lang === 'pt');
 
 export const categoryPath = (cat: CategoryKey, lang: Lang) =>
   `${prefix(lang)}/blog/${lang === 'en' ? 'category' : 'categoria'}/${CATEGORIES[cat].slug[lang]}`;

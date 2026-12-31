@@ -114,6 +114,9 @@ p { margin: 0 0 1em; }
 .history .num { font: 800 clamp(3.5rem, 9vw, 6rem)/1 var(--font-head); color: var(--accent); }
 .history p { color: #c8ced6; }
 @media (max-width: 860px) { .history .wrap { grid-template-columns: 1fr; } }
+.prose details.abre { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; margin: 0 0 16px; }
+.prose details.abre summary { cursor: pointer; font: 700 17px/1.4 var(--font-head); }
+.prose details.abre[open] summary { margin-bottom: 14px; }
 .faq details { border-bottom: 1px solid var(--line); padding: 16px 0; }
 .faq summary { cursor: pointer; font: 700 17px/1.4 var(--font-head); list-style: none; }
 .faq summary::after { content: '+'; float: right; color: var(--strong); }
