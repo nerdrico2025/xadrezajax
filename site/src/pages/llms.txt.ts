@@ -3,7 +3,7 @@ import { SITE_URL } from '../lib/i18n';
 
 // Resumo do site para as buscas com IA (formato llms.txt).
 export async function GET() {
-  const posts = await getPosts('pt');
+  const posts = (await getPosts('pt')).filter((p) => p.data.category !== 'desafios');
   const lines = [
     '# Clube de Xadrez AJAX',
     '',
@@ -12,6 +12,7 @@ export async function GET() {
     '## Páginas principais',
     `- [O app AJAX](${SITE_URL}/): partidas, treino e competições do clube`,
     `- [Blog](${SITE_URL}/blog): guias de xadrez para todos os níveis`,
+    `- [Desafio do dia](${SITE_URL}/blog/categoria/desafios): um problema de xadrez por dia, com solução comentada`,
     `- [Sobre o clube](${SITE_URL}/sobre)`,
     `- [Autor: Rafael Cruz](${SITE_URL}/autor/rafael-cruz)`,
     '',

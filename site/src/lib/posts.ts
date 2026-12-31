@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { prefix, type Lang } from './i18n';
+import { categoriesOf, prefix, type Lang } from './i18n';
 
 export type Post = CollectionEntry<'blog'>;
 
@@ -18,8 +18,19 @@ export async function getPosts(lang?: Lang): Promise<Post[]> {
   return all.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 }
 
+/** Categorias do idioma que já têm post no ar. */
+export async function liveCategories(lang: Lang) {
+  const comPost = new Set((await getPosts(lang)).map((p) => p.data.category));
+  return categoriesOf(lang).filter((c) => comPost.has(c));
+}
+
 export const postPath = (p: Post) => `${prefix(p.data.lang)}/blog/${p.data.slug}`;
-export const coverPath = (p: Post) => `/capas/${p.data.key}-${p.data.lang}.png`;
+export const coverPath = (p: Post) => {
+  if (p.data.cover) return `/capas/wordbee/${p.data.cover}`;
+  // Artigo do Wordbee que chegou sem imagem
+  if (!p.data.coverFen) return '/img/og-padrao.png';
+  return `/capas/${p.data.key}-${p.data.lang}.png`;
+};
 
 export function readingMinutes(body: string | undefined) {
   const words = (body ?? '').replace(/```[\s\S]*?```/g, ' ').split(/\s+/).filter(Boolean).length;

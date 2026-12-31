@@ -5,7 +5,7 @@ lang: en
 key: gambito
 slug: queens-gambit
 category: aberturas
-date: 2027-01-09
+date: 2027-01-06
 pillar: false
 fromClub: false
 coverFen: "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2"

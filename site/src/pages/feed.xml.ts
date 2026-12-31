@@ -8,7 +8,8 @@ const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export async function GET() {
-  const posts = (await getPosts('pt')).slice(0, 50);
+  // Sem os desafios: o vídeo e o post do mesmo desafio já saem nas redes pelo canais-dark.
+  const posts = (await getPosts('pt')).filter((p) => p.data.category !== 'desafios').slice(0, 50);
   const itens = posts.map((p) => {
     const url = `${SITE_URL}${postPath(p)}`;
     return [
@@ -18,7 +19,7 @@ export async function GET() {
       `      <guid isPermaLink="true">${url}</guid>`,
       `      <pubDate>${new Date(`${p.data.date.toISOString().slice(0, 10)}T09:00:00Z`).toUTCString()}</pubDate>`,
       `      <description>${esc(p.data.description)}</description>`,
-      `      <enclosure url="${SITE_URL}${coverPath(p)}" type="image/png" length="0"/>`,
+      `      <enclosure url="${SITE_URL}${coverPath(p)}" type="${/\.jpe?g$/.test(coverPath(p)) ? 'image/jpeg' : 'image/png'}" length="0"/>`,
       '    </item>',
     ].join('\n');
   });

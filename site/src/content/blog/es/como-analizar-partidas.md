@@ -5,7 +5,7 @@ lang: es
 key: analisar
 slug: como-analizar-partidas
 category: taticas-e-treino
-date: 2027-01-06
+date: 2027-01-11
 pillar: false
 fromClub: true
 coverFen: "r2qk2r/ppp2ppp/2npbn2/3P4/2B1P3/5N2/PP1N1PPP/R2Q1RK1 b kq - 0 10"

@@ -5,7 +5,7 @@ lang: es
 key: caro-kann
 slug: defensa-caro-kann
 category: aberturas
-date: 2027-01-12
+date: 2027-01-08
 pillar: false
 fromClub: false
 coverFen: "rnbqkbnr/pp2pppp/2p5/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3"

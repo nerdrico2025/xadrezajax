@@ -5,7 +5,7 @@ lang: en
 key: notacao
 slug: chess-notation
 category: primeiros-passos
-date: 2027-01-08
+date: 2027-01-09
 pillar: false
 fromClub: false
 coverFen: "r1bqkb1r/pp3ppp/2n1pn2/2pp4/3P4/2PBPN2/PP3PPP/RNBQK2R w KQkq - 1 6"

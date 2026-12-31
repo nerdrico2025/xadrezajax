@@ -1,11 +1,9 @@
 // Publicação do site (landing page e blog) no Cloudflare: arquivos estáticos
-// do build (`dist`) e um código pequeno que leva o www para o endereço principal.
+// (o build gera `dist`), a entrada do Wordbee e o redirecionamento do www para
+// o endereço principal.
 {
   "name": "ajax-site",
   "compatibility_date": "2026-11-01",
-  // O código só redireciona www para o endereço principal; o resto são os
-  // arquivos estáticos do build.
-  "main": "./worker/index.js",
   // Endereços oficiais. No deploy, o Cloudflare cria o registro no DNS e o
   // certificado; se já existir um registro com esse nome, o deploy para.
   "routes": [
@@ -14,10 +12,18 @@
   ],
   // Necessário para o preview deploy das branches (`wrangler preview`).
   "previews": {},
+  // worker/principal.mjs leva o www para ajaxclube.com.br e passa o resto para a
+  // entrada do Wordbee (worker/index.mjs), que atende /wp-json e entrega as
+  // páginas estáticas.
+  "main": "worker/principal.mjs",
+  "compatibility_flags": ["nodejs_compat"],
+  "images": { "binding": "IMAGES" },
+  "observability": { "enabled": true },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // O código roda antes dos arquivos, para pegar os acessos por www.
+    // O código roda antes dos arquivos em todo endereço, para pegar os acessos
+    // por www (o host não entra no filtro de caminhos).
     "run_worker_first": true,
     "not_found_handling": "404-page"
   }
