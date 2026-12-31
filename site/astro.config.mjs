@@ -17,6 +17,8 @@ export default defineConfig({
   integrations: [
     linksAgendados(),
     sitemap({
+      // O mesmo que NOINDEX em src/lib/i18n.ts: os desafios ficam fora dos buscadores.
+      filter: (url) => !/\/blog\/(categoria\/desafios|desafio-de-xadrez-)/.test(url),
       i18n: {
         defaultLocale: 'pt',
         locales: { pt: 'pt-BR', en: 'en', es: 'es' },

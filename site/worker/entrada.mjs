@@ -97,6 +97,7 @@ export function limparHtml(html) {
  * Primeiro dia, a partir de `inicio`, que ainda não tem artigo do Wordbee.
  * `semana`: dias da semana permitidos (0 = domingo); sem ela, qualquer dia.
  * Categoria com `imediata` não passa por aqui: o artigo sai no dia em que chega.
+ * Categoria com `revisar` também não: o artigo vira PR e sai quando alguém faz o merge.
  */
 export function proximoDia(inicio, ocupados, semana) {
   const d = new Date(`${inicio}T12:00:00Z`);
@@ -197,7 +198,7 @@ async function receberPost(req, cfg, gh, ctx) {
   const base = slugDe(corpo.slug || titulo);
   if (!base) throw ruim('slug', 'título sem letras ou números.');
 
-  const rascunho = cfg.sempreRascunho || status === 'draft';
+  const rascunho = cfg.sempreRascunho || categoria.revisar || status === 'draft';
   const html = limparHtml(conteudo);
   const hash = hex(await sha256(`${titulo}\n${html}`)).slice(0, 10);
   const descricao = cortar(textoPuro(campo(corpo.excerpt)) || textoPuro(conteudo), cfg.maxDescricao);

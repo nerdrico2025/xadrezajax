@@ -1,6 +1,6 @@
 ---
 import { diagramaSVG } from '../lib/diagrama.mjs';
-import { T, APP_URL, YOUTUBE_URL, PAGES, CATEGORIES, categoryPath, type Lang } from '../lib/i18n';
+import { T, SIGNUP_URL, YOUTUBE_URL, PAGES, CATEGORIES, categoryPath, type Lang } from '../lib/i18n';
 import PostCard from './PostCard.astro';
 import { liveCategories } from '../lib/posts';
 
@@ -26,6 +26,12 @@ const C = {
       ['Liga, equipes e torneios', 'Dispute a liga do clube, entre numa equipe e jogue arenas e torneios com rating.'],
       ['Amigos e clube', 'Desafie amigos, acompanhe a sua evolução no gráfico de rating e ganhe conquistas.'],
     ],
+    screens: [
+      ['partida', 'Tela de uma partida contra a IA no app AJAX, com relógio e botões de dica, ameaças e voltar', 'Jogue contra a IA', 'Escolha o nível e peça uma dica quando travar.'],
+      ['analise', 'Tela de análise de uma partida no app AJAX, com o melhor lance marcado no tabuleiro', 'Veja onde errou', 'A análise mostra o seu erro e o lance que era melhor.'],
+      ['trilha', 'Tela da trilha guiada no app AJAX, com os temas mate em 1, garfo e cravada', 'Siga a trilha', 'Um tema de cada vez, do mate em 1 às combinações.'],
+    ],
+    screensNote: '',
     histEyebrow: 'Desde 2000',
     histTitle: 'Mais de 2 décadas ensinando xadrez',
     histText: 'O Clube de Xadrez AJAX foi fundado em 2000 por Rafael Cruz. Foram mais de 20 anos ensinando crianças, jovens e adultos e organizando competições. Hoje o clube é 100% online, e o app leva esse jeito de ensinar para qualquer pessoa, em qualquer lugar.',
@@ -62,6 +68,12 @@ const C = {
       ['League, teams and tournaments', 'Compete in the club league, join a team and play rated arenas and tournaments.'],
       ['Friends and club', 'Challenge friends, follow your progress on the rating chart and earn achievements.'],
     ],
+    screens: [
+      ['partida', 'A game against the AI in the AJAX app, with clocks and hint, threats and undo buttons', 'Play the AI', 'Pick a level and ask for a hint when you get stuck.'],
+      ['analise', 'A game review in the AJAX app, with the best move marked on the board', 'See where you went wrong', 'The review shows your mistake and the move that was better.'],
+      ['trilha', 'The guided path in the AJAX app, with mate in 1, forks and pins', 'Follow the path', 'One theme at a time, from mate in 1 to combinations.'],
+    ],
+    screensNote: 'The app is in Portuguese.',
     histEyebrow: 'Since 2000',
     histTitle: 'More than 2 decades teaching chess',
     histText: 'Clube de Xadrez AJAX was founded in 2000 by Rafael Cruz. That meant more than 20 years of teaching children, teenagers and adults and running competitions. Today the club is 100% online, and the app brings that way of teaching to anyone, anywhere.',
@@ -98,6 +110,12 @@ const C = {
       ['Liga, equipos y torneos', 'Compite en la liga del club, únete a un equipo y juega arenas y torneos con rating.'],
       ['Amigos y club', 'Desafía a tus amigos, sigue tu progreso en el gráfico de rating y gana logros.'],
     ],
+    screens: [
+      ['partida', 'Una partida contra la IA en la app AJAX, con reloj y botones de pista, amenazas y deshacer', 'Juega contra la IA', 'Elige el nivel y pide una pista cuando te atasques.'],
+      ['analise', 'El análisis de una partida en la app AJAX, con la mejor jugada marcada en el tablero', 'Mira dónde fallaste', 'El análisis muestra tu error y la jugada que era mejor.'],
+      ['trilha', 'El camino guiado en la app AJAX, con mate en 1, horquilla y clavada', 'Sigue el camino', 'Un tema a la vez, del mate en 1 a las combinaciones.'],
+    ],
+    screensNote: 'La app está en portugués.',
     histEyebrow: 'Desde el año 2000',
     histTitle: 'Más de 2 décadas enseñando ajedrez',
     histText: 'El Clube de Xadrez AJAX fue fundado en el año 2000 por Rafael Cruz. Fueron más de 20 años enseñando a niños, jóvenes y adultos y organizando competiciones. Hoy el club es 100% online, y la app lleva esa forma de enseñar a cualquier persona, en cualquier lugar.',
@@ -141,7 +159,7 @@ const faqLd = {
       <h1>{C.h1}</h1>
       <p class="lead">{C.lead}</p>
       <div class="ctas">
-        <a class="btn btn-accent" href={APP_URL}>{t.nav.play}</a>
+        <a class="btn btn-accent" href={SIGNUP_URL}>{t.blog.ctaButton}</a>
         <a class="btn btn-line" href={PAGES.blog[lang]}>{C.cta2}</a>
       </div>
     </div>
@@ -155,6 +173,15 @@ const faqLd = {
 <section class="section" id="app">
   <div class="wrap">
     <div class="intro"><h2>{C.appTitle}</h2><p>{C.appIntro}</p></div>
+    <div class="screens">
+      {C.screens.map(([img, alt, h, p]) => (
+        <figure>
+          <img src={`/img/app/${img}.webp`} alt={alt} width="780" height="1688" loading="lazy" />
+          <figcaption><strong>{h}</strong>{p}</figcaption>
+        </figure>
+      ))}
+    </div>
+    {C.screensNote && <p class="screens-note">{C.screensNote}</p>}
     <div class="grid g3">
       {C.features.map(([h, p], i) => (
         <div class="card">
@@ -213,7 +240,7 @@ const faqLd = {
   <div class="wrap">
     <div class="final-cta">
       <div><h2>{C.finalTitle}</h2><p>{C.finalText}</p></div>
-      <a class="btn btn-accent" href={APP_URL}>{t.nav.play}</a>
+      <a class="btn btn-accent" href={SIGNUP_URL}>{t.blog.ctaButton}</a>
     </div>
   </div>
 </section>

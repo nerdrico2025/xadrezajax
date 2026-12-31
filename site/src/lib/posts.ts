@@ -32,6 +32,13 @@ export const coverPath = (p: Post) => {
   return `/capas/${p.data.key}-${p.data.lang}.png`;
 };
 
+/**
+ * Post assinado pela equipe, e não pelo Rafael: o desafio montado por programa e os artigos do Wordbee
+ * (as notícias e os textos sobre jogadores).
+ */
+export const byTeam = (p: Post) =>
+  p.data.category === 'desafios' || p.data.category === 'noticias' || p.data.key.startsWith('wordbee-');
+
 export function readingMinutes(body: string | undefined) {
   const words = (body ?? '').replace(/```[\s\S]*?```/g, ' ').split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 220));

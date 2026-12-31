@@ -129,8 +129,8 @@ test('cada categoria só ocupa os seus dias da semana', async () => {
   assert.deepEqual(posts().map((p) => new Date(`${p.match(/\/(\d{4}-\d{2}-\d{2})--/)[1]}T12:00:00Z`).getUTCDay()), [4, 4]);
 });
 
-test('notícia sai no mesmo dia, mesmo com a fila começando depois', async () => {
-  const w = criarEntrada({...cfg, inicio: '2099-01-10'});
+test('notícia sem revisão sai no mesmo dia, mesmo com a fila começando depois', async () => {
+  const w = criarEntrada({...cfg, inicio: '2099-01-10', categorias: cfg.categorias.map((c) => ({...c, revisar: false}))});
   const {id} = cfg.categorias.find((c) => c.slug === 'noticias');
   for (const title of ['Notícia 1', 'Notícia 2']) {
     const {dados} = await publicar({title, categories: [id]}, {w});
@@ -153,6 +153,14 @@ test('rascunho vira PR e não mexe na main', async () => {
   assert.equal(gh.prs.length, 1);
   assert.equal(gh.prs[0].base, 'main');
   assert.ok(gh.refs[`heads/${gh.prs[0].head}`]);
+});
+
+test('notícia deste site vira PR com a data de hoje, para revisar antes de publicar', async () => {
+  const {id} = cfg.categorias.find((c) => c.slug === 'noticias');
+  const {status, dados} = await publicar({title: 'Notícia', categories: [id]});
+  assert.deepEqual([status, dados.status, dados.date], [201, 'draft', `${hojeBR()}T06:00:00`]);
+  assert.equal(gh.refs['heads/main'], 'c0');
+  assert.equal(gh.prs.length, 1);
 });
 
 test('se o PR falhar, o ramo é desfeito e o reenvio funciona', async () => {
