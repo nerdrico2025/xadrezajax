@@ -8,7 +8,8 @@ const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export async function GET() {
-  const posts = (await getPosts('pt')).slice(0, 50);
+  // Sem os desafios: o vídeo e o post do mesmo desafio já saem nas redes pelo canais-dark.
+  const posts = (await getPosts('pt')).filter((p) => p.data.category !== 'desafios').slice(0, 50);
   const itens = posts.map((p) => {
     const url = `${SITE_URL}${postPath(p)}`;
     return [

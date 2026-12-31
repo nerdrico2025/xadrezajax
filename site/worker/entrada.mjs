@@ -55,28 +55,52 @@ const PERMITIDAS = new Set(['h2', 'h3', 'h4', 'p', 'br', 'ul', 'ol', 'li', 'stro
 const TROCAS = {h1: 'h2', h5: 'h4', h6: 'h4', b: 'strong', i: 'em'};
 /**
  * HTML do Wordbee pronto para o corpo do .md: só as tags da lista, sem nenhum atributo.
+ * Link só com endereço https (as fontes das notícias); os outros viram texto.
  * Sai sem linha em branco, para o Markdown tratar tudo como um bloco de HTML e não mexer no texto.
  */
+const linkSeguro = (tag) => {
+  const [, , href] = tag.match(/\shref\s*=\s*(["'])(.*?)\1/i) ?? [];
+  try {
+    const u = new URL(href.replace(/&amp;/gi, '&').trim());
+    return u.protocol === 'https:' && !u.username ? u.href.replace(/&/g, '&amp;').replace(/["'<>`]/g, encodeURIComponent) : null;
+  } catch { return null; }
+};
 export function limparHtml(html) {
+  let aberto = false;
   const limpo = String(html)
     .replace(/<!--[\s\S]*?(-->|$)/g, '')
     .replace(/<(script|style|iframe|object|noscript|template|svg|math)\b[\s\S]*?(<\/\1\s*>|$)/gi, '')
     .replace(/<(\/?)([a-z][a-z0-9]*)\b[^<>]*>|<|>/gi, (tudo, fecha, nome) => {
       if (!nome) return tudo === '<' ? '&lt;' : '&gt;';
+      if (nome.toLowerCase() === 'a') {
+        if (fecha) { const sai = aberto ? '</a>' : ''; aberto = false; return sai; }
+        const href = aberto ? null : linkSeguro(tudo);
+        if (!href) return '';
+        aberto = true;
+        return `<a href="${href}" rel="nofollow noopener">`;
+      }
       const tag = TROCAS[nome.toLowerCase()] ?? nome.toLowerCase();
-      return PERMITIDAS.has(tag) ? `<${fecha}${tag}>` : '';
+      if (!PERMITIDAS.has(tag)) return '';
+      // Link que ficou aberto termina junto com o bloco dele
+      const sai = aberto && !['strong', 'em', 'br'].includes(tag) ? '</a>' : '';
+      if (sai) aberto = false;
+      return `${sai}<${fecha}${tag}>`;
     })
     .replace(/\s+/g, ' ')
     .replace(/\s*(<\/?(?:h2|h3|h4|p|ul|ol|li|blockquote|table|thead|tbody|tr)>)\s*/g, '$1')
     .replace(/(<\/(?:h2|h3|h4|p|ul|ol|blockquote|table)>)/g, '$1\n')
-    .trim();
+    .trim() + (aberto ? '</a>' : '');
   return /^<(h2|h3|h4|p|ul|ol|blockquote|table)>/.test(limpo) ? limpo : `<p>${limpo}`;
 }
 
-/** Primeiro dia, a partir de `inicio`, que ainda não tem artigo do Wordbee. */
-export function proximoDia(inicio, ocupados) {
+/**
+ * Primeiro dia, a partir de `inicio`, que ainda não tem artigo do Wordbee.
+ * `semana`: dias da semana permitidos (0 = domingo); sem ela, qualquer dia.
+ */
+export function proximoDia(inicio, ocupados, semana) {
   const d = new Date(`${inicio}T12:00:00Z`);
-  while (ocupados.has(d.toISOString().slice(0, 10))) d.setUTCDate(d.getUTCDate() + 1);
+  const serve = () => !ocupados.has(d.toISOString().slice(0, 10)) && (!semana?.length || semana.includes(d.getUTCDay()));
+  while (!serve()) d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
 }
 
@@ -205,7 +229,7 @@ async function receberPost(req, cfg, gh, ctx) {
     for (let n = 2; usados.has(slug); n++) slug = `${base}-${n}`;
     const hoje = hojeBR();
     const inicio = cfg.inicio && cfg.inicio > hoje ? cfg.inicio : hoje;
-    const dia = cfg.umPorDia && !rascunho ? proximoDia(inicio, new Set(existentes.map((e) => e.dia))) : hoje;
+    const dia = cfg.umPorDia && !rascunho ? proximoDia(inicio, new Set(existentes.map((e) => e.dia)), categoria.semana) : hoje;
     const nome = `${dia}--${slug}--${hash}`;
 
     if (corpo.featured_media && !midia) midia = await acharMidia(gh, Number(corpo.featured_media));

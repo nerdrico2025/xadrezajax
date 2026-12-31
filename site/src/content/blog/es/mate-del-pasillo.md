@@ -5,7 +5,7 @@ lang: es
 key: mates
 slug: mate-del-pasillo
 category: taticas-e-treino
-date: 2027-01-04
+date: 2027-01-03
 pillar: false
 fromClub: false
 coverFen: "3Q2k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1"
