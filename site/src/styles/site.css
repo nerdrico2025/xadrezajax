@@ -67,8 +67,18 @@ p { margin: 0 0 1em; }
 .langs { display: flex; gap: 4px; font: 600 13px/1 var(--font-head); }
 .langs a { padding: 6px 8px; border-radius: 8px; color: var(--muted); text-decoration: none; }
 .langs a[aria-current] { background: var(--soft); color: var(--strong); }
+/* No celular, o menu abre sem JavaScript e o botão do app fica sempre à vista. */
+.menu { display: none; }
+.menu summary { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; cursor: pointer; list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu[open] summary { background: var(--soft); }
+.menu-panel { position: absolute; top: 100%; left: 0; right: 0; background: var(--paper); border-bottom: 1px solid var(--line); padding: 8px 22px 18px; box-shadow: 0 20px 30px -24px rgba(0,0,0,.4); }
+.menu-panel > a { display: block; padding: 15px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+.menu-panel .langs { margin-top: 14px; }
+.menu-panel .langs a { padding: 13px 12px; font-size: 14px; }
 @media (max-width: 760px) {
   .nav .hide-sm { display: none; }
+  .menu { display: block; }
   .brand small { display: none; }
   .nav { gap: 12px; }
 }
@@ -103,6 +113,18 @@ p { margin: 0 0 1em; }
 .grid.g3 { grid-template-columns: repeat(3, 1fr); }
 .grid.g2 { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 860px) { .grid.g3, .grid.g2 { grid-template-columns: 1fr; } }
+/* Telas do app. No celular, passam para o lado. */
+.screens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; max-width: 940px; margin: 0 auto 44px; }
+.screens figure { margin: 0; }
+.screens img { width: 100%; border: 1px solid var(--line); border-radius: 26px; box-shadow: 0 30px 60px -36px rgba(13,13,13,.45); }
+.screens figcaption { margin-top: 16px; font-size: 16px; line-height: 1.5; color: var(--muted); text-align: center; }
+.screens strong { display: block; font: 700 18px/1.4 var(--font-head); color: var(--ink); }
+.screens-note { margin: -24px 0 44px; font-size: 15px; color: var(--muted); text-align: center; }
+@media (max-width: 760px) {
+  .screens { grid-template-columns: repeat(3, 250px); gap: 18px; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 -22px 32px; padding: 0 22px 20px; }
+  .screens figure { scroll-snap-align: center; }
+  .screens-note { margin-top: -12px; }
+}
 .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
 .card h3 { margin-top: 10px; }
 .card p { color: var(--muted); margin: 0; font-size: 16px; }

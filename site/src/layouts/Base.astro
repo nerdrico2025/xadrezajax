@@ -1,6 +1,6 @@
 ---
 import '../styles/site.css';
-import { T, PAGES, HREFLANG, OG_LOCALE, LANGS, LANG_NAME, SITE_URL, APP_URL, YOUTUBE_URL, type Lang } from '../lib/i18n';
+import { T, PAGES, HREFLANG, OG_LOCALE, LANGS, LANG_NAME, SITE_URL, APP_URL, SIGNUP_URL, YOUTUBE_URL, type Lang } from '../lib/i18n';
 
 interface Props {
   lang: Lang;
@@ -39,7 +39,7 @@ const ld = [org, ...jsonLd];
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    {(preview || noindex) && <meta name="robots" content="noindex, nofollow" />}
+    {(preview || noindex) && <meta name="robots" content={preview ? 'noindex, nofollow' : 'noindex, follow'} />}
     <link rel="canonical" href={canonical} />
     {LANGS.filter((l) => alternates[l]).map((l) => <link rel="alternate" hreflang={HREFLANG[l]} href={SITE_URL + alternates[l]} />)}
     {alternates.pt && <link rel="alternate" hreflang="x-default" href={SITE_URL + alternates.pt} />}
@@ -64,15 +64,30 @@ const ld = [org, ...jsonLd];
           <span><small>Clube de Xadrez</small><b>AJAX</b></span>
         </a>
         <nav class="nav" aria-label="Menu">
-          <a href={PAGES.blog[lang]}>{t.nav.blog}</a>
+          <a class="hide-sm" href={PAGES.blog[lang]}>{t.nav.blog}</a>
           <a class="hide-sm" href={`${PAGES.home[lang]}#app`}>{t.nav.app}</a>
           <a class="hide-sm" href={PAGES.about[lang]}>{t.nav.about}</a>
-          <div class="langs" role="group" aria-label={t.langLabel}>
+          <div class="langs hide-sm" role="group" aria-label={t.langLabel}>
             {LANGS.map((l) => (
               <a href={alternates[l] ?? PAGES.home[l]} hreflang={HREFLANG[l]} lang={HREFLANG[l]} title={LANG_NAME[l]} aria-current={l === lang ? 'true' : undefined}>{l.toUpperCase()}</a>
             ))}
           </div>
-          <a class="btn btn-accent hide-sm" href={APP_URL}>{t.nav.play}</a>
+          <a class="btn btn-accent" href={SIGNUP_URL}>{t.nav.signup}</a>
+          <details class="menu">
+            <summary aria-label={t.nav.menu}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            </summary>
+            <div class="menu-panel">
+              <a href={PAGES.blog[lang]}>{t.nav.blog}</a>
+              <a href={`${PAGES.home[lang]}#app`}>{t.nav.app}</a>
+              <a href={PAGES.about[lang]}>{t.nav.about}</a>
+              <div class="langs" role="group" aria-label={t.langLabel}>
+                {LANGS.map((l) => (
+                  <a href={alternates[l] ?? PAGES.home[l]} hreflang={HREFLANG[l]} lang={HREFLANG[l]} aria-current={l === lang ? 'true' : undefined}>{LANG_NAME[l]}</a>
+                ))}
+              </div>
+            </div>
+          </details>
         </nav>
       </div>
     </header>

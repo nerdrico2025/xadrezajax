@@ -4,8 +4,8 @@ import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Landing from '../components/Landing.astro';
 import PostCard from '../components/PostCard.astro';
-import { T, PAGES, LANGS, CATEGORIES, categoriesOf, categoryPath, formatDate, SITE_URL, APP_URL, type Lang, type CategoryKey } from '../lib/i18n';
-import { getPosts, postPath, coverPath, readingMinutes, translations, liveCategories, type Post } from '../lib/posts';
+import { T, PAGES, LANGS, CATEGORIES, NOINDEX, categoriesOf, categoryPath, formatDate, SITE_URL, APP_URL, SIGNUP_URL, type Lang, type CategoryKey } from '../lib/i18n';
+import { getPosts, postPath, coverPath, readingMinutes, translations, liveCategories, byTeam, type Post } from '../lib/posts';
 
 export async function getStaticPaths() {
   const strip = (p: string) => (p === '/' ? undefined : p.replace(/^\//, ''));
@@ -52,7 +52,7 @@ if (kind === 'home') {
   const r = await render(post); Content = r.Content; headingsList = r.headings.filter((h: any) => h.depth === 2);
   const url = SITE_URL + path;
   jsonLd = [
-    { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: d.title, description: d.description, image: SITE_URL + image, inLanguage: lang === 'pt' ? 'pt-BR' : lang, datePublished: d.date.toISOString(), dateModified: (d.updated ?? d.date).toISOString(), mainEntityOfPage: url, author: { '@type': 'Person', name: 'Rafael Cruz', url: SITE_URL + PAGES.author[lang] }, publisher: { '@id': `${SITE_URL}/#org` } },
+    { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: d.title, description: d.description, image: SITE_URL + image, inLanguage: lang === 'pt' ? 'pt-BR' : lang, datePublished: d.date.toISOString(), dateModified: (d.updated ?? d.date).toISOString(), mainEntityOfPage: url, author: byTeam(post) ? { '@type': 'Organization', name: t.blog.team, url: SITE_URL + PAGES.method[lang] } : { '@type': 'Person', name: 'Rafael Cruz', url: SITE_URL + PAGES.author[lang] }, publisher: { '@id': `${SITE_URL}/#org` } },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: t.blog.breadcrumbHome, item: SITE_URL + PAGES.home[lang] },
       { '@type': 'ListItem', position: 2, name: CATEGORIES[d.category].name[lang], item: SITE_URL + categoryPath(d.category, lang) },
@@ -72,8 +72,11 @@ const listed = kind === 'category' && cat ? posts.filter((p) => p.data.category 
   : [...posts.filter((p) => p.data.category === 'desafios').slice(0, 1), ...semDesafios];
 const related = post ? posts.filter((p) => p.data.key !== post.data.key && p.data.category === post.data.category).slice(0, 3) : [];
 const featured = [...semDesafios.filter((p) => p.data.pillar), ...semDesafios.filter((p) => !p.data.pillar)].slice(0, 3);
+const category = cat ?? post?.data.category;
+const noindex = !!category && NOINDEX.includes(category);
+const team = !!post && byTeam(post);
 ---
-<Base lang={lang} title={title} description={description} path={path} alternates={alternates} image={image} type={kind === 'post' ? 'article' : 'website'} jsonLd={jsonLd}>
+<Base lang={lang} title={title} description={description} path={path} alternates={alternates} image={image} type={kind === 'post' ? 'article' : 'website'} jsonLd={jsonLd} noindex={noindex}>
   {kind === 'home' && <Landing lang={lang} featured={featured} />}
 
   {(kind === 'blog' || kind === 'category') && (
@@ -96,8 +99,8 @@ const featured = [...semDesafios.filter((p) => p.data.pillar), ...semDesafios.fi
         <span class={`tag ${post.data.pillar ? 'accent' : ''}`}>{post.data.pillar ? t.blog.pillar : CATEGORIES[post.data.category].name[lang]}{post.data.fromClub && ` · ${t.blog.fromClub}`}</span>
         <h1 style="margin-top:12px">{post.data.title}</h1>
         <div class="meta">
-          <img src="/img/rafael-cruz.webp" alt="" width="40" height="40" />
-          <span>{t.blog.by} <a href={PAGES.author[lang]}>Rafael Cruz</a></span>
+          <img src={team ? '/apple-touch-icon.png' : '/img/rafael-cruz.webp'} alt="" width="40" height="40" />
+          <span>{t.blog.by} <a href={team ? PAGES.method[lang] : PAGES.author[lang]}>{team ? t.blog.team : 'Rafael Cruz'}</a></span>
           <span>·</span>
           <time datetime={post.data.date.toISOString()}>{t.blog.published} {formatDate(post.data.date, lang)}</time>
           {post.data.updated && <><span>·</span><time datetime={post.data.updated.toISOString()}>{t.blog.updated} {formatDate(post.data.updated, lang)}</time></>}
@@ -117,15 +120,25 @@ const featured = [...semDesafios.filter((p) => p.data.pillar), ...semDesafios.fi
       </div>
       <aside class="cta-box">
         <div><h3>{t.blog.ctaTitle}</h3><p>{t.blog.ctaText}</p></div>
-        <a class="btn btn-accent" href={APP_URL}>{t.blog.ctaButton}</a>
+        <a class="btn btn-accent" href={SIGNUP_URL}>{t.blog.ctaButton}</a>
       </aside>
-      <aside class="author-box">
-        <img src="/img/rafael-cruz.webp" alt="Rafael Cruz" width="76" height="76" />
-        <div>
-          <strong><a href={PAGES.author[lang]} style="color:var(--ink);text-decoration:none">Rafael Cruz</a></strong>
-          <p>{ { pt: 'Fundador do Clube de Xadrez AJAX, ensina xadrez desde 2000.', en: 'Founder of Clube de Xadrez AJAX, teaching chess since 2000.', es: 'Fundador del Clube de Xadrez AJAX, enseña ajedrez desde el año 2000.' }[lang] }</p>
-        </div>
-      </aside>
+      {team ? (
+        <aside class="author-box">
+          <img src="/apple-touch-icon.png" alt="" width="76" height="76" />
+          <div>
+            <strong>{t.blog.team}</strong>
+            <p>{t.blog.teamBio} <a href={PAGES.method[lang]}>{t.blog.teamLink}</a>.</p>
+          </div>
+        </aside>
+      ) : (
+        <aside class="author-box">
+          <img src="/img/rafael-cruz.webp" alt="Rafael Cruz" width="76" height="76" />
+          <div>
+            <strong><a href={PAGES.author[lang]} style="color:var(--ink);text-decoration:none">Rafael Cruz</a></strong>
+            <p>{ { pt: 'Fundador do Clube de Xadrez AJAX, ensina xadrez desde 2000.', en: 'Founder of Clube de Xadrez AJAX, teaching chess since 2000.', es: 'Fundador del Clube de Xadrez AJAX, enseña ajedrez desde el año 2000.' }[lang] }</p>
+          </div>
+        </aside>
+      )}
       {related.length > 0 && (
         <section style="margin-top:56px">
           <h2>{t.blog.related}</h2>
