@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { prefix, type Lang } from './i18n';
+import { categoriesOf, prefix, type Lang } from './i18n';
 
 export type Post = CollectionEntry<'blog'>;
 
@@ -16,6 +16,12 @@ export async function getPosts(lang?: Lang): Promise<Post[]> {
     return !p.data.draft && p.data.date.toISOString().slice(0, 10) <= hoje;
   });
   return all.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+}
+
+/** Categorias do idioma que já têm post no ar. */
+export async function liveCategories(lang: Lang) {
+  const comPost = new Set((await getPosts(lang)).map((p) => p.data.category));
+  return categoriesOf(lang).filter((c) => comPost.has(c));
 }
 
 export const postPath = (p: Post) => `${prefix(p.data.lang)}/blog/${p.data.slug}`;

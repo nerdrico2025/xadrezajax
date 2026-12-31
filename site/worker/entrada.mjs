@@ -96,6 +96,7 @@ export function limparHtml(html) {
 /**
  * Primeiro dia, a partir de `inicio`, que ainda não tem artigo do Wordbee.
  * `semana`: dias da semana permitidos (0 = domingo); sem ela, qualquer dia.
+ * Categoria com `imediata` não passa por aqui: o artigo sai no dia em que chega.
  */
 export function proximoDia(inicio, ocupados, semana) {
   const d = new Date(`${inicio}T12:00:00Z`);
@@ -229,7 +230,7 @@ async function receberPost(req, cfg, gh, ctx) {
     for (let n = 2; usados.has(slug); n++) slug = `${base}-${n}`;
     const hoje = hojeBR();
     const inicio = cfg.inicio && cfg.inicio > hoje ? cfg.inicio : hoje;
-    const dia = cfg.umPorDia && !rascunho ? proximoDia(inicio, new Set(existentes.map((e) => e.dia)), categoria.semana) : hoje;
+    const dia = cfg.umPorDia && !rascunho && !categoria.imediata ? proximoDia(inicio, new Set(existentes.map((e) => e.dia)), categoria.semana) : hoje;
     const nome = `${dia}--${slug}--${hash}`;
 
     if (corpo.featured_media && !midia) midia = await acharMidia(gh, Number(corpo.featured_media));

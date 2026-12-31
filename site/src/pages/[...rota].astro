@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro';
 import Landing from '../components/Landing.astro';
 import PostCard from '../components/PostCard.astro';
 import { T, PAGES, LANGS, CATEGORIES, categoriesOf, categoryPath, formatDate, SITE_URL, APP_URL, type Lang, type CategoryKey } from '../lib/i18n';
-import { getPosts, postPath, coverPath, readingMinutes, translations, type Post } from '../lib/posts';
+import { getPosts, postPath, coverPath, readingMinutes, translations, liveCategories, type Post } from '../lib/posts';
 
 export async function getStaticPaths() {
   const strip = (p: string) => (p === '/' ? undefined : p.replace(/^\//, ''));
@@ -15,7 +15,7 @@ export async function getStaticPaths() {
     const posts = await getPosts(lang);
     routes.push({ params: { rota: strip(PAGES.home[lang]) }, props: { kind: 'home', lang } });
     routes.push({ params: { rota: strip(PAGES.blog[lang]) }, props: { kind: 'blog', lang } });
-    for (const cat of categoriesOf(lang)) {
+    for (const cat of await liveCategories(lang)) {
       routes.push({ params: { rota: strip(categoryPath(cat, lang)) }, props: { kind: 'category', lang, cat } });
     }
     for (const post of posts) routes.push({ params: { rota: strip(postPath(post)) }, props: { kind: 'post', lang, post } });
@@ -29,6 +29,7 @@ export async function getStaticPaths() {
 const { kind, lang, cat, post, page } = Astro.props as { kind: string; lang: Lang; cat?: CategoryKey; post?: Post; page?: any };
 const t = T[lang];
 const posts = await getPosts(lang);
+const liveCats = await liveCategories(lang);
 const allAlt = (key: keyof typeof PAGES) => Object.fromEntries(LANGS.map((l) => [l, PAGES[key][l]]));
 
 let title = '', description = '', path = '', alternates: any = {}, image: string | undefined, jsonLd: object[] = [];
@@ -82,7 +83,7 @@ const featured = [...semDesafios.filter((p) => p.data.pillar), ...semDesafios.fi
       <p style="color:var(--muted);font-size:1.1rem;max-width:60ch">{description}</p>
       <ul class="chips">
         <li><a href={PAGES.blog[lang]} aria-current={kind === 'blog' ? 'page' : undefined}>{t.blog.allPosts}</a></li>
-        {categoriesOf(lang).map((k) => <li><a href={categoryPath(k, lang)} aria-current={k === cat ? 'page' : undefined}>{CATEGORIES[k].name[lang]}</a></li>)}
+        {liveCats.map((k) => <li><a href={categoryPath(k, lang)} aria-current={k === cat ? 'page' : undefined}>{CATEGORIES[k].name[lang]}</a></li>)}
       </ul>
       <div class="posts">{listed.map((p) => <PostCard post={p} lang={lang} />)}</div>
     </div>

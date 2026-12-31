@@ -69,11 +69,20 @@ export const CATEGORIES = {
       es: 'Un desafío de ajedrez al día, con pista y solución comentada.',
     },
   },
+  noticias: {
+    slug: { pt: 'noticias', en: 'news', es: 'noticias' },
+    name: { pt: 'Notícias', en: 'News', es: 'Noticias' },
+    desc: {
+      pt: 'O que acontece no xadrez, no Brasil e no mundo.',
+      en: 'What is happening in chess, in Brazil and around the world.',
+      es: 'Lo que pasa en el ajedrez, en Brasil y en el mundo.',
+    },
+  },
 } as const;
 export type CategoryKey = keyof typeof CATEGORIES;
-/** Categorias com página no idioma: o desafio do dia só sai em português. */
+/** Categorias com página no idioma: o desafio do dia e as notícias só saem em português. */
 export const categoriesOf = (lang: Lang) =>
-  (Object.keys(CATEGORIES) as CategoryKey[]).filter((k) => k !== 'desafios' || lang === 'pt');
+  (Object.keys(CATEGORIES) as CategoryKey[]).filter((k) => (k !== 'desafios' && k !== 'noticias') || lang === 'pt');
 
 export const categoryPath = (cat: CategoryKey, lang: Lang) =>
   `${prefix(lang)}/blog/${lang === 'en' ? 'category' : 'categoria'}/${CATEGORIES[cat].slug[lang]}`;
