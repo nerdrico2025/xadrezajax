@@ -1,9 +1,7 @@
-import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
 import { formatClock } from "@/screens/game/Clock";
 import { AI_LEVELS, currentCampaignLevel } from "./aiLevels";
 import type { Difficulty } from "./aiLevels";
-import { MATE_DIAGRAMS } from "./onboarding";
 
 const campaign = (dominated: number) =>
   AI_LEVELS.map(({ id }: { id: Difficulty }, i) => ({
@@ -22,14 +20,6 @@ describe("currentCampaignLevel", () => {
 
   it("fica no Mestre com a Campanha concluída", () => {
     expect(currentCampaignLevel(campaign(5))).toBe("master");
-  });
-});
-
-describe("MATE_DIAGRAMS", () => {
-  it("só o diagrama marcado tem mate em 1", () => {
-    for (const { fen, isMate } of MATE_DIAGRAMS) {
-      expect(new Chess(fen).moves().some((san) => san.endsWith("#"))).toBe(isMate);
-    }
   });
 });
 

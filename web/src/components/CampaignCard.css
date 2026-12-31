@@ -1,0 +1,16 @@
+.wins {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.wins span {
+  width: 34px;
+  height: 8px;
+  border-radius: 4px;
+  background: #4a4a47;
+}
+
+.wins .is-won {
+  background: var(--accent);
+}

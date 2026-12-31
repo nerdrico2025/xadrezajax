@@ -66,7 +66,7 @@ function NothingNow({ queue }: { queue: MistakeQueue }) {
     <>
       <section className="card card--highlight stack">
         <div className="row">
-          <span className="icon-box icon-box--accent">
+          <span className="icon-box">
             {limited ? (
               <CrownSimpleIcon size={28} weight="duotone" />
             ) : (

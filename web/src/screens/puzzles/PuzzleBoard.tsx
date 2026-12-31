@@ -19,6 +19,8 @@ interface PuzzleBoardProps {
   attemptsLeft: number | null;
   /** O que oferecer quando o problema acaba. Só aparece com o resultado salvo. */
   next: ReactNode;
+  /** Saída enquanto o problema está aberto. */
+  skip?: ReactNode;
   /** Ver `usePuzzle`. */
   onSolved?: (attempts: number) => Promise<ProgressResult>;
   /** Ver `usePuzzle`. */
@@ -35,6 +37,7 @@ export function PuzzleBoard({
   initialStatus = "playing",
   attemptsLeft: initialAttempts,
   next,
+  skip,
   onSolved,
   check,
   loadHint,
@@ -113,6 +116,7 @@ export function PuzzleBoard({
                 {shownHint ? "Mostrar o lance" : "Dica"}
               </button>
             )}
+            {skip}
           </div>
         )}
         {status === "wrong" && (

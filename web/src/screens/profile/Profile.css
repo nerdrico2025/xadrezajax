@@ -153,10 +153,6 @@
   font: 700 24px/1.2 var(--font-head);
 }
 
-.centered {
-  text-align: center;
-}
-
 .rating-tab {
   display: flex;
   flex-direction: column;

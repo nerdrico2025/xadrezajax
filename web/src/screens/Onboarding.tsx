@@ -1,15 +1,19 @@
-import { InfoIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { Board } from "@/components/Board";
-import { LoadError } from "@/components/LoadError";
+import { BrandHero } from "@/components/Brand";
+import { PieceBox } from "@/components/PieceArt";
 import { useAuth } from "@/context/AuthContext";
-import { FIRST_GAME_DIFFICULTY, MATE_DIAGRAMS } from "@/lib/onboarding";
-import type { OnboardingExperience, OnboardingFrequency } from "@/lib/onboarding";
+import type { OnboardingExperience } from "@/lib/onboarding";
 import { pieceImage } from "@/lib/pieces";
-import { createGame, saveGame } from "@/lib/savedGame";
 import { errorText } from "@/services/api";
 import { submitOnboarding } from "@/services/auth";
+import "./Onboarding.css";
+
+const SECTIONS = [
+  { piece: "n", title: "Jogar", note: "Ao vivo, por correspondência ou contra a IA" },
+  { piece: "b", title: "Treinar", note: "Lições, problemas e o estilo das lendas" },
+  { piece: "r", title: "Clube", note: "Amigos, liga, equipes e torneios" },
+] as const;
 
 const EXPERIENCES: { value: OnboardingExperience; label: string; image: string }[] = [
   { value: "never", label: "Nunca joguei", image: pieceImage("w", "p") },
@@ -17,109 +21,76 @@ const EXPERIENCES: { value: OnboardingExperience; label: string; image: string }
   { value: "frequent", label: "Sempre", image: pieceImage("w", "k") },
 ];
 
-const FREQUENCIES: { value: OnboardingFrequency; label: string }[] = [
-  { value: "casual", label: "De vez em quando" },
-  { value: "weekly", label: "Algumas vezes por semana" },
-  { value: "daily", label: "Todo dia" },
-];
-
-const TITLES = ["Você já joga?", "Onde as brancas dão mate em 1?", "Quanto você quer jogar?"];
-
+/** Primeiro contato: apresenta o app e leva ao Início. Não começa partida. */
 export function Onboarding() {
-  const { updateUser } = useAuth();
+  const { user, updateUser } = useAuth();
   const navigate = useNavigate();
   const [experience, setExperience] = useState<OnboardingExperience | null>(null);
-  const [foundMate, setFoundMate] = useState<boolean | null>(null);
-  const [frequency, setFrequency] = useState<OnboardingFrequency | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const step = experience === null ? 0 : foundMate === null ? 1 : 2;
-
-  const finish = async (chosen: OnboardingFrequency) => {
-    if (!experience || foundMate === null) return;
-    setFrequency(chosen);
+  const finish = async () => {
+    setBusy(true);
     setError(null);
     try {
-      const result = await submitOnboarding(experience, foundMate, chosen);
+      // Sem resposta, começa no nível do meio.
+      const result = await submitOnboarding(experience ?? "casual");
       updateUser({ onboarding_completed: true, rating: result.rating });
-      if (result.level) {
-        // A estreia é de brancas e sem relógio, sem pressão de tempo.
-        saveGame(createGame(FIRST_GAME_DIFFICULTY[result.level], "w", null));
-        navigate("/jogar/ia/partida", { replace: true });
-      } else {
-        navigate("/", { replace: true });
-      }
+      navigate("/", { replace: true });
     } catch (e) {
       setError(errorText(e));
+      setBusy(false);
     }
   };
 
+  const name = user?.full_name.split(" ")[0];
   return (
-    <main className="page page--full">
-      <div className="progress" role="img" aria-label={`Passo ${step + 1} de 3`}>
-        <div style={{ width: `${((step + 1) / 3) * 100}%` }} />
+    <main className="entry">
+      <BrandHero compact title={name ? `Boas-vindas ao clube, ${name}!` : "Boas-vindas ao clube!"} />
+      <div className="page">
+        <ul className="sections">
+          {SECTIONS.map(({ piece, title, note }) => (
+            <li key={title} className="row">
+              <PieceBox piece={piece} />
+              <span className="grow">
+                <strong>{title}</strong>
+                <span className="muted">{note}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <section className="stack">
+          <div>
+            <h2>Você já joga?</h2>
+            <p className="small muted">Opcional. Define o seu rating inicial.</p>
+          </div>
+          <div className="choices">
+            {EXPERIENCES.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                className="choice"
+                aria-pressed={experience === o.value}
+                onClick={() => setExperience(experience === o.value ? null : o.value)}
+              >
+                <img src={o.image} alt="" width={52} height={52} />
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <div className="spacer" />
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <button type="button" className="btn btn--accent" disabled={busy} onClick={finish}>
+          {busy ? "Aguarde…" : experience ? "Conhecer o app" : "Pular e conhecer o app"}
+        </button>
       </div>
-      <h1>{TITLES[step]}</h1>
-
-      {step === 0 && (
-        <div className="choices">
-          {EXPERIENCES.map((o) => (
-            <button
-              key={o.value}
-              type="button"
-              className="choice"
-              onClick={() => setExperience(o.value)}
-            >
-              <img src={o.image} alt="" width={64} height={64} />
-              {o.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {step === 1 && (
-        <div className="stack">
-          {MATE_DIAGRAMS.map((d, i) => (
-            <button
-              key={d.fen}
-              type="button"
-              className="choice"
-              aria-label={`Diagrama ${i + 1}`}
-              onClick={() => setFoundMate(d.isMate)}
-            >
-              <div style={{ width: 150 }}>
-                <Board fen={d.fen} />
-              </div>
-            </button>
-          ))}
-          <button type="button" className="btn btn--ghost" onClick={() => setFoundMate(false)}>
-            Não sei
-          </button>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="stack">
-          {FREQUENCIES.map((o) => (
-            <button
-              key={o.value}
-              type="button"
-              className="choice"
-              aria-pressed={frequency === o.value}
-              disabled={frequency !== null && !error}
-              onClick={() => finish(o.value)}
-            >
-              {o.label}
-            </button>
-          ))}
-          {error && <LoadError message={error} onRetry={() => frequency && finish(frequency)} />}
-        </div>
-      )}
-
-      <div className="spacer" />
-      <p className="row small muted">
-        <InfoIcon size={16} weight="duotone" /> Primeira partida: treino contra a IA, sem rating
-      </p>
     </main>
   );
 }

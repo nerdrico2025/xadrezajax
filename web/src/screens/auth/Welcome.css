@@ -1,32 +1,22 @@
 .welcome {
-  align-items: center;
-  gap: 22px;
-  padding: 36px 24px 24px;
-}
-
-.welcome h2 {
-  font-size: 24px;
-}
-
-.welcome-king {
-  width: 210px;
-  height: 210px;
-  border-radius: 50%;
-}
-
-.brand {
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  font-size: 36px;
-  line-height: 1;
-  letter-spacing: 0.04em;
 }
 
-.brand span {
-  font: 600 11px/1.4 var(--font-body);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--muted);
+.welcome .hero {
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.welcome .hero-logo {
+  height: auto;
+  width: min(270px, 70vw);
+  margin: auto 0;
+}
+
+.welcome .page {
+  gap: 14px;
+  padding-top: 22px;
+  text-align: center;
 }

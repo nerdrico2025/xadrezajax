@@ -1,60 +1,60 @@
-import {
-  EnvelopeSimpleIcon,
-  LightningIcon,
-  RobotIcon,
-  TrophyIcon,
-  UsersThreeIcon,
-} from "@phosphor-icons/react";
 import { Link } from "react-router";
-import { ComingSoon } from "@/components/ComingSoon";
+import { TopBar } from "@/components/Brand";
+import { ModeTile } from "@/components/PieceArt";
+import { useRemote } from "@/hooks/useRemote";
+import { divisionName } from "@/lib/league";
+import { pieceImage } from "@/lib/pieces";
+import { getLeague } from "@/services/league";
+import "./Play.css";
 
 export function Play() {
+  const league = useRemote(getLeague).data;
   return (
-    <div className="page rise">
-      <h1>Jogar</h1>
-      <section className="card card--highlight stack">
-        <div className="row">
-          <span className="icon-box icon-box--accent">
-            <LightningIcon size={30} weight="duotone" />
-          </span>
-          <div className="grow">
-            <h2>Partida rápida</h2>
-            <p className="small muted">Contra outro jogador · vale rating</p>
+    <>
+      <TopBar>
+        {league && (
+          <Link className="topbar-chip" to="/clube/liga">
+            {divisionName(league)} {league.rating}
+          </Link>
+        )}
+      </TopBar>
+      <div className="page rise">
+        <h1>Jogar</h1>
+        <section className="card card--dark stack">
+          <div className="row">
+            <div className="grow">
+              <h2>Partida rápida</h2>
+              <p className="muted">Ao vivo contra outra pessoa</p>
+              <p className="muted">Vale rating</p>
+            </div>
+            <span className="versus">
+              <img src={pieceImage("w", "k")} alt="" width={84} height={84} />
+              <img src={pieceImage("b", "k")} alt="" width={84} height={84} />
+            </span>
           </div>
+          <Link className="btn btn--accent" to="/jogar/online">
+            Escolher tempo e jogar
+          </Link>
+        </section>
+        <div className="mode-grid">
+          <ModeTile to="/jogar/ia" piece="r" title="Contra a IA" note="5 níveis, sem rating" />
+          <ModeTile
+            to="/jogar/correspondencia"
+            piece="n"
+            color="b"
+            title="Correspondência"
+            note="Dias por lance, vale rating"
+          />
+          <ModeTile to="/clube/amigos" piece="b" title="Desafiar amigo" note="Partida ao vivo" />
+          <ModeTile
+            to="/clube/arenas"
+            piece="q"
+            color="b"
+            title="Torneios"
+            note="Entre os membros do clube"
+          />
         </div>
-        <Link className="btn btn--accent" to="/jogar/online">
-          Jogar agora
-        </Link>
-      </section>
-      <section className="card stack">
-        <div className="row">
-          <span className="icon-box">
-            <RobotIcon size={30} weight="duotone" />
-          </span>
-          <div className="grow">
-            <h2>Contra a IA</h2>
-            <p className="small muted">5 níveis · sem rating</p>
-          </div>
-        </div>
-        <Link className="btn btn--ghost" to="/jogar/ia">
-          Escolher nível
-        </Link>
-      </section>
-      <Link className="card row card-link" to="/jogar/correspondencia">
-        <span className="icon-box">
-          <EnvelopeSimpleIcon size={30} weight="duotone" />
-        </span>
-        <span className="grow">
-          <strong>Correspondência</strong>
-          <span className="small muted">Dias para cada lance · vale rating</span>
-        </span>
-      </Link>
-      <ComingSoon
-        items={[
-          { label: "Desafiar amigo", Icon: UsersThreeIcon },
-          { label: "Torneios", Icon: TrophyIcon },
-        ]}
-      />
-    </div>
+      </div>
+    </>
   );
 }

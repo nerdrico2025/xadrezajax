@@ -1,20 +1,9 @@
-.home-greeting {
-  gap: 0;
-}
-
-.home-greeting h1 {
-  font-size: 21px;
-}
-
-.constancy {
+.home-pair {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-family: var(--font-head);
-  font-weight: 700;
-  font-size: 16px;
+  gap: 12px;
+}
+
+.home-pair > * {
+  flex: 1 1 0;
+  min-width: 0;
 }

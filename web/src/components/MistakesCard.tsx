@@ -1,5 +1,5 @@
-import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
 import { Link } from "react-router";
+import { PieceBox } from "@/components/PieceArt";
 import { useRemote } from "@/hooks/useRemote";
 import { getMistakes } from "@/services/mistakes";
 
@@ -10,9 +10,7 @@ export function MistakesCard({ onlyDue = false }: { onlyDue?: boolean }) {
   if (onlyDue && !pending) return null;
   return (
     <Link className="card row card-link" to="/treinar/erros">
-      <span className={pending ? "icon-box icon-box--accent" : "icon-box"}>
-        <ArrowsClockwiseIcon size={28} weight="duotone" />
-      </span>
+      <PieceBox piece="b" color="b" />
       <span className="grow">
         <strong>Meus erros</strong>
         <span className="small muted">

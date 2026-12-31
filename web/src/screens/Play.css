@@ -1,0 +1,10 @@
+.versus {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.versus img + img {
+  margin-left: -26px;
+  /* O rei preto some no cartão preto sem um contorno claro. */
+  filter: drop-shadow(0 0 1px var(--cream)) drop-shadow(0 0 1px var(--cream));
+}

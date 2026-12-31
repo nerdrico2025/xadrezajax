@@ -54,7 +54,7 @@ button:disabled {
 }
 
 a {
-  color: var(--primary-text);
+  color: var(--accent-text);
   font-weight: 600;
   text-decoration: none;
 }
@@ -124,7 +124,18 @@ svg {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: -8px;
+  min-height: 60px;
+  margin: -18px 0 2px -8px;
+  padding-top: env(safe-area-inset-top);
+  background: var(--ink);
+  color: var(--on-ink);
+  /* Faixa preta de ponta a ponta, sem sair da coluna do conteúdo. */
+  box-shadow: 0 0 0 100vmax var(--ink);
+  clip-path: inset(0 -100vmax);
+}
+
+.page-head .icon-btn {
+  color: inherit;
 }
 
 .page-head h1 {
@@ -137,6 +148,10 @@ svg {
 
 .muted {
   color: var(--muted);
+}
+
+.centered {
+  text-align: center;
 }
 
 .small {
@@ -190,7 +205,7 @@ svg {
 .btn--ghost {
   background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 2px solid var(--line);
 }
 
 .btn--danger {
@@ -227,13 +242,28 @@ svg {
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 2px solid var(--line);
   border-radius: 20px;
   padding: 16px;
 }
 
 .card--highlight {
-  border: 2px solid var(--accent);
+  border-color: var(--accent);
+}
+
+/* O cartão principal da tela: só um por tela. */
+.card--dark {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.card--dark .muted,
+.card--dark .label {
+  color: var(--on-ink-muted);
+}
+
+.card--dark h2 {
+  font-size: 24px;
 }
 
 .card-link {
@@ -276,11 +306,6 @@ svg {
   flex-shrink: 0;
 }
 
-.icon-box--accent {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
 .chip {
   display: inline-flex;
   align-items: center;
@@ -292,6 +317,18 @@ svg {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.topbar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--cream);
+  color: var(--text);
+  font: 700 14px var(--font-head);
 }
 
 .progress {
@@ -325,8 +362,8 @@ svg {
 }
 
 .piece-tile {
-  border-radius: 18px;
-  background: var(--surface-2);
+  border-radius: 14px;
+  background: var(--cream);
   padding: 3px;
 }
 
@@ -345,7 +382,7 @@ svg {
   height: 52px;
   padding: 0 16px;
   border-radius: 16px;
-  border: 1px solid var(--border);
+  border: 2px solid var(--line);
   background: var(--surface);
   /* Menos de 16px faz o iOS dar zoom ao focar o campo. */
   font-size: 16px;
@@ -365,7 +402,7 @@ svg {
   min-height: 48px;
   padding: 10px 6px;
   border-radius: 16px;
-  border: 2px solid var(--border);
+  border: 2px solid var(--line);
   background: var(--surface);
   display: flex;
   flex-direction: column;
@@ -387,6 +424,7 @@ svg {
 .choice[aria-pressed="true"],
 .choice[aria-current] {
   border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
   background: var(--accent-soft);
 }
 

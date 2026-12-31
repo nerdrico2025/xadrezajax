@@ -8,9 +8,14 @@ import { PuzzlePage } from "./PuzzlePage";
 export function DailyPuzzle() {
   const daily = useRemote(getDailyPuzzle);
   const puzzle = daily.data;
+  const open = puzzle && !puzzle.already_solved && !puzzle.exhausted;
 
   return (
-    <PuzzlePage title="Problema do dia">
+    <PuzzlePage
+      title="Problema do dia"
+      back="/"
+      aside={open && <span className="topbar-chip">+20 XP</span>}
+    >
       {daily.error && <LoadError message={daily.error} onRetry={daily.reload} />}
       {puzzle && (
         <PuzzleBoard
@@ -20,6 +25,11 @@ export function DailyPuzzle() {
             puzzle.already_solved ? "solved" : puzzle.exhausted ? "exhausted" : "playing"
           }
           attemptsLeft={puzzle.attempts_left}
+          skip={
+            <Link className="centered" to="/">
+              Agora não, voltar ao Início
+            </Link>
+          }
           next={
             <>
               <span>Amanhã tem outro.</span>

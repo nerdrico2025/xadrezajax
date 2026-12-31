@@ -9,7 +9,7 @@ Identidade aprovada em dezembro de 2026. Substitui a regra anterior de "nada de 
 | Laranja | `#F06E34` | Botão principal e destaques, sempre com texto preto por cima |
 | Laranja para texto | `#B0441A` | Texto e ícones laranja em fundo claro |
 
-O marrom `#B28761` e o creme `#EFD9B2` são só do tabuleiro. Cores do tabuleiro, desenho das peças e casas destacadas não mudam com a identidade.
+O creme `#EFD9B2` é a quarta cor (31/12/2026): fundo das peças e dos selos nas telas do app. O marrom `#B28761` é só do tabuleiro. Cores do tabuleiro, desenho das peças e casas destacadas não mudam com a identidade.
 
 ## Qual arquivo usar
 
