@@ -17,12 +17,14 @@ const blog = defineCollection({
     pillar: z.boolean().default(false),
     fromClub: z.boolean().default(false),
     /** Posição da capa (FEN) e casas marcadas. */
-    coverFen: z.string(),
+    coverFen: z.string().optional(),
+    /** Imagem de capa em public/capas/wordbee (artigos do Wordbee, no lugar da posição). */
+    cover: z.string().optional(),
     coverSquares: z.array(z.string()).default([]),
     faq: z.array(z.object({ q: z.string(), a: z.string() })).default([]),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
-  }),
+  }).refine((d) => d.coverFen || d.cover || d.key.startsWith('wordbee-'), 'falta coverFen'),
 });
 
 const paginas = defineCollection({
