@@ -17,6 +17,9 @@
   // páginas estáticas.
   "main": "worker/principal.mjs",
   "compatibility_flags": ["nodejs_compat"],
+  // 6h e 6h20 de Brasília: dispara site-publicacao.yml. O segundo só faz algo se o
+  // primeiro falhar, porque o workflow não refaz o que já está publicado.
+  "triggers": { "crons": ["0 9 * * *", "20 9 * * *"] },
   "images": { "binding": "IMAGES" },
   "observability": { "enabled": true },
   "assets": {

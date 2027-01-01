@@ -37,3 +37,12 @@ test('endereço antigo vai direto para a página nova mais próxima', async () =
     assert.equal(r.headers.get('location'), 'https://ajaxclube.com.br/blog/historia-do-xadrez');
   }
 });
+
+test('o cron dispara o workflow de publicação e acusa erro do GitHub', async () => {
+  const { dispararPublicacao } = await import('./principal.mjs');
+  let pedido;
+  await dispararPublicacao({ GITHUB_TOKEN: 't' }, async (url, o) => { pedido = { url, ...o }; return new Response(null, { status: 204 }); });
+  assert.match(pedido.url, /\/xadrezajax\/dispatches$/);
+  assert.equal(JSON.parse(pedido.body).event_type, 'publicar-site');
+  await assert.rejects(dispararPublicacao({}, async () => new Response('sem permissão', { status: 403 })), /403/);
+});

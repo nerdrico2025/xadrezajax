@@ -7,12 +7,19 @@
 name: Publicação diária do site
 
 on:
+  # Disparado às 6h pelo Cron do Cloudflare (site/worker/principal.mjs).
+  repository_dispatch:
+    types: [publicar-site]
+  # Reserva: o horário do GitHub costuma atrasar horas.
   schedule:
     - cron: '0 9 * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: site-publicacao
 
 jobs:
   publicar:

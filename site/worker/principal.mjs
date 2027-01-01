@@ -39,4 +39,19 @@ export function comRedirecionamentoWww(handler) {
   };
 }
 
-export default comRedirecionamentoWww(entrada);
+// O horário do GitHub Actions atrasa horas (em dezembro de 2026, o das 6h rodava
+// perto das 14h). Quem dispara a publicação do dia é o Cron do Cloudflare
+// (triggers, no wrangler.jsonc); o do GitHub fica de reserva.
+export async function dispararPublicacao(env, buscar = fetch) {
+  const r = await buscar('https://api.github.com/repos/nerdrico2025/xadrezajax/dispatches', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'ajax-site', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ event_type: 'publicar-site' }),
+  });
+  if (!r.ok) throw new Error(`publicação do dia não disparou: GitHub ${r.status} ${(await r.text()).slice(0, 200)}`);
+}
+
+export default {
+  ...comRedirecionamentoWww(entrada),
+  scheduled: (_evento, env) => dispararPublicacao(env),
+};
