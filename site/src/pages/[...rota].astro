@@ -1,5 +1,6 @@
 ---
 // Todas as páginas do site, nos 3 idiomas, saem desta rota.
+import { GRUPOS } from '../lib/grupos.mjs';
 import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Landing from '../components/Landing.astro';
@@ -122,6 +123,12 @@ const team = !!post && byTeam(post);
         <div><h3>{t.blog.ctaTitle}</h3><p>{t.blog.ctaText}</p></div>
         <a class="btn btn-accent" href={SIGNUP_URL}>{t.blog.ctaButton}</a>
       </aside>
+      {lang === 'pt' && GRUPOS.whatsapp && (
+        <aside class="grupo-box">
+          <div><h3>Entre no grupo do clube</h3><p>Desafio do dia com votação, resposta comentada e ranking da semana. É grátis.</p></div>
+          <a class="btn btn-line" href="/grupo?origem=blog">Ver o grupo</a>
+        </aside>
+      )}
       {team ? (
         <aside class="author-box">
           <img src="/apple-touch-icon.png" alt="" width="76" height="76" />

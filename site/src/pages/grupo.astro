@@ -1,0 +1,54 @@
+---
+// Página dos grupos do clube (só em português, como os grupos). Os botões passam por /grupo/whatsapp e
+// /grupo/facebook, que o Worker redireciona para o convite e registra, com a origem do clique.
+import Base from '../layouts/Base.astro';
+import { GRUPOS } from '../lib/grupos.mjs';
+
+const lang = 'pt';
+const title = 'Grupo do Clube de Xadrez AJAX';
+const description = GRUPOS.whatsapp
+  ? 'Entre no grupo grátis do Clube de Xadrez AJAX: desafio do dia com votação, resposta comentada, ranking semanal e torneios do clube no app.'
+  : 'Entre no grupo grátis do Clube de Xadrez AJAX: desafio do dia, resposta comentada e torneios do clube no app.';
+// Enquete e ranking só existem no grupo de WhatsApp (a Meta não deixa automatizar o grupo do Facebook).
+const ganhosWhatsapp = [
+  ['Desafio do dia com votação', 'Todo dia chega um desafio com uma enquete. Você escolhe o lance que acha certo e vê o que os outros membros votaram.'],
+  ['Resposta comentada', 'À noite sai a resposta: qual era o melhor lance, por que ele funciona e quantos acertaram.'],
+  ['Ranking da semana', 'Cada acerto vale 1 ponto. Toda sexta sai o ranking dos membros que mais acertaram.'],
+  ['Torneios do clube no app', 'Os torneios do AJAX no app são avisados primeiro no grupo, com o link para jogar.'],
+];
+const ganhosFacebook = [
+  ['Desafio do dia', 'Todo dia chega um desafio para você resolver e comentar com os outros membros.'],
+  ['Resposta comentada', 'Depois sai a resposta: qual era o melhor lance e por que ele funciona.'],
+  ['Torneios do clube no app', 'Os torneios do AJAX no app são avisados primeiro no grupo, com o link para jogar.'],
+];
+const ganhos = GRUPOS.whatsapp ? ganhosWhatsapp : ganhosFacebook;
+const regras = ['Só xadrez.', 'Sem propaganda e sem correntes.', 'Respeito com todos os jogadores, do iniciante ao mais forte.'];
+---
+<Base lang={lang} title={title} description={description} path="/grupo">
+  <div class="wrap">
+    <article class="page-prose prose grupo">
+      <h1>{title}</h1>
+      <p class="lead">O AJAX é um clube de xadrez desde 2000, hoje 100% online. No grupo, você treina junto com o clube todos os dias, de graça.</p>
+      <div class="grupo-botoes">
+        {GRUPOS.whatsapp && <a class="btn btn-accent" data-grupo href="/grupo/whatsapp">Entrar no grupo do WhatsApp</a>}
+        <a class={`btn ${GRUPOS.whatsapp ? 'btn-line' : 'btn-accent'}`} data-grupo href="/grupo/facebook">Entrar no grupo do Facebook</a>
+      </div>
+      <h2>O que você ganha no grupo</h2>
+      <ul>
+        {ganhos.map(([t, d]) => <li><strong>{t}:</strong> {d}</li>)}
+      </ul>
+      <h2>Regras do grupo</h2>
+      <ul>{regras.map((r) => <li>{r}</li>)}</ul>
+      <h2>Quem está por trás</h2>
+      <p>O Clube de Xadrez AJAX foi fundado em 2000 por Rafael Cruz. Foram mais de 20 anos ensinando crianças, jovens e adultos e organizando competições. Hoje o clube é 100% online e leva esse jeito de ensinar para qualquer pessoa, em qualquer lugar.</p>
+    </article>
+  </div>
+  <script is:inline>
+    // Leva a origem do acesso (?origem=) para os botões, para o registro do clique.
+    (function () {
+      var o = new URLSearchParams(location.search).get('origem');
+      if (!o) return;
+      document.querySelectorAll('a[data-grupo]').forEach(function (a) { a.href = a.getAttribute('href') + '?origem=' + encodeURIComponent(o); });
+    })();
+  </script>
+</Base>

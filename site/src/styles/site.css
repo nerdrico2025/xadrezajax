@@ -202,3 +202,11 @@ p { margin: 0 0 1em; }
 
 /* Retratos das lendas dentro dos posts */
 .prose p > img:only-child { display: block; width: 160px; height: 160px; border-radius: 50%; object-fit: cover; margin: 8px auto 4px; border: 3px solid var(--accent); }
+
+/* Página /grupo e bloco do grupo nos posts */
+.grupo .lead { font-size: 1.15rem; color: var(--muted); }
+.grupo-botoes { display: flex; gap: 12px; flex-wrap: wrap; margin: 24px 0 8px; }
+.grupo-box { max-width: var(--read); margin: 20px auto 0; border-radius: 18px; padding: 24px 28px; border: 2px solid var(--accent); display: flex; gap: 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.grupo-box h3 { margin: 0 0 6px; }
+.grupo-box p { margin: 0; color: var(--muted); font-size: 16px; }
+.hero-grupo { margin-top: 16px; font-size: 16px; color: var(--muted); }

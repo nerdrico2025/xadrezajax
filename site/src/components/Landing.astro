@@ -1,4 +1,5 @@
 ---
+import { GRUPOS } from '../lib/grupos.mjs';
 import { diagramaSVG } from '../lib/diagrama.mjs';
 import { T, SIGNUP_URL, YOUTUBE_URL, PAGES, CATEGORIES, categoryPath, type Lang } from '../lib/i18n';
 import PostCard from './PostCard.astro';
@@ -162,6 +163,7 @@ const faqLd = {
         <a class="btn btn-accent" href={SIGNUP_URL}>{t.blog.ctaButton}</a>
         <a class="btn btn-line" href={PAGES.blog[lang]}>{C.cta2}</a>
       </div>
+      {lang === 'pt' && GRUPOS.whatsapp && <p class="hero-grupo"><a href="/grupo?origem=site">Entre no grupo grátis do clube</a>: desafio do dia com votação e ranking da semana.</p>}
     </div>
     <div class="hero-board">
       <Fragment set:html={board} />
