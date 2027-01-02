@@ -37,3 +37,21 @@ test('endereço antigo vai direto para a página nova mais próxima', async () =
     assert.equal(r.headers.get('location'), 'https://ajaxclube.com.br/blog/historia-do-xadrez');
   }
 });
+
+test('/grupo/facebook leva ao convite e registra a origem', async () => {
+  const {redirecionarGrupo} = await import('./principal.mjs');
+  const logs = [];
+  const log = console.log;
+  console.log = (x) => logs.push(x);
+  try {
+    const r = redirecionarGrupo(new URL('https://ajaxclube.com.br/grupo/facebook?origem=Anuncio-Meta'), {facebook: 'https://www.facebook.com/groups/1', whatsapp: ''});
+    assert.equal(r.status, 302);
+    assert.equal(r.headers.get('location'), 'https://www.facebook.com/groups/1');
+    assert.deepEqual(JSON.parse(logs[0]), {evento: 'grupo', destino: 'facebook', origem: 'anuncio-meta', ok: true});
+    const w = redirecionarGrupo(new URL('https://ajaxclube.com.br/grupo/whatsapp'), {facebook: 'x', whatsapp: ''});
+    assert.equal(w.headers.get('location'), 'https://ajaxclube.com.br/grupo');
+    assert.equal(JSON.parse(logs[1]).origem, 'direto');
+    assert.equal(redirecionarGrupo(new URL('https://ajaxclube.com.br/grupo')), null);
+    assert.equal(redirecionarGrupo(new URL('https://ajaxclube.com.br/blog/grupo/facebook')), null);
+  } finally { console.log = log; }
+});

@@ -60,3 +60,7 @@ Para ligar:
 Deixe desligada, no Wordbee, a postagem em Páginas do Facebook para este site: o canais-dark já lê o RSS e divulga. Se o teste der "acesso negado", o firewall do Cloudflare está barrando o caminho `/wp-json/`.
 
 A capa vira JPEG pelo Cloudflare Images (até 5.000 conversões por mês no plano grátis); se falhar, vai a imagem original. Testes: `npm test`.
+
+## Grupos do clube
+
+A página `/grupo` mostra os botões dos grupos de WhatsApp e do Facebook. Os links ficam em `src/lib/grupos.mjs`: enquanto o do WhatsApp estiver vazio, o botão dele, o bloco "Entre no grupo do clube" no fim dos posts e a linha da página inicial não aparecem. Os botões passam por `/grupo/whatsapp` e `/grupo/facebook`, que o Worker redireciona ao convite. Cada clique deixa nos registros do Worker (Workers Logs) uma linha `{"evento":"grupo","destino":...,"origem":...}`; a origem vem de `?origem=` (por exemplo `/grupo?origem=anuncio-meta`).

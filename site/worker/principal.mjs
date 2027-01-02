@@ -4,6 +4,7 @@
 // página. O resto segue para a entrada
 // do Wordbee (index.mjs), que atende /wp-json e entrega os arquivos estáticos.
 import entrada from './index.mjs';
+import {GRUPOS, origemDe} from '../src/lib/grupos.mjs';
 
 const PRINCIPAL = 'ajaxclube.com.br';
 
@@ -13,6 +14,20 @@ const PRINCIPAL = 'ajaxclube.com.br';
 const ANTIGOS = [
   ['/a-origem-das-32-pecas', '/blog/historia-do-xadrez'],
 ];
+
+// /grupo/whatsapp e /grupo/facebook levam ao convite do grupo (302, para o destino poder mudar) e deixam
+// nos registros do Worker (observability) uma linha {evento: 'grupo', destino, origem}, para contar os cliques
+// de cada origem (vídeo, bio, blog, anúncio). Sem link do WhatsApp, volta para /grupo.
+export function redirecionarGrupo(url, grupos = GRUPOS) {
+  const m = url.pathname.match(/^\/grupo\/(whatsapp|facebook)\/?$/);
+  if (!m) return null;
+  const destino = m[1];
+  const alvo = grupos[destino];
+  const origem = origemDe(url.searchParams.get('origem'));
+  console.log(JSON.stringify({evento: 'grupo', destino, origem, ok: Boolean(alvo)}));
+  if (!alvo) return Response.redirect(`https://${PRINCIPAL}/grupo`, 302);
+  return new Response(null, {status: 302, headers: {location: alvo, 'cache-control': 'no-store'}});
+}
 
 export function comRedirecionamentoWww(handler) {
   return {
@@ -32,6 +47,8 @@ export function comRedirecionamentoWww(handler) {
         }
         return Response.redirect(url.toString(), 301);
       }
+      const grupo = redirecionarGrupo(url);
+      if (grupo) return grupo;
       const antigo = ANTIGOS.find(([de]) => url.pathname.startsWith(de));
       if (antigo) return Response.redirect(`https://${PRINCIPAL}${antigo[1]}`, 301);
       return handler.fetch(req, env, ctx);
