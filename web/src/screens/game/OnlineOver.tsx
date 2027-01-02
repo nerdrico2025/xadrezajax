@@ -26,7 +26,14 @@ export function OnlineOver({ game, result, onPlayAgain }: OnlineOverProps) {
       ) : (
         <Avatar name={playerName(opponent)} src={ownAvatar(opponent.avatar)} size={140} />
       )}
-      {outcome ? (
+      {result.reason === "aborted" ? (
+        <>
+          <h1 className="pop">Partida cancelada</h1>
+          <p className="muted">
+            {END_REASONS.aborted}, então ela não conta no rating nem no histórico.
+          </p>
+        </>
+      ) : outcome ? (
         <>
           <h1 className={`pop game-over-${outcome}`}>{END_TITLES[outcome]}</h1>
           <p className="muted">

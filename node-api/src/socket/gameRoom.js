@@ -133,7 +133,8 @@ async function applyMove(gameId, userId, from, to, promotion) {
   if (!game) return { error: "Partida não encontrada" };
   if (game.status !== "active") return { error: "Partida encerrada" };
 
-  const chess = replay(await getMoves(gameId), game.fen);
+  const moves = await getMoves(gameId);
+  const chess = replay(moves, game.fen);
   const turn = chess.turn(); // 'w' or 'b'
   const isWhite = String(game.white_id) === String(userId);
   const isBlack = String(game.black_id) === String(userId);
@@ -161,6 +162,7 @@ async function applyMove(gameId, userId, from, to, promotion) {
       await setUserGame(game.black_id, null);
       return {
         timeout: true,
+        aborted: neverMoved(isWhite ? "white" : "black", moves.length),
         loser: isWhite ? "white" : "black",
         white_id: game.white_id,
         black_id: game.black_id,
@@ -277,6 +279,15 @@ function remainingTimes(game) {
   return times;
 }
 
+/**
+ * Quem ainda não fez nenhum lance. O relógio das brancas só corre depois do
+ * primeiro lance delas, então na prática isto pega as pretas que nunca jogaram.
+ * Uma partida que cai no tempo assim nem começou: é cancelada, sem rating.
+ */
+function neverMoved(color, moveCount) {
+  return color === "white" ? moveCount === 0 : moveCount <= 1;
+}
+
 /** Ms até a bandeira de quem está na vez cair. null se o relógio não corre. */
 function msUntilFlag(game) {
   if (game.status !== "active" || !game.last_move_at) return null;
@@ -295,8 +306,10 @@ async function flagGame(gameId) {
   await setUserGame(game.white_id, null);
   await setUserGame(game.black_id, null);
 
+  const loser = new Chess(game.fen).turn() === "w" ? "white" : "black";
   return {
-    winner: new Chess(game.fen).turn() === "w" ? "black" : "white",
+    aborted: neverMoved(loser, (await getMoves(gameId)).length),
+    winner: loser === "white" ? "black" : "white",
     white_id: game.white_id,
     black_id: game.black_id,
     time_control: parseInt(game.time_control),

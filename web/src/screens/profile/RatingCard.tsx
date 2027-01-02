@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { PointerEvent } from "react";
 import { useRemote } from "@/hooks/useRemote";
-import { getRatingHistory } from "@/services/player";
+import { getRatingHistory, PROVISIONAL_GAMES } from "@/services/player";
 import type { ModalityRating, RatingModality, RatingPoint } from "@/services/player";
 
 const MODALITIES: { id: RatingModality; label: string }[] = [
@@ -45,12 +45,23 @@ export function RatingCard({ ratings }: { ratings: Record<RatingModality, Modali
           );
         })}
       </div>
+      {ratings[chosen].games_played > 0 && ratings[chosen].provisional && (
+        <p className="small muted">
+          Em calibração: o rating é provisório até {PROVISIONAL_GAMES} partidas nesta modalidade e
+          muda mais rápido. {calibrationLeft(ratings[chosen].games_played)}
+        </p>
+      )}
       {points.length > 1 && <RatingChart key={chosen} points={points} />}
       {history && points.length < 2 && (
         <p className="small muted">O gráfico aparece depois de 2 partidas nesta modalidade.</p>
       )}
     </section>
   );
+}
+
+function calibrationLeft(played: number) {
+  const left = PROVISIONAL_GAMES - played;
+  return left === 1 ? "Falta 1 partida." : `Faltam ${left} partidas.`;
 }
 
 const WIDTH = 320;

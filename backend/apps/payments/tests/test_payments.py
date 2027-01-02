@@ -80,6 +80,7 @@ class CheckoutSessionTests(APITestCase):
         kwargs = session_create.call_args.kwargs
         self.assertEqual(kwargs["customer"], "cus_novo")
         self.assertEqual(kwargs["mode"], "subscription")
+        self.assertEqual(kwargs["locale"], "pt-BR")
         self.assertEqual(
             kwargs["line_items"], [{"price": "price_monthly", "quantity": 1}]
         )
@@ -127,7 +128,7 @@ class CheckoutSessionTests(APITestCase):
         response = self.client.post(url)
         self.assertEqual(response.data["portal_url"], "https://billing.stripe.com/x")
         portal_create.assert_called_once_with(
-            customer="cus_1", return_url="https://web.test/assinatura"
+            customer="cus_1", return_url="https://web.test/assinatura", locale="pt-BR"
         )
 
     def test_invalid_plan_returns_400(self):

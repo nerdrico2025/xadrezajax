@@ -1,3 +1,5 @@
+import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 import type { InputHTMLAttributes } from "react";
 
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange"> {
@@ -5,11 +7,36 @@ interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChan
   onChange: (value: string) => void;
 }
 
-export function Field({ label, onChange, ...input }: FieldProps) {
+export function Field({ label, onChange, type, ...input }: FieldProps) {
+  const [shown, setShown] = useState(false);
+  const isPassword = type === "password";
+  const field = (
+    <input
+      required
+      {...input}
+      type={isPassword && shown ? "text" : type}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
   return (
     <label className="field">
       {label}
-      <input required {...input} onChange={(e) => onChange(e.target.value)} />
+      {isPassword ? (
+        <span className="field-password">
+          {field}
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={shown ? "Esconder a senha" : "Mostrar a senha"}
+            aria-pressed={shown}
+            onClick={() => setShown((v) => !v)}
+          >
+            {shown ? <EyeSlashIcon size={22} /> : <EyeIcon size={22} />}
+          </button>
+        </span>
+      ) : (
+        field
+      )}
     </label>
   );
 }

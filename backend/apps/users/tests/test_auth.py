@@ -96,6 +96,18 @@ class RegisterFailureTests(APITestCase):
         payload = build_user_payload(email="duplicate@chess.com")
         response = self.client.post(REGISTER_URL, payload, format="json")
         self.assertIn("email", response.data)
+        self.assertEqual(
+            str(response.data["email"][0]),
+            "Este e-mail já tem conta. Entre ou use Esqueci minha senha.",
+        )
+
+    def test_duplicate_email_with_other_case_returns_400(self):
+        payload = build_user_payload(email="Duplicate@Chess.com")
+        response = self.client.post(REGISTER_URL, payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            User.objects.filter(email__iexact="duplicate@chess.com").count(), 1
+        )
 
     def test_weak_password_too_short_returns_400(self):
         payload = build_user_payload(password="abc", password_confirm="abc")

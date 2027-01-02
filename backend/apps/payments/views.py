@@ -148,6 +148,9 @@ class CheckoutSessionView(APIView):
             session = stripe.checkout.Session.create(
                 customer=customer_id,
                 mode="subscription",
+                # Sem isto, o Stripe escolhe o idioma pelo navegador e pode
+                # abrir em inglês.
+                locale="pt-BR",
                 line_items=[{"price": price_id, "quantity": 1}],
                 subscription_data={
                     "trial_period_days": TRIAL_PERIOD_DAYS,
@@ -191,6 +194,7 @@ class BillingPortalView(APIView):
             session = stripe.billing_portal.Session.create(
                 customer=profile.stripe_customer_id,
                 return_url=f"{settings.WEB_APP_URL}/assinatura",
+                locale="pt-BR",
             )
         except stripe.StripeError as exc:
             logger.error("Portal do Stripe falhou: %s", exc)

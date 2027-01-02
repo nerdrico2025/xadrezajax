@@ -27,9 +27,12 @@ export async function getNotificationState(): Promise<NotificationState> {
   return (await currentSubscription()) ? "on" : "off";
 }
 
-/** Chamar no toque do jogador: o navegador só pergunta a permissão assim. */
-export async function enableNotifications(): Promise<void> {
-  if ((await Notification.requestPermission()) !== "granted") return;
+/**
+ * Chamar no toque do jogador: o navegador só pergunta a permissão assim.
+ * Devolve false quando o jogador não deu a permissão.
+ */
+export async function enableNotifications(): Promise<boolean> {
+  if ((await Notification.requestPermission()) !== "granted") return false;
   await navigator.serviceWorker.register("/sw.js");
   const { pushManager } = await navigator.serviceWorker.ready;
   const { public_key } = await authGet<{ public_key: string }>(URL, "Falha ao ligar os avisos");
@@ -45,6 +48,7 @@ export async function enableNotifications(): Promise<void> {
     await subscription.unsubscribe();
     throw e;
   }
+  return true;
 }
 
 export async function disableNotifications(): Promise<void> {

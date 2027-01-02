@@ -122,7 +122,7 @@ export function PuzzleBoard({
         {status === "wrong" && (
           <div className="verdict verdict--bad rise">
             <p>
-              <XCircleIcon size={36} weight="fill" /> {idea ? "Fora desta linha" : "Quase"}
+              <XCircleIcon size={36} weight="fill" /> {idea ? "Fora desta linha" : "Não é esse lance"}
             </p>
             <button type="button" className="btn verdict-btn" onClick={retry}>
               Tentar de novo
