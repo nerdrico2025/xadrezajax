@@ -109,7 +109,7 @@ export function NewCorrespondence() {
             className="btn btn--ghost"
             disabled={busy || !cleanUsername(username)}
           >
-            Desafiar
+            {cleanUsername(username) ? `Desafiar @${cleanUsername(username)}` : "Desafiar"}
           </button>
         </form>
         {challengeable.map((friend) => (
@@ -117,8 +117,10 @@ export function NewCorrespondence() {
             key={friend.id}
             type="button"
             className="row choice friend tool"
+            aria-pressed={cleanUsername(username) === friend.username}
             disabled={busy}
-            onClick={() => challengePlayer(friend.username!)}
+            // Só escolhe: o desafio sai no botão Desafiar, para não ir sem querer.
+            onClick={() => setUsername(friend.username!)}
           >
             <Avatar name={friend.full_name} src={friend.avatar} size={44} />
             <span className="grow">

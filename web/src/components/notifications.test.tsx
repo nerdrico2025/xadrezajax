@@ -65,6 +65,13 @@ it("liga, registra o aparelho e desliga", async () => {
   ]);
 });
 
+it("confirma na tela quando liga", async () => {
+  permission = "granted";
+  render(<NotificationsCard offer />);
+  await userEvent.click(await screen.findByRole("button", { name: "Ligar" }));
+  expect((await screen.findByRole("status")).textContent).toMatch(/avisos ligados/);
+});
+
 it("permissão negada explica como liberar", async () => {
   render(<NotificationsCard />);
   const button = await screen.findByRole("button", { name: "Ligar" });

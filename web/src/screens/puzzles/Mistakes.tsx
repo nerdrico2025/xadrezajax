@@ -88,7 +88,7 @@ function NothingNow({ queue }: { queue: MistakeQueue }) {
                   : `Faltam ${queue.due} posições. No Premium não há limite.`
                 : started
                   ? "Cada posição volta em 1, 3 e 7 dias, até você dominar."
-                  : "Jogue uma partida. Os erros dela aparecem aqui alguns minutos depois."}
+                  : "Jogue uma partida. Os erros em que só um lance salvava aparecem aqui alguns minutos depois."}
             </p>
           </div>
         </div>

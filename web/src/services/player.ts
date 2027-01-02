@@ -7,6 +7,9 @@ import { authGet, authPatch, authPost } from "./session";
 
 export type RatingModality = "bullet" | "blitz" | "rapid";
 
+/** Partidas com rating até a modalidade sair da calibração (PROVISIONAL_GAMES no backend). */
+export const PROVISIONAL_GAMES = 20;
+
 export interface ModalityRating {
   rating: number;
   games_played: number;

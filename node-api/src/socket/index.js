@@ -80,6 +80,10 @@ async function armFlagTimer(io, gameId) {
       try {
         const result = await flagGame(gameId);
         if (!result) return;
+        if (result.aborted) {
+          emitAborted(io, gameId);
+          return;
+        }
         io.to(`game:${gameId}`).emit("game_over", {
           game_id: gameId,
           winner_id: result.winner === "white" ? result.white_id : result.black_id,
@@ -99,6 +103,18 @@ async function armFlagTimer(io, gameId) {
       }
     }, ms + 50)
   );
+}
+
+/**
+ * Partida em que alguém caiu no tempo sem ter feito nenhum lance: não começou
+ * de verdade, então não vai para o Django (nem rating, nem histórico).
+ */
+function emitAborted(io, gameId) {
+  io.to(`game:${gameId}`).emit("game_over", {
+    game_id: gameId,
+    winner_id: null,
+    reason: "aborted",
+  });
 }
 
 /**
@@ -535,6 +551,10 @@ function setupSocket(httpServer) {
         }
 
         // Timeout during move check
+        if (result.timeout && result.aborted) {
+          emitAborted(io, game_id);
+          return;
+        }
         if (result.timeout) {
           const winnerId = result.loser === "white" ? result.black_id : result.white_id;
           io.to(`game:${game_id}`).emit("game_over", {

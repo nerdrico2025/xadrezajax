@@ -38,6 +38,12 @@ function firstMessage(value: unknown): string | null {
   return null;
 }
 
+/** Põe o nome do campo na frente, a menos que a mensagem já fale dele. */
+function withLabel(field: string, msg: string): string {
+  const label = FIELD_LABELS[field] ?? field;
+  return msg.toLowerCase().includes(label.toLowerCase()) ? msg : `${label}: ${msg}`;
+}
+
 /** Cobre os formatos do DRF: {detail}, {campo: [msgs]} e {non_field_errors: [msgs]}. */
 export async function toApiError(res: Response, fallback: string): Promise<ApiError> {
   const body: unknown = await res.json().catch(() => null);
@@ -48,7 +54,7 @@ export async function toApiError(res: Response, fallback: string): Promise<ApiEr
     if (detail) return new ApiError(detail, res.status, code);
     for (const [field, value] of Object.entries(record)) {
       const msg = firstMessage(value);
-      if (msg) return new ApiError(`${FIELD_LABELS[field] ?? field}: ${msg}`, res.status, code);
+      if (msg) return new ApiError(withLabel(field, msg), res.status, code);
     }
   }
   return new ApiError(`${fallback} (erro ${res.status})`, res.status);

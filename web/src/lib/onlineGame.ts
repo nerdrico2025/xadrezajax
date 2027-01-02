@@ -25,6 +25,7 @@ export const END_REASONS: Record<string, string> = {
   resign: "Por desistência",
   abandon: "Por abandono",
   agreement: "De comum acordo",
+  aborted: "Um dos jogadores não fez o primeiro lance a tempo",
 };
 
 export interface OnlinePlayer {

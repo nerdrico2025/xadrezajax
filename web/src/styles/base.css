@@ -389,6 +389,21 @@ svg {
   font-weight: 400;
 }
 
+.field-password {
+  position: relative;
+  display: block;
+}
+
+.field-password input {
+  padding-right: 56px;
+}
+
+.field-password .icon-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
 /* ── Escolhas ────────────────────────────────────────── */
 
 .choices {

@@ -7,7 +7,7 @@ import { LoadError } from "@/components/LoadError";
 import { useAuth } from "@/context/AuthContext";
 import { useRemote } from "@/hooks/useRemote";
 import { getFriendRequests, getFriends } from "@/services/friends";
-import { getLeaderboard } from "@/services/player";
+import { getLeaderboard, PROVISIONAL_GAMES } from "@/services/player";
 import "./Club.css";
 
 export function Club() {
@@ -65,6 +65,11 @@ export function Club() {
                 );
               })}
             </ol>
+          )}
+          {ranking.data?.some((entry) => entry.provisional) && (
+            <p className="small muted">
+              ? = rating em calibração, provisório até {PROVISIONAL_GAMES} partidas na modalidade.
+            </p>
           )}
         </section>
       </div>

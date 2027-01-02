@@ -28,11 +28,16 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = ["id", "email", "full_name", "password", "password_confirm"]
         read_only_fields = ["id"]
+        # Sem o validador automático do modelo, que responde "Usuário com este
+        # E-mail já existe."; a checagem abaixo cobre o caso com texto para a tela.
+        extra_kwargs = {"email": {"validators": []}}
 
     def validate_email(self, value):
         normalized = value.lower()
-        if User.objects.filter(email=normalized).exists():
-            raise serializers.ValidationError("Este e-mail já está cadastrado.")
+        if User.objects.filter(email__iexact=normalized).exists():
+            raise serializers.ValidationError(
+                "Este e-mail já tem conta. Entre ou use Esqueci minha senha."
+            )
         return normalized
 
     def validate(self, attrs):

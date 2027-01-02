@@ -10,6 +10,7 @@ import { useRemote } from "@/hooks/useRemote";
 import { AJAX_AVATARS } from "@/lib/avatars";
 import type { AjaxAvatar } from "@/lib/avatars";
 import { assetFile, squarePhoto } from "@/lib/photo";
+import { getJson, removeItem, setItem } from "@/lib/storage";
 import { errorText } from "@/services/api";
 import { cleanUsername, getAchievements, getProfile, saveProfile } from "@/services/player";
 import type { UserProfile } from "@/services/player";
@@ -31,6 +32,19 @@ export function EditProfile() {
   );
 }
 
+/** O servidor guarda o avatar como foto; o nome fica neste aparelho para marcar a escolha. */
+const AVATAR_KEY = "ajax.avatarEscolhido";
+
+function savedAvatarName(avatarUrl: string | null): string | null {
+  const saved = getJson<{ url: string; name: string }>(AVATAR_KEY);
+  return saved && avatarUrl && saved.url === avatarUrl ? saved.name : null;
+}
+
+function rememberAvatar(avatarUrl: string | null, name: string | null) {
+  if (avatarUrl && name) setItem(AVATAR_KEY, JSON.stringify({ url: avatarUrl, name }));
+  else removeItem(AVATAR_KEY);
+}
+
 function Form({ profile }: { profile: UserProfile }) {
   const navigate = useNavigate();
   const { updateUser } = useAuth();
@@ -40,7 +54,7 @@ function Form({ profile }: { profile: UserProfile }) {
   // undefined: mantém a foto atual. null: fica sem foto.
   const [photo, setPhoto] = useState<File | null>();
   const [preview, setPreview] = useState<string | null>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(() => savedAvatarName(profile.avatar));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,6 +92,7 @@ function Form({ profile }: { profile: UserProfile }) {
         ...(newUsername !== (profile.username ?? "") && { username: newUsername }),
         ...(photo !== undefined && { avatar: photo }),
       });
+      if (photo !== undefined) rememberAvatar(saved.avatar, chosen);
       updateUser({ full_name: saved.full_name, username: saved.username });
       navigate("/perfil", { replace: true });
     } catch (e) {

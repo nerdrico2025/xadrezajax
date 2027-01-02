@@ -239,4 +239,27 @@ describe("fim por tempo decidido pelo servidor", () => {
     expect(await getUserGame("2")).toBeNull();
     expect(await flagGame(id)).toBeNull();
   });
+
+  it("cancela, sem rating, quando quem caiu no tempo nunca jogou", async () => {
+    const id = await createGame(WHITE, BLACK, 60);
+    await applyMove(id, "1", "e2", "e4");
+    after(60_000);
+    expect(await flagGame(id)).toMatchObject({ aborted: true });
+  });
+
+  it("vale o resultado quando os dois já jogaram", async () => {
+    const id = await createGame(WHITE, BLACK, 60);
+    await applyMove(id, "1", "e2", "e4");
+    after(1_000);
+    await applyMove(id, "2", "e7", "e5");
+    after(61_000);
+    expect(await flagGame(id)).toMatchObject({ aborted: false, winner: "black" });
+  });
+
+  it("lance que chega depois do tempo, no primeiro lance das pretas, também cancela", async () => {
+    const id = await createGame(WHITE, BLACK, 60);
+    await applyMove(id, "1", "e2", "e4");
+    after(61_000);
+    expect(await applyMove(id, "2", "e7", "e5")).toMatchObject({ timeout: true, aborted: true });
+  });
 });

@@ -20,14 +20,23 @@ export function NotificationsCard({ offer = false }: { offer?: boolean }) {
   const { data: state, reload } = useRemote(getNotificationState);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Confirmação do último toque; mantém o cartão na tela mesmo com `offer`.
+  const [done, setDone] = useState<string | null>(null);
 
-  if (!state || state === "unsupported" || (offer && state !== "off")) return null;
+  if (!state || state === "unsupported" || (offer && state !== "off" && !done)) return null;
 
   const toggle = async () => {
+    const turningOff = state === "on";
     setBusy(true);
     setError(null);
+    setDone(null);
     try {
-      await (state === "on" ? disableNotifications() : enableNotifications());
+      if (turningOff) {
+        await disableNotifications();
+        setDone("Avisos desligados neste aparelho.");
+      } else if (await enableNotifications()) {
+        setDone("Pronto, avisos ligados. Você vai saber quando for a sua vez ou chegar um desafio.");
+      }
     } catch (e) {
       setError(errorText(e));
     }
@@ -56,6 +65,11 @@ export function NotificationsCard({ offer = false }: { offer?: boolean }) {
           </button>
         )}
       </div>
+      {done && !error && (
+        <p className="small" role="status">
+          {done}
+        </p>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}

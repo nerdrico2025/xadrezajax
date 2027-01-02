@@ -9,7 +9,7 @@ import { getXp, saveGoal } from "@/services/xp";
 /** As metas que o servidor aceita. */
 const GOALS = [
   { xp: 20, name: "Leve", example: "1 vitória ou o Problema do dia" },
-  { xp: 50, name: "Regular", example: "2 vitórias e 1 derrota" },
+  { xp: 50, name: "Regular", example: "2 vitórias e o Problema do dia" },
   { xp: 100, name: "Sério", example: "O Problema do dia e 4 vitórias" },
   { xp: 150, name: "Intenso", example: "Para quem treina todo dia" },
 ];

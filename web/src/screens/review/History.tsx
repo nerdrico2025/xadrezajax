@@ -85,8 +85,9 @@ function Games({ filter }: { filter: HistoryFilter }) {
                 <CaretRightIcon size={18} className="muted" aria-hidden="true" />
               </Link>
             ) : (
-              <div className="card row">
+              <div className="card row" title="Esta partida é de antes de o app guardar os lances">
                 <Entry game={game} />
+                <span className="small muted">Sem lances salvos</span>
               </div>
             )}
           </li>
