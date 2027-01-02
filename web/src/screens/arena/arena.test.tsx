@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "@/context/AuthContext";
-import { arenaStatus } from "@/lib/arena";
+import { arenaSettling, arenaStatus } from "@/lib/arena";
 import type { Arena } from "@/services/arena";
 import { ArenaPage } from "./ArenaPage";
 
@@ -71,6 +71,39 @@ it("a situação vem do horário", () => {
   expect(arenaStatus(item, start - 1)).toBe("upcoming");
   expect(arenaStatus(item, start)).toBe("live");
   expect(arenaStatus(item, Date.parse(item.ends_at))).toBe("over");
+});
+
+it("depois do fim, espera as últimas partidas terminarem", () => {
+  const item: Arena = {
+    id: 1,
+    name: "",
+    starts_at: at(-10),
+    ends_at: at(0),
+    time_control: 60,
+    format: "arena",
+    rounds: 4,
+  };
+  const end = Date.parse(item.ends_at);
+  expect(arenaSettling(item, end - 1)).toBe(false);
+  expect(arenaSettling(item, end)).toBe(true);
+  // 2 relógios de 60 s e a folga de 30 s.
+  expect(arenaSettling(item, end + 149_999)).toBe(true);
+  expect(arenaSettling(item, end + 150_000)).toBe(false);
+});
+
+it("logo depois do fim, avisa e atualiza a classificação sozinha", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    arena = { ...arena, starts_at: at(-10), ends_at: at(0), time_control: 60 };
+    show();
+    await screen.findByText("Encerrada");
+    screen.getByText(/últimas partidas ainda estão terminando/);
+    arena = { ...arena, standings: [row(3, "Caio", 1, 4), row(2, "Beto", 2, 2)] };
+    await vi.advanceTimersByTimeAsync(5_000);
+    await screen.findByText("Caio");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("inscreve e libera a partida na arena aberta", async () => {

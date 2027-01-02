@@ -16,6 +16,18 @@ export function arenaStatus(arena: Arena, now: number): ArenaStatus {
   return now < Date.parse(arena.ends_at) ? "live" : "over";
 }
 
+/**
+ * Depois do fim, a classificação ainda muda: as partidas que começaram antes
+ * do horário terminam depois dele. Uma partida dura no máximo o relógio dos
+ * dois jogadores; a folga cobre o envio do resultado.
+ */
+export const SETTLE_MARGIN_MS = 30_000;
+
+export function arenaSettling(arena: Arena, now: number): boolean {
+  const end = Date.parse(arena.ends_at);
+  return now >= end && now < end + 2 * arena.time_control * 1000 + SETTLE_MARGIN_MS;
+}
+
 /** "qua., 23 de dez., 20:00", no fuso do aparelho. */
 export const arenaDate = (iso: string): string =>
   new Date(iso).toLocaleString("pt-BR", {
