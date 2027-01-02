@@ -96,11 +96,11 @@ it("logo depois do fim, avisa e atualiza a classificação sozinha", async () =>
   try {
     arena = { ...arena, starts_at: at(-10), ends_at: at(0), time_control: 60 };
     show();
-    expect(await screen.findByText("Encerrada")).toBeInTheDocument();
-    expect(screen.getByText(/últimas partidas ainda estão terminando/)).toBeInTheDocument();
+    await screen.findByText("Encerrada");
+    screen.getByText(/últimas partidas ainda estão terminando/);
     arena = { ...arena, standings: [row(3, "Caio", 1, 4), row(2, "Beto", 2, 2)] };
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(await screen.findByText("Caio")).toBeInTheDocument();
+    await screen.findByText("Caio");
   } finally {
     vi.useRealTimers();
   }
