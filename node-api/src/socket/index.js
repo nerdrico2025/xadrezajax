@@ -5,12 +5,15 @@ const {
   addToQueue,
   removeFromQueue,
   findOpponent,
+  takeOwnEntry,
+  putBack,
   getLastOpponent,
   setLastOpponents,
   getUserGame,
   renewUserGame,
   QUEUE_KEY,
   QUEUE_MAX_AGE_MS,
+  REMATCH_WAIT_MS,
 } = require("./matchmaking");
 const {
   reportGameResult,
@@ -349,17 +352,17 @@ function setupSocket(httpServer) {
           avoid: arena && !swiss && (await getLastOpponent(arena, userId)),
           only: swiss?.opponent_id,
         };
-        let opponent = await findOpponent(userId, search);
-
         // Skip opponents whose socket disconnected while in the queue
-        while (opponent) {
-          const opponentSocket = io.sockets.sockets.get(opponent.socketId);
-          if (opponentSocket) break;
-          console.log(`[Matchmaking] descartando oponente desconectado userId=${opponent.userId}`);
-          opponent = await findOpponent(userId, search);
-        }
+        const findConnected = async () => {
+          let found = await findOpponent(userId, search);
+          while (found && !io.sockets.sockets.get(found.socketId)) {
+            console.log(`[Matchmaking] descartando oponente desconectado userId=${found.userId}`);
+            found = await findOpponent(userId, search);
+          }
+          return found;
+        };
 
-        if (opponent) {
+        const startGame = async (opponent) => {
           const opponentSocket = io.sockets.sockets.get(opponent.socketId);
 
           // Vale o tempo de quem JÁ ESTAVA na fila, não o de quem acabou de
@@ -401,6 +404,11 @@ function setupSocket(httpServer) {
               `black=${black.userId} tc=${timeControl} ` +
               `cor=${swiss ? "do Suíço" : balance ? "balanceada" : "sorteada"}`
           );
+        };
+
+        const opponent = await findConnected();
+        if (opponent) {
+          await startGame(opponent);
         } else {
           // O tempo pedido viaja com a entrada na fila: é ele que vale quando
           // alguém parear com este jogador (ver acima).
@@ -411,6 +419,26 @@ function setupSocket(httpServer) {
             arenaEndsAt,
           });
           socket.emit("queued", { message: "Procurando oponente..." });
+
+          // Na arena, o último adversário só vale como revanche depois de
+          // REMATCH_WAIT_MS na fila (ver findOpponent). Se ninguém mais
+          // chegar, ninguém chamaria a busca de novo: então ela é refeita
+          // quando a espera acaba. Dos dois, quem esperou o bastante pareia.
+          if (search.avoid) {
+            setTimeout(async () => {
+              try {
+                if (!socket.connected) return;
+                if (arenaEndsAt && Date.now() >= arenaEndsAt) return;
+                const mine = await takeOwnEntry(userId, socket.id);
+                if (!mine) return; // já pareou, desistiu ou caiu
+                const late = await findConnected();
+                if (late) await startGame(late);
+                else await putBack(mine);
+              } catch (err) {
+                console.error("[Socket] rematch retry error:", err);
+              }
+            }, REMATCH_WAIT_MS + 1000);
+          }
         }
       } catch (err) {
         console.error("[Socket] join_queue error:", err);
