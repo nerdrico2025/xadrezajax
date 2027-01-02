@@ -2,7 +2,7 @@
 // whatsapp: o link de convite do grupo (chat.whatsapp.com/...). Vazio, o botão do WhatsApp não aparece no site
 // e /grupo/whatsapp leva para /grupo.
 export const GRUPOS = {
-  whatsapp: '',
+  whatsapp: 'https://chat.whatsapp.com/G6WzO9YyIIT699CQ1VuPXX',
   facebook: 'https://www.facebook.com/groups/4153140351654878',
 };
 
