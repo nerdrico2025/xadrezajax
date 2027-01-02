@@ -7,7 +7,7 @@ import { Sheet } from "@/components/Sheet";
 import { useAuth } from "@/context/AuthContext";
 import { useNow } from "@/hooks/useNow";
 import { useRemote } from "@/hooks/useRemote";
-import { arenaDate, arenaPace, arenaPlayPath, arenaStatus } from "@/lib/arena";
+import { arenaDate, arenaPace, arenaPlayPath, arenaSettling, arenaStatus } from "@/lib/arena";
 import { timeLeft } from "@/lib/correspondence";
 import { PuzzlePage } from "@/screens/puzzles/PuzzlePage";
 import { errorText } from "@/services/api";
@@ -22,11 +22,14 @@ export function ArenaPage() {
   const load = useCallback(() => getArena(id), [id]);
   const { data, error, reload } = useRemote(load);
   const now = useNow(REFRESH_MS);
-  const live = data ? arenaStatus(data, now) === "live" : false;
-  // A classificação anda sozinha enquanto a arena está aberta.
+  // A classificação anda sozinha enquanto a arena está aberta e logo depois,
+  // enquanto terminam as partidas que começaram antes do fim.
+  const moving = data
+    ? arenaStatus(data, now) === "live" || arenaSettling(data, now)
+    : false;
   useEffect(() => {
-    if (live) reload();
-  }, [now, live, reload]);
+    if (moving) reload();
+  }, [now, moving, reload]);
 
   return (
     <PuzzlePage title={data?.name ?? "Torneio"} back="/clube/arenas">
@@ -84,6 +87,11 @@ function Details({ arena, now, onChanged }: DetailsProps) {
           <p className="small muted">
             {arenaDate(arena.starts_at)} · {arenaPace(arena)} por jogador
           </p>
+          {arenaSettling(arena, now) && (
+            <p className="small muted">
+              As últimas partidas ainda estão terminando. A classificação se atualiza sozinha.
+            </p>
+          )}
         </div>
         {closed && <p className="muted">As inscrições já encerraram.</p>}
         {status !== "over" &&
